@@ -8,7 +8,7 @@ const read = (k, d) => { try { return JSON.parse(localStorage.getItem("tt_" + k)
 export const save = (k, v) => { localStorage.setItem("tt_" + k, JSON.stringify(v)); schedulePush(); };
 
 // ---- account sync: localStorage stays the working copy; when logged in the whole blob is mirrored to the server.
-const KEYS = ["quiz", "drill", "trades", "calc"];
+const KEYS = ["quiz", "drill", "trades", "calc", "practice"];
 export const sync = { user: null };
 const snapshot = () => Object.fromEntries(KEYS.map(k => [k, read(k, null)]).filter(([, v]) => v !== null));
 export const applyProgress = p => KEYS.forEach(k => p?.[k] !== undefined && localStorage.setItem("tt_" + k, JSON.stringify(p[k])));
@@ -23,6 +23,8 @@ export function mergeProgress(a = {}, b = {}) {
     drill: (a.drill?.n ?? 0) >= (b.drill?.n ?? 0) ? a.drill : b.drill,
     trades: [...(a.trades || []), ...(b.trades || []).filter(t => !seen.has(tradeKey(t)))],
     calc: b.calc ?? a.calc,
+    practice: Object.fromEntries([...new Set([...Object.keys(a.practice || {}), ...Object.keys(b.practice || {})])]
+      .map(k => [k, [...new Set([...(a.practice?.[k] || []), ...(b.practice?.[k] || [])])]])),
   };
 }
 let timer;
@@ -61,23 +63,52 @@ export async function askAI(path, body) {
 }
 
 // Endless generated risk-math questions.
-export const DRILLS = [
-  () => { const acc = pick([500, 1000, 2000, 5000, 10000]), r = pick([0.5, 1, 2]), e = rnd(20, 400), s = +(e * (1 - rnd(2, 8) / 100)).toFixed(2);
+export const GENS = {
+  size: () => { const acc = pick([500, 1000, 2000, 5000, 10000]), r = pick([0.5, 1, 2]), e = rnd(20, 400), s = +(e * (1 - rnd(2, 8) / 100)).toFixed(2);
     const ans = acc * r / 100 / (e - s);
     return { q: `Account $${fmt(acc)}, risk ${r}%. Long at $${e}, stop $${s}. Position size in coins?`, ans, unit: "coins", how: `Risk $${fmt(acc * r / 100)} ÷ distance $${fmt(e - s)} = ${fmt(ans, 4)} coins.` }; },
-  () => { const risk = pick([10, 20, 25, 50, 100]), sp = pick([0.5, 1, 1.5, 2, 2.5, 4, 5]);
+  posval: () => { const risk = pick([10, 20, 25, 50, 100]), sp = pick([0.5, 1, 1.5, 2, 2.5, 4, 5]);
     const ans = risk / (sp / 100);
     return { q: `You risk $${risk}. Stop is ${sp}% from entry. Position value in $?`, ans, unit: "$", how: `$${risk} ÷ ${sp / 100} = $${fmt(ans)}.` }; },
-  () => { const rr = pick([1, 1.5, 2, 2.5, 3, 4]); const ans = 100 / (1 + rr);
+  breakeven: () => { const rr = pick([1, 1.5, 2, 2.5, 3, 4]); const ans = 100 / (1 + rr);
     return { q: `Reward-to-risk ${rr}:1. Break-even win rate in %?`, ans, unit: "%", how: `1 ÷ (1 + ${rr}) = ${fmt(ans, 1)}%.` }; },
-  () => { const w = rnd(30, 65), aw = pick([1, 1.5, 2, 2.5, 3]); const ans = w / 100 * aw - (1 - w / 100);
+  expectancy: () => { const w = rnd(30, 65), aw = pick([1, 1.5, 2, 2.5, 3]); const ans = w / 100 * aw - (1 - w / 100);
     return { q: `Win rate ${w}%, average win +${aw}R, losses −1R. Expectancy in R per trade?`, ans, unit: "R", how: `${w / 100}×${aw} − ${fmt(1 - w / 100)}×1 = ${fmt(ans, 3)}R.` }; },
-  () => { const L = pick([2, 3, 5, 10, 20, 25, 50]), e = rnd(50, 500), side = pick(["long", "short"]);
+  liq: () => { const L = pick([2, 3, 5, 10, 20, 25, 50]), e = rnd(50, 500), side = pick(["long", "short"]);
     const ans = side === "long" ? e * (1 - 1 / L + 0.005) : e * (1 + 1 / L - 0.005);
     return { q: `Isolated ${L}× ${side} from $${e}, maintenance margin 0.5%. Approx. liquidation price?`, ans, unit: "$", how: `${e} × (1 ${side === "long" ? "−" : "+"} 1/${L} ${side === "long" ? "+" : "−"} 0.005) = $${fmt(ans)}.` }; },
-  () => { const loss = pick([10, 20, 25, 30, 40, 50, 60, 75]); const ans = loss / (100 - loss) * 100;
+  recovery: () => { const loss = pick([10, 20, 25, 30, 40, 50, 60, 75]); const ans = loss / (100 - loss) * 100;
     return { q: `Your account is down ${loss}%. Gain in % needed to get back to even?`, ans, unit: "%", how: `${loss} ÷ (100 − ${loss}) = ${fmt(ans, 1)}%.` }; },
-  () => { const e = rnd(50, 300), d = rnd(2, 10), side = pick(["long", "short"]), mult = pick([-1, 0.5, 1.5, 2, 3]);
+  rmult: () => { const e = rnd(50, 300), d = rnd(2, 10), side = pick(["long", "short"]), mult = pick([-1, 0.5, 1.5, 2, 3]);
     const s = side === "long" ? e - d : e + d, x = side === "long" ? e + mult * d : e - mult * d;
     return { q: `${side} at $${e}, stop $${s}. You exit at $${x}. Result in R?`, ans: mult, unit: "R", how: `Move ${fmt(side === "long" ? x - e : e - x)} ÷ risk ${d} = ${mult}R.` }; },
-];
+  // tol: accepted relative error (default 2%)
+  funding: () => { const r = pick([0.005, 0.01, 0.02, 0.03, 0.05]); const ans = r * 3 * 365;
+    return { q: `Funding is ${r}% every 8 hours. Approximate annual cost in % for a long holding all year?`, ans, unit: "%", how: `${r}% × 3 × 365 = ${fmt(ans, 2)}%.` }; },
+  basis: () => { const spot = rnd(50, 110) * 1000, prem = pick([1, 1.5, 2, 3, 4]), days = pick([30, 60, 90, 120, 180]); const fut = spot * (1 + prem / 100); const ans = prem * 365 / days;
+    return { q: `Spot $${fmt(spot)}, future $${fmt(fut)}, ${days} days to expiry. Annualised basis in %?`, ans, unit: "%", how: `${prem}% × 365 ÷ ${days} = ${fmt(ans, 1)}%.` }; },
+  kelly: () => { const w = pick([40, 45, 50, 55, 60]), r = pick([1.5, 2, 2.5, 3]); const ans = (w / 100 - (1 - w / 100) / r) * 100;
+    return { q: `Win rate ${w}%, average win ÷ average loss = ${r}. Full Kelly fraction in %?`, ans, unit: "%", how: `${w / 100} − ${fmt(1 - w / 100)} ÷ ${r} = ${fmt(ans, 1)}%. Pros use a quarter of this or less.` }; },
+  streak: () => { const n = pick([50, 100, 200, 500]), wr = pick([35, 40, 45, 50, 55]); const q = 1 - wr / 100, ans = Math.log(n) / Math.log(1 / q);
+    return { q: `Win rate ${wr}%. Roughly the longest losing streak to expect in ${n} trades?`, ans, unit: "losses", tol: 0.12, how: `ln(${n}) ÷ ln(1 ÷ ${fmt(q)}) ≈ ${fmt(ans, 1)}.` }; },
+  atrsize: () => { const risk = pick([10, 20, 25, 50, 100]), atr = pick([0.8, 1.5, 2, 3.2, 4.5, 120, 250]), k = pick([1.5, 2, 3]); const ans = risk / (k * atr);
+    return { q: `Risk $${risk}, stop = ${k} × ATR, ATR = ${atr}. Position size in coins?`, ans, unit: "coins", how: `$${risk} ÷ (${k} × ${atr}) = ${fmt(ans, 4)} coins.` }; },
+  fees: () => { const fee = pick([0.02, 0.04, 0.05, 0.075, 0.1]), n = pick([20, 50, 100, 200]); const ans = fee * 2 * n;
+    return { q: `Fee ${fee}% per side, ${n} round trips. Total fees as % of the notional traded per trade?`, ans, unit: "%", how: `${fee}% × 2 × ${n} = ${fmt(ans, 2)}%.` }; },
+  feeshare: () => { const sp = pick([0.3, 0.5, 0.8, 1, 2, 3]), fee = pick([0.05, 0.1]); const ans = fee * 2 / sp * 100;
+    return { q: `Stop is ${sp}% from entry; fees are ${fee}% per side (market in and out). Fees as % of your risk?`, ans, unit: "%", how: `${fee * 2}% ÷ ${sp}% = ${fmt(ans, 1)}% of the risk.` }; },
+  rr: () => { const e = rnd(20, 300), d = rnd(2, 10), m = pick([1, 1.5, 2, 2.5, 3, 4]), side = pick(["long", "short"]);
+    const s = side === "long" ? e - d : e + d, t = side === "long" ? e + m * d : e - m * d;
+    return { q: `${side} at ${e}, stop ${s}, target ${t}. Reward-to-risk?`, ans: m, unit: ": 1", how: `${m * d} ÷ ${d} = ${m}.` }; },
+  profitfactor: () => { const gp = rnd(10, 60) * 100, gl = rnd(10, 50) * 100; const ans = gp / gl;
+    return { q: `Gross profit $${fmt(gp)}, gross loss $${fmt(gl)}. Profit factor?`, ans, unit: "", how: `${fmt(gp)} ÷ ${fmt(gl)} = ${fmt(ans, 2)}.` }; },
+  stderr: () => { const sd = pick([1, 1.2, 1.5, 2, 2.5]), n = pick([25, 49, 100, 144, 400]); const ans = sd / Math.sqrt(n);
+    return { q: `Your trades have a standard deviation of ${sd}R. After ${n} trades, standard error of your expectancy in R?`, ans, unit: "R", how: `${sd} ÷ √${n} = ${fmt(ans, 3)}R. The true expectancy is roughly within ±${fmt(2 * ans, 2)}R of what you measured.` }; },
+  fdv: () => { const circ = pick([5, 10, 15, 20, 30, 45]), max = 100; const ans = 100 - circ;
+    return { q: `A token has ${circ}M tokens circulating out of ${max}M max supply. What % of supply is still to come?`, ans, unit: "%", how: `(${max} − ${circ}) ÷ ${max} = ${ans}%.` }; },
+  mcap: () => { const price = pick([0.002, 0.05, 0.4, 2.5, 12]), supply = pick([100, 500, 2000, 10000]); const ans = price * supply;
+    return { q: `Price $${price}, circulating supply ${fmt(supply)} million tokens. Market cap in $ millions?`, ans, unit: "$M", how: `$${price} × ${fmt(supply)}M = $${fmt(ans, 2)}M.` }; },
+  annvol: () => { const d = pick([1.5, 2, 2.5, 3, 4, 5]); const ans = d * Math.sqrt(365);
+    return { q: `Daily returns have a standard deviation of ${d}%. Annualised volatility in % (crypto trades 365 days)?`, ans, unit: "%", how: `${d}% × √365 ≈ ${fmt(ans, 1)}%.` }; },
+};
+export const DRILLS = Object.values(GENS);

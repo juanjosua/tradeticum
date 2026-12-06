@@ -1,7 +1,8 @@
 import { useMemo, useState, useRef, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
-import { useStore, read, PASS, fmt, pick, lessonDone, askAI, DRILLS } from "./util.js";
+import { useStore, read, PASS, fmt, pick, lessonDone, askAI, DRILLS, GENS } from "./util.js";
+import { PRACTICE } from "./practice.js";
 
 export function PageHero({ kicker, title, img, children }) {
   return <header className="lesson-hero">
@@ -120,6 +121,51 @@ function Tutor({ lesson }) {
   </div>;
 }
 
+// One generated number exercise; counts toward the risk-drill score.
+function CalcExercise({ gen }) {
+  const [p, setP] = useState(() => GENS[gen]());
+  const [val, setVal] = useState("");
+  const [res, setRes] = useState(null);
+  const [d, setD] = useStore("drill", { n: 0, ok: 0 });
+  const check = e => {
+    e.preventDefault();
+    const v = parseFloat(val.replace(/[$,%\s]/g, ""));
+    if (isNaN(v) || res !== null) return;
+    const ok = Math.abs(v - p.ans) <= Math.max(Math.abs(p.ans) * (p.tol ?? 0.02), 0.01);
+    setD({ n: d.n + 1, ok: d.ok + ok }); setRes(ok);
+  };
+  const again = () => { setP(GENS[gen]()); setVal(""); setRes(null); };
+  return <div className="exercise">
+    <p>{p.q}</p>
+    <form className="row" onSubmit={check}>
+      <input value={val} onChange={e => setVal(e.target.value)} disabled={res !== null} inputMode="decimal" autoComplete="off" style={{ maxWidth: 180 }} aria-label="Your answer" />
+      <span className="muted">{p.unit}</span>
+      {res === null ? <button>Check</button> : <button type="button" className="ghost" onClick={again}>New numbers</button>}
+    </form>
+    {res !== null && <p><span className={res ? "good" : "bad"}>{res ? "Correct" : "Answer: " + fmt(p.ans, 4)}</span> — {p.how}</p>}
+  </div>;
+}
+
+function Practice({ id }) {
+  const pr = PRACTICE[id];
+  const [done, setDone] = useStore("practice", {});
+  if (!pr) return null;
+  const mine = done[id] || [];
+  const toggle = i => setDone({ ...done, [id]: mine.includes(i) ? mine.filter(x => x !== i) : [...mine, i] });
+  return <section className="card practice">
+    <h2>Practice <small className="muted">{mine.length} / {pr.tasks.length} tasks done</small></h2>
+    {pr.calc?.length > 0 && <>
+      <h3>Work it out</h3>
+      {pr.calc.map(g => <CalcExercise key={g} gen={g} />)}
+    </>}
+    <h3>Do it yourself</h3>
+    <ul className="tasks">{pr.tasks.map((task, i) =>
+      <li key={i} className={mine.includes(i) ? "done" : ""}>
+        <label><input type="checkbox" checked={mine.includes(i)} onChange={() => toggle(i)} /> <span>{task}</span></label>
+      </li>)}</ul>
+  </section>;
+}
+
 export function Lesson() {
   const { id } = useParams();
   const i = LESSONS.findIndex(l => l.id === id);
@@ -128,6 +174,7 @@ export function Lesson() {
   return <>
     <PageHero kicker={`${l.unit} · lesson ${i + 1} of ${LESSONS.length}`} title={l.title} img={`/brand/${l.art}.svg`} />
     <article className="lesson" dangerouslySetInnerHTML={{ __html: l.body }} />
+    <Practice key={l.id} id={l.id} />
     <Tutor lesson={l} />
     <h2>Quiz</h2>
     <Quiz key={l.id} lesson={l} />
@@ -148,7 +195,7 @@ export function Drills() {
     if (res) return nextQ();
     const v = parseFloat(val.replace(/[$,%\s]/g, ""));
     if (isNaN(v)) return;
-    const ok = Math.abs(v - p.ans) <= Math.max(Math.abs(p.ans) * 0.02, 0.01);
+    const ok = Math.abs(v - p.ans) <= Math.max(Math.abs(p.ans) * (p.tol ?? 0.02), 0.01);
     setD({ n: d.n + 1, ok: d.ok + ok }); setRes(ok);
   };
   const nextQ = () => { setP(pick(DRILLS)()); setVal(""); setRes(null); };
