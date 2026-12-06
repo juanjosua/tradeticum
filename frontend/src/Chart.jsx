@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createChart } from "lightweight-charts";
-import { useStore, fmt, pick, rnd, askAI } from "./util.js";
+import { useStore, fmt, pick, rnd, askAI, loadCandles } from "./util.js";
 import { PageHero } from "./pages.jsx";
 
 const SHOW = 150, MAXHOLD = 60, FEE = 0.0005; // taker fee per side
@@ -61,7 +61,7 @@ export default function Chart() {
     });
     let alive = true;
     (async () => {
-      try { CANDLES ??= await (await fetch("/data/candles.json")).json(); if (alive) start(); }
+      try { CANDLES ??= await loadCandles(); if (alive) start(); }
       catch { setErr("Could not load chart data."); }
     })();
     return () => { alive = false; clearInterval(g.current.tick); chart.remove(); };

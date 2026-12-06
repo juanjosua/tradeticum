@@ -1,0 +1,237 @@
+import { useEffect, useRef, useState } from "react";
+import { createChart } from "lightweight-charts";
+import { loadCandles, pick, rnd, fmt, useStore } from "./util.js";
+
+// Auto-checked exercises on real historical charts (coin and date hidden, prices rescaled to start near 100).
+const BARS = 90;
+
+// ---------- maths on candles ----------
+const tr = (r, prev) => Math.max(r.high - r.low, Math.abs(r.high - prev.close), Math.abs(r.low - prev.close));
+const atr = (rows, end = rows.length - 1, n = 14) => { let s = 0; for (let i = end - n + 1; i <= end; i++) s += tr(rows[i], rows[i - 1]); return s / n; };
+const ema = (rows, n) => { const k = 2 / (n + 1); let e = rows[0].close; return rows.map(r => (e = r.close * k + e * (1 - k))); };
+function rsi(rows, n = 14) {
+  let g = 0, l = 0;
+  for (let i = 1; i <= n; i++) { const d = rows[i].close - rows[i - 1].close; d > 0 ? (g += d) : (l -= d); }
+  g /= n; l /= n;
+  const out = Array(n + 1).fill(null);
+  out[n] = 100 - 100 / (1 + g / (l || 1e-9));
+  for (let i = n + 1; i < rows.length; i++) {
+    const d = rows[i].close - rows[i - 1].close;
+    g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n;
+    out.push(100 - 100 / (1 + g / (l || 1e-9)));
+  }
+  return out;
+}
+// most recent pivot (k bars lower/higher on each side), ignoring the last k bars which can't be confirmed yet
+function lastPivot(rows, type, k = 3) {
+  for (let i = rows.length - 1 - k; i >= k; i--) {
+    const v = type === "low" ? rows[i].low : rows[i].high;
+    let ok = true;
+    for (let j = i - k; j <= i + k && ok; j++) if (j !== i) ok = type === "low" ? rows[j].low > v : rows[j].high < v;
+    if (ok) return i;
+  }
+  return -1;
+}
+const argmax = (rows, f) => rows.reduce((b, r, i) => (f(r) > f(rows[b]) ? i : b), 0);
+
+// ---------- exercise kinds ----------
+// make(rows, target) returns the exercise (or null to try another chart). mode: choice | candle | price | stopsize | plan
+const KINDS = {
+  trend: { mode: "choice", title: "Read the trend", options: ["Uptrend", "Downtrend", "Range"],
+    prompt: "Look at the last ~60 candles. Is this market trending up, trending down, or ranging?",
+    make(rows, t) {
+      const s = rows.slice(-60), a = atr(rows), net = (s.at(-1).close - s[0].close) / a;
+      const path = s.slice(1).reduce((x, r, i) => x + Math.abs(r.close - s[i].close), 0), er = Math.abs(s.at(-1).close - s[0].close) / path;
+      const cls = net > 4 && er > 0.25 ? 0 : net < -4 && er > 0.25 ? 1 : Math.abs(net) < 1.5 && er < 0.12 ? 2 : -1;
+      if (cls !== t) return null;
+      return { answer: cls, explain: `Over the last 60 candles price moved ${fmt(net, 1)} ATR net, and ${fmt(er * 100, 0)}% of its travel was in one direction. ${["Higher highs and higher lows — an uptrend.", "Lower highs and lower lows — a downtrend.", "Lots of movement, little net progress — a range."][cls]}` };
+    } },
+  regime: { mode: "choice", title: "Volatility regime", options: ["Volatility expanding", "Volatility contracting"],
+    prompt: "Compare the size of the recent candles with the rest of the chart. Is volatility expanding or contracting?",
+    make(rows, t) {
+      const now = atr(rows), base = atr(rows, rows.length - 15, 50);
+      const cls = now / base > 1.5 ? 0 : now / base < 0.65 ? 1 : -1;
+      if (cls !== t % 2) return null;
+      return { answer: cls, explain: `ATR(14) now is ${fmt(now, 2)} versus ${fmt(base, 2)} on average before — ${fmt(now / base, 2)}×. ${cls ? "Contracting volatility often comes before a big move; breakouts get interesting." : "Expanding volatility: widen stops, cut size."}` };
+    } },
+  rsi: { mode: "choice", title: "Read the RSI", options: ["Overbought (above 70)", "Oversold (below 30)", "Neutral (40–60)"], rsi: true,
+    prompt: "The bottom pane shows RSI(14). Where is it on the last candle?",
+    make(rows, t) {
+      const r = rsi(rows).at(-1), cls = r > 70 ? 0 : r < 30 ? 1 : r >= 40 && r <= 60 ? 2 : -1;
+      if (cls !== t) return null;
+      return { answer: cls, explain: `RSI is ${fmt(r, 1)}. ${["Overbought is not a sell signal on its own — strong trends stay overbought.", "Oversold is not a buy signal on its own — downtrends stay oversold.", "Neutral momentum: no stretch either way."][cls]}` };
+    } },
+  emafilter: { mode: "choice", title: "Trend filter", ema: 50, options: ["Above a rising 50 EMA — favour longs", "Below a falling 50 EMA — favour shorts", "Mixed — no clear filter"],
+    prompt: "The blue line is the 50 EMA. What does the trend filter say on the last candle?",
+    make(rows, t) {
+      const e = ema(rows, 50), up = e.at(-1) > e.at(-11), above = rows.at(-1).close > e.at(-1);
+      const cls = above && up ? 0 : !above && !up ? 1 : 2;
+      if (cls !== t) return null;
+      return { answer: cls, explain: `Price is ${above ? "above" : "below"} the 50 EMA, which is ${up ? "rising" : "falling"} over the last 10 candles. ${["A trend follower looks for longs only.", "A trend follower looks for shorts only.", "Price and the average disagree — the filter says stand aside or reduce size."][cls]}` };
+    } },
+  wick: { mode: "candle", title: "Candle anatomy", prompt: "Click the candle with the longest upper wick.",
+    make(rows) { const f = r => r.high - Math.max(r.open, r.close), i = argmax(rows, f);
+      return { best: i, accept: j => f(rows[j]) >= 0.9 * f(rows[i]), explain: "A long upper wick means price was pushed up and rejected. It matters most when it forms at resistance." }; } },
+  body: { mode: "candle", title: "Candle anatomy", prompt: "Click the candle with the biggest bullish (green) body.",
+    make(rows) { const f = r => r.close - r.open, i = argmax(rows, f);
+      return { best: i, accept: j => f(rows[j]) >= 0.9 * f(rows[i]), explain: "Big bodies closing near their high show strong buying for that period." }; } },
+  volume: { mode: "candle", title: "Volume", volume: true, prompt: "Click the candle with the highest volume (bars at the bottom).",
+    make(rows) { const f = r => r.v, i = argmax(rows, f);
+      return { best: i, accept: j => f(rows[j]) >= 0.9 * f(rows[i]), explain: "Volume spikes mark where many traders acted — climaxes, breakouts, or capitulation. Check what price did right after." }; } },
+  swinglow: { mode: "candle", title: "Market structure", prompt: "Click the most recent swing low (a low with higher lows on both sides).",
+    make(rows) { const i = lastPivot(rows, "low"); if (i < 0) return null;
+      return { best: i, accept: j => Math.abs(j - i) <= 1, explain: "The most recent swing low is the line in the sand for an uptrend — a long's stop usually goes just below it." }; } },
+  swinghigh: { mode: "candle", title: "Market structure", prompt: "Click the most recent swing high (a high with lower highs on both sides).",
+    make(rows) { const i = lastPivot(rows, "high"); if (i < 0) return null;
+      return { best: i, accept: j => Math.abs(j - i) <= 1, explain: "The most recent swing high is the nearest resistance. A close above it is a break of structure upward." }; } },
+  stopatr: { mode: "price", title: "ATR stop", entryLine: true,
+    make(rows) { const e = rows.at(-1).close, a = atr(rows), want = e - 2 * a;
+      return { prompt: `Long entry at the last close (${fmt(e, 2)}). ATR(14) is ${fmt(a, 2)}. Click where a 2 × ATR stop goes.`,
+        check: p => ({ ok: Math.abs(p - want) <= 0.35 * a, msg: `A 2 × ATR stop is ${fmt(e, 2)} − 2 × ${fmt(a, 2)} = ${fmt(want, 2)}. You clicked ${fmt(p, 2)}.` }), lines: [[want, "#10b981", "2×ATR"]] }; } },
+  fib: { mode: "price", title: "Fibonacci",
+    make(rows) {
+      const s = rows.length - 60, L = s + argmax(rows.slice(s), r => -r.low), H = L + argmax(rows.slice(L), r => r.high);
+      const lo = rows[L].low, hi = rows[H].high, span = Math.max(...rows.map(r => r.high)) - Math.min(...rows.map(r => r.low));
+      if (H - L < 5 || H > rows.length - 4 || hi - lo < 0.5 * span) return null; // the swing must dominate the chart to be readable
+      const want = hi - 0.618 * (hi - lo);
+      return { prompt: `The swing from the marked low (${fmt(lo, 2)}) to the marked high (${fmt(hi, 2)}) is drawn. Click its 61.8% retracement.`,
+        swing: [[lo, "swing low"], [hi, "swing high"]],
+        check: p => ({ ok: Math.abs(p - want) <= 0.04 * (hi - lo), msg: `61.8% retracement = ${fmt(hi, 2)} − 0.618 × (${fmt(hi, 2)} − ${fmt(lo, 2)}) = ${fmt(want, 2)}. You clicked ${fmt(p, 2)}.` }), lines: [[want, "#f5b942", "61.8%"]] }; } },
+  stopsize: { mode: "stopsize", title: "Stop and size", entryLine: true,
+    make(rows) {
+      const e = rows.at(-1).close, a = atr(rows), i = lastPivot(rows, "low"); if (i < 0) return null;
+      const sl = rows[i].low; if (sl >= e - 0.3 * a) return null;
+      return { prompt: `Long at the last close (${fmt(e, 2)}). 1) Click a stop just below the most recent swing low. 2) Then size the trade for $10 risk.`, pivot: i,
+        checkStop: p => p < sl && p >= sl - 1.5 * a ? { ok: true, msg: `Good stop: below the swing low at ${fmt(sl, 2)}, so normal noise should not hit it.` }
+          : { ok: false, msg: p >= sl ? `Too tight: the swing low is at ${fmt(sl, 2)} — a stop above it sits inside normal noise.` : `Too far: more than 1.5 ATR below the swing low (${fmt(sl, 2)}). That wastes size.` },
+        entry: e }; } },
+  plan: { mode: "plan", title: "Plan the trade", entryLine: true,
+    make(rows) {
+      const e = rows.at(-1).close, a = atr(rows), i = lastPivot(rows, "low"); if (i < 0) return null;
+      const sl = rows[i].low; if (sl >= e - 0.3 * a) return null;
+      return { prompt: `Long at the last close (${fmt(e, 2)}). Click a stop below the most recent swing low, then a target at least 2R away.`, pivot: i,
+        check: (stop, target) => {
+          const r = (target - e) / (e - stop);
+          if (!(stop < sl && stop >= sl - 1.5 * a)) return { ok: false, msg: `The stop should sit just below the swing low at ${fmt(sl, 2)} (within 1.5 ATR).` };
+          if (r < 1.95) return { ok: false, msg: `Your target is only ${fmt(r, 2)}R. Aim for at least 2R, or skip the trade.` };
+          return { ok: true, msg: `Stop below structure, target ${fmt(r, 2)}R. Now check: is there resistance before your target?` };
+        }, entry: e }; } },
+};
+
+function makeExercise(C, kind) {
+  const K = KINDS[kind], keys = Object.keys(C), target = K.options ? rnd(0, K.options.length - 1) : 0;
+  for (let tries = 0; tries < 600; tries++) {
+    const t = tries < 400 ? target : rnd(0, (K.options?.length || 1) - 1); // fall back to any answer if the wanted one is rare
+    const raw = C[pick(keys)], i0 = rnd(0, raw.length - BARS - 1), k = 100 / raw[i0][4];
+    const rows = raw.slice(i0, i0 + BARS).map(([time, o, h, l, c, v]) => ({ time, open: o * k, high: h * k, low: l * k, close: c * k, v }));
+    const ex = K.make(rows, t);
+    if (ex) return { ...ex, rows };
+  }
+  return null;
+}
+
+export default function ChartExercise({ kind }) {
+  const K = KINDS[kind];
+  const box = useRef(), live = useRef({});
+  const [ex, setEx] = useState(null);
+  const [err, setErr] = useState("");
+  const [res, setRes] = useState(null); // {ok, msg}
+  const [step, setStep] = useState({}); // stop/target picks and size input for multi-step kinds
+  const [size, setSize] = useState("");
+  const [score, setScore] = useStore("chartex", { n: 0, ok: 0 });
+  const scoreRef = useRef(score); scoreRef.current = score;
+
+  const record = r => { setRes(r); setScore({ n: scoreRef.current.n + 1, ok: scoreRef.current.ok + (r.ok ? 1 : 0) }); live.current.reveal?.(); };
+  const next = () => loadCandles().then(C => { setEx(makeExercise(C, kind)); setRes(null); setStep({}); setSize(""); }).catch(() => setErr("Could not load chart data."));
+  useEffect(() => { next(); }, [kind]);
+
+  useEffect(() => {
+    if (!ex) return;
+    const chart = createChart(box.current, { autoSize: true, layout: { background: { color: "#0f1b35" }, textColor: "#93a4c3" },
+      grid: { vertLines: { color: "#1a2b52" }, horzLines: { color: "#1a2b52" } },
+      timeScale: { tickMarkFormatter: () => "", rightOffset: 4 }, localization: { timeFormatter: () => "" }, handleScroll: false, handleScale: false });
+    const series = chart.addCandlestickSeries({ upColor: "#10b981", downColor: "#ef4444", wickUpColor: "#10b981", wickDownColor: "#ef4444", borderVisible: false });
+    series.setData(ex.rows);
+    const pane = (K.rsi || K.volume) ? 0.28 : 0.08;
+    series.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: pane } });
+    if (K.volume) {
+      const v = chart.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, color: "#3b5b9a" });
+      chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } });
+      v.setData(ex.rows.map(r => ({ time: r.time, value: r.v })));
+    }
+    if (K.rsi) {
+      const r = chart.addLineSeries({ priceScaleId: "rsi", color: "#f5b942", lineWidth: 1.5, priceLineVisible: false });
+      chart.priceScale("rsi").applyOptions({ scaleMargins: { top: 0.76, bottom: 0.02 } });
+      const vals = rsi(ex.rows);
+      r.setData(ex.rows.map((x, i) => ({ time: x.time, value: vals[i] })).filter(x => x.value !== null));
+      [70, 30].forEach(lv => r.createPriceLine({ price: lv, color: "#93a4c3", lineStyle: 2, lineWidth: 1, axisLabelVisible: false }));
+    }
+    if (K.ema) chart.addLineSeries({ color: "#60a5fa", lineWidth: 2, priceLineVisible: false, lastValueVisible: false })
+      .setData(ema(ex.rows, K.ema).map((value, i) => ({ time: ex.rows[i].time, value })));
+    if (K.entryLine) series.createPriceLine({ price: ex.rows.at(-1).close, color: "#0e93fb", title: "entry" });
+    (ex.swing || []).forEach(([p, t]) => series.createPriceLine({ price: p, color: "#93a4c3", lineStyle: 2, title: t }));
+    chart.timeScale().fitContent();
+    const picks = [];
+    const mark = (price, color, title) => picks.push(series.createPriceLine({ price, color, title }));
+    Object.assign(live.current, {
+      series, mark,
+      reveal: () => {
+        (ex.lines || []).forEach(([p, c, t]) => series.createPriceLine({ price: p, color: c, title: t, lineStyle: 2 }));
+        const at = ex.best ?? ex.pivot;
+        const below = kind === "swinglow" || ex.pivot !== undefined;
+        if (at !== undefined) series.setMarkers([{ time: ex.rows[at].time, position: below ? "belowBar" : "aboveBar", color: "#f5b942", shape: below ? "arrowUp" : "arrowDown", text: ex.pivot !== undefined ? "swing low" : "here" }]);
+      },
+    });
+    chart.subscribeClick(p => live.current.onClick?.(p));
+    return () => chart.remove();
+  }, [ex]);
+
+  // click handling reads the latest state through a ref
+  live.current.onClick = p => {
+    if (!ex || res || !p.point) return;
+    const price = live.current.series.coordinateToPrice(p.point.y);
+    if (K.mode === "candle") {
+      const j = ex.rows.findIndex(r => r.time === p.time);
+      if (j < 0) return;
+      record({ ok: ex.accept(j), msg: ex.explain });
+    } else if (K.mode === "price") {
+      if (price == null) return;
+      live.current.mark(price, "#93a4c3", "you");
+      record(ex.check(price));
+    } else if (K.mode === "stopsize" && step.stop === undefined) {
+      if (price == null) return;
+      const c = ex.checkStop(price);
+      if (!c.ok) return record(c);
+      live.current.mark(price, "#ef4444", "stop");
+      setStep({ stop: price, msg: c.msg });
+    } else if (K.mode === "plan") {
+      if (price == null) return;
+      if (step.stop === undefined) { if (price >= ex.entry) return; live.current.mark(price, "#ef4444", "stop"); setStep({ stop: price }); }
+      else { if (price <= ex.entry) return; live.current.mark(price, "#10b981", "target"); record(ex.check(step.stop, price)); }
+    }
+  };
+
+  const checkSize = e => {
+    e.preventDefault();
+    const v = parseFloat(size), want = 10 / (ex.entry - step.stop);
+    if (isNaN(v)) return;
+    record({ ok: Math.abs(v - want) <= want * 0.03, msg: `${step.msg} Size = $10 ÷ (${fmt(ex.entry, 2)} − ${fmt(step.stop, 2)}) = ${fmt(want, 3)} units.` });
+  };
+
+  const prompt = ex?.prompt || K.prompt;
+  return <div className="exercise chartex">
+    <p><span className="pill">{K.title}</span> {err || (ex ? prompt : "Loading chart…")}</p>
+    <div className="exchart" ref={box} />
+    {ex && !res && K.mode === "choice" && <div className="row" style={{ marginTop: ".6rem" }}>
+      {K.options.map((o, i) => <button key={o} className="ghost" onClick={() => record({ ok: i === ex.answer, msg: ex.explain })}>{o}</button>)}</div>}
+    {ex && !res && K.mode === "stopsize" && step.stop !== undefined && <form className="row" onSubmit={checkSize} style={{ marginTop: ".6rem" }}>
+      <span>Stop at {fmt(step.stop, 2)}. Size for $10 risk:</span>
+      <input value={size} onChange={e => setSize(e.target.value)} inputMode="decimal" style={{ maxWidth: 140 }} aria-label="Position size" autoFocus />
+      <span className="muted">units</span><button>Check</button></form>}
+    {ex && !res && K.mode === "plan" && <p className="muted">{step.stop === undefined ? "Click below the entry line for your stop." : `Stop ${fmt(step.stop, 2)} set — now click your target above the entry.`}</p>}
+    {res && <p><b className={res.ok ? "good" : "bad"}>{res.ok ? "Correct." : "Not quite."}</b> {res.msg}</p>}
+    {(res || err) && <button onClick={next}>New chart</button>}
+  </div>;
+}
+
+export const CHART_KINDS = Object.keys(KINDS);

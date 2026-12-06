@@ -1,0 +1,119 @@
+import { useState } from "react";
+import { Link } from "react-router-dom";
+import { useStore, fmt } from "./util.js";
+import { PageHero } from "./pages.jsx";
+
+// Trade journal: real or paper trades, synced with the rest of the progress (store "journal").
+const CHECKS = ["Higher-timeframe bias clear", "One of my setups", "Entry and order type planned", "Stop where the idea is wrong (≥ ~1 ATR)",
+  "Target ≥ 2R before the next level", "Size from the formula, liquidation far away", "No news / funding / event risk", "Calm — no revenge, under daily limit"];
+const today = () => new Date().toISOString().slice(0, 10);
+const blank = () => ({ date: today(), coin: "", side: "long", setup: "", tf: "4h", entry: "", stop: "", target: "", size: "", exit: "", fees: "", emotion: 3, followed: true, notes: "", checks: [] });
+
+// R multiple after fees; null while the trade is open or the numbers are incomplete
+export function tradeR(t) {
+  const e = +t.entry, s = +t.stop, x = +t.exit, dir = t.side === "short" ? -1 : 1;
+  if (!e || !s || t.exit === "" || isNaN(x) || (e - s) * dir <= 0) return null;
+  const risk = (e - s) * dir, feeR = t.size ? (+t.fees || 0) / (risk * +t.size) : 0;
+  return (x - e) * dir / risk - feeR;
+}
+const pnl = t => { const dir = t.side === "short" ? -1 : 1; return t.exit === "" || !t.size ? null : (+t.exit - +t.entry) * dir * +t.size - (+t.fees || 0); };
+
+function stats(list) {
+  const rs = list.map(tradeR).filter(r => r !== null);
+  if (!rs.length) return null;
+  const wins = rs.filter(r => r > 0), losses = rs.filter(r => r <= 0), sum = a => a.reduce((x, y) => x + y, 0);
+  return { n: rs.length, win: wins.length / rs.length, exp: sum(rs) / rs.length, total: sum(rs), pf: losses.length ? sum(wins) / -sum(losses) || 0 : Infinity };
+}
+
+function exportCSV(list) {
+  const cols = ["date", "coin", "side", "setup", "tf", "entry", "stop", "target", "size", "exit", "fees", "emotion", "followed", "notes"];
+  const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const rows = [[...cols, "R", "pnl", "checklist"].join(","), ...list.map(t => [...cols.map(c => q(t[c])), q(tradeR(t)?.toFixed(2)), q(pnl(t)?.toFixed(2)), q(`${t.checks?.length || 0}/8`)].join(","))];
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" }));
+  a.download = `tradeticum-journal-${today()}.csv`;
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+
+function Stats({ list }) {
+  const all = stats(list);
+  if (!all) return <p className="muted">Close a trade (fill in the exit) to see your stats.</p>;
+  const by = f => Object.entries(list.reduce((m, t) => ((m[f(t)] ||= []).push(t), m), {})).map(([k, v]) => [k, stats(v)]).filter(([, s]) => s);
+  const Row = ([k, s]) => <tr key={k}><td>{k}</td><td>{s.n}</td><td>{fmt(s.win * 100, 0)}%</td><td className={s.exp > 0 ? "good" : "bad"}>{fmt(s.exp, 2)}R</td><td>{fmt(s.total, 1)}R</td></tr>;
+  return <>
+    <div className="stats">
+      <div><b>{all.n}</b><span>closed trades</span></div>
+      <div><b>{fmt(all.win * 100, 0)}%</b><span>win rate</span></div>
+      <div><b className={all.exp > 0 ? "good" : "bad"}>{fmt(all.exp, 2)}R</b><span>expectancy</span></div>
+      <div><b>{fmt(all.total, 1)}R</b><span>total</span></div>
+      <div><b>{all.pf === Infinity ? "∞" : fmt(all.pf, 2)}</b><span>profit factor</span></div>
+    </div>
+    {all.n < 30 && <p className="muted">Under 30 trades these numbers are mostly noise — keep logging.</p>}
+    <table className="jtable"><thead><tr><th>Group</th><th>Trades</th><th>Win</th><th>Expectancy</th><th>Total</th></tr></thead>
+      <tbody>{by(t => "Setup: " + (t.setup || "none")).map(Row)}{by(t => t.followed ? "Plan followed" : "Plan broken").map(Row)}</tbody></table>
+  </>;
+}
+
+function Form({ start, onSave, onCancel }) {
+  const [t, setT] = useState(start);
+  const set = k => e => setT({ ...t, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
+  const dir = t.side === "short" ? -1 : 1, risk = (+t.entry - +t.stop) * dir;
+  const plannedR = risk > 0 && t.target ? (+t.target - +t.entry) * dir / risk : null;
+  const bad = t.entry && t.stop && risk <= 0;
+  const F = (k, label, props = {}) => <label>{label}<input value={t[k]} onChange={set(k)} {...props} /></label>;
+  return <form className="card jform" onSubmit={e => { e.preventDefault(); if (!bad) onSave(t); }}>
+    <div className="jgrid">
+      {F("date", "Date", { type: "date", required: true })}
+      {F("coin", "Coin", { placeholder: "BTC", required: true })}
+      <label>Side<select value={t.side} onChange={set("side")}><option value="long">Long</option><option value="short">Short</option></select></label>
+      {F("setup", "Setup", { placeholder: "e.g. pullback to EMA" })}
+      <label>Timeframe<select value={t.tf} onChange={set("tf")}>{["5m", "15m", "1h", "4h", "1d", "1w"].map(x => <option key={x}>{x}</option>)}</select></label>
+      {F("entry", "Entry", { inputMode: "decimal", required: true })}
+      {F("stop", "Stop", { inputMode: "decimal", required: true })}
+      {F("target", "Target", { inputMode: "decimal" })}
+      {F("size", "Size (units)", { inputMode: "decimal" })}
+      {F("exit", "Exit (empty = open)", { inputMode: "decimal" })}
+      {F("fees", "Fees $", { inputMode: "decimal" })}
+      <label>Emotion at entry: {t.emotion}/5<input type="range" min="1" max="5" value={t.emotion} onChange={set("emotion")} /></label>
+    </div>
+    {bad && <p className="bad">The stop must be below entry for a long and above entry for a short.</p>}
+    {risk > 0 && <p className="muted">Risk {t.size ? `$${fmt(risk * t.size, 2)}` : `${fmt(risk, 4)} per unit`}{plannedR !== null && <> · planned reward <b className={plannedR >= 2 ? "good" : "bad"}>{fmt(plannedR, 2)}R</b></>}</p>}
+    <fieldset className="jchecks"><legend>Pre-trade checklist ({t.checks.length}/8)</legend>
+      {CHECKS.map((c, i) => <label key={i}><input type="checkbox" checked={t.checks.includes(i)}
+        onChange={() => setT({ ...t, checks: t.checks.includes(i) ? t.checks.filter(x => x !== i) : [...t.checks, i] })} /> {c}</label>)}
+    </fieldset>
+    <label className="jnotes">Why I took it / what happened<textarea rows="3" value={t.notes} onChange={set("notes")} /></label>
+    <div className="row">
+      <label><input type="checkbox" checked={t.followed} onChange={set("followed")} /> I followed my plan</label>
+      <span style={{ flex: 1 }} /><button type="button" className="ghost" onClick={onCancel}>Cancel</button><button>Save trade</button>
+    </div>
+  </form>;
+}
+
+export default function Journal() {
+  const [list, setList] = useStore("journal", []);
+  const [edit, setEdit] = useState(null); // trade being edited, or a blank one
+  const save = t => { setList(t.id ? list.map(x => (x.id === t.id ? t : x)) : [{ ...t, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }, ...list]); setEdit(null); };
+  const del = t => { if (confirm(`Delete the ${t.coin} trade from ${t.date}? This cannot be undone.`)) setList(list.filter(x => x.id !== t.id)); };
+  const sorted = [...list].sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+  return <>
+    <PageHero kicker="Your record" title="Trade journal" img="/brand/unit-5.svg">
+      Log every trade — paper or real — with the plan written before entry. Your expectancy by setup tells you what to keep. <Link to="/lesson/journal">How to journal →</Link>
+    </PageHero>
+    <section className="card"><h2>Stats</h2><Stats list={list} /></section>
+    {edit ? <Form key={edit.id || "new"} start={edit} onSave={save} onCancel={() => setEdit(null)} />
+      : <p className="row"><button onClick={() => setEdit(blank())}>+ Log a trade</button>
+        {list.length > 0 && <button className="ghost" onClick={() => exportCSV(sorted)}>Export CSV</button>}</p>}
+    {sorted.length > 0 && <div className="card" style={{ overflowX: "auto" }}><table className="jtable">
+      <thead><tr><th>Date</th><th>Coin</th><th>Side</th><th>Setup</th><th>Entry</th><th>Stop</th><th>Exit</th><th>R</th><th>Plan</th><th /></tr></thead>
+      <tbody>{sorted.map(t => { const r = tradeR(t); return <tr key={t.id}>
+        <td>{t.date}</td><td>{t.coin}</td><td>{t.side}</td><td>{t.setup}</td><td>{t.entry}</td><td>{t.stop}</td>
+        <td>{t.exit === "" ? <span className="pill">open</span> : t.exit}</td>
+        <td className={r === null ? "" : r > 0 ? "good" : "bad"}>{r === null ? "—" : fmt(r, 2) + "R"}</td>
+        <td>{t.followed ? "✓" : "✗"} {t.checks?.length || 0}/8</td>
+        <td className="row" style={{ flexWrap: "nowrap" }}><button className="ghost" onClick={() => setEdit(t)}>{t.exit === "" ? "Close / edit" : "Edit"}</button>
+          <button className="ghost" onClick={() => del(t)} aria-label={`Delete ${t.coin} trade`}>✕</button></td>
+      </tr>; })}</tbody></table></div>}
+  </>;
+}

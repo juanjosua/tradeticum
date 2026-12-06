@@ -127,7 +127,7 @@ export const PRACTICE = {
     "Using current funding on BTC, compute what a $1,000 spot-long / perp-short position would earn in 30 days if funding stayed the same.",
     "List three ways this position could still lose money." ] },
   plan: { tasks: [
-    "Copy the pre-trade checklist into your journal template.",
+    "Open the Journal page and log one trade (paper is fine) with the pre-trade checklist filled in.",
     "Fill in the checklist for one real chart right now — even if the answer is 'no trade'." ] },
   execution: { calc: ["fees"], tasks: [
     "Look at your last 10 trades (real or demo). Write planned entry vs actual fill and calculate the average slippage.",
@@ -145,7 +145,7 @@ export const PRACTICE = {
     "Write your daily routine: prep time, alerts, trading window, review time — with times in WIB.",
     "Follow it for 5 days in a row and tick each day you did." ] },
   journal: { tasks: [
-    "Create your journal (spreadsheet or notebook) with the fields from the lesson.",
+    "Use the Journal page (or your own spreadsheet) and log your first trade with every field from the lesson.",
     "Log 10 trades (practice or real) with a screenshot and reason written at entry." ] },
   backtest: { tasks: [
     "Write one set of rules, then manually backtest it on 30 trades from the past on one coin. Include fees.",
@@ -171,4 +171,12 @@ export const PRACTICE = {
   career: { tasks: [
     "Write your scaling ladder: risk steps and the milestone required for each.",
     "If you're considering a prop firm, write its rules, fees and payout terms, and search for independent payout reviews." ] },
+};
+
+// Auto-checked exercises on real charts, shown in the lesson's Practice section (kinds live in ChartExercise.jsx).
+export const CHARTS = {
+  candles: ["wick", "body"], structure: ["trend", "swinglow"], levels: ["swinghigh", "swinglow"],
+  sizing: ["stopsize"], volsizing: ["stopatr"], indicators: ["emafilter"], momentum: ["rsi"],
+  fibonacci: ["fib"], volume: ["volume"], volatility: ["regime"], regimes: ["trend", "regime"],
+  trendfollow: ["emafilter"], setups: ["plan"], plan: ["plan"], manage: ["plan"],
 };

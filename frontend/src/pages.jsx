@@ -2,7 +2,8 @@ import { useMemo, useState, useRef, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
 import { useStore, read, PASS, fmt, pick, lessonDone, askAI, DRILLS, GENS } from "./util.js";
-import { PRACTICE } from "./practice.js";
+import { PRACTICE, CHARTS } from "./practice.js";
+import ChartExercise from "./ChartExercise.jsx";
 
 export function PageHero({ kicker, title, img, children }) {
   return <header className="lesson-hero">
@@ -154,6 +155,10 @@ function Practice({ id }) {
   const toggle = i => setDone({ ...done, [id]: mine.includes(i) ? mine.filter(x => x !== i) : [...mine, i] });
   return <section className="card practice">
     <h2>Practice <small className="muted">{mine.length} / {pr.tasks.length} tasks done</small></h2>
+    {CHARTS[id] && <>
+      <h3>On the chart</h3>
+      {CHARTS[id].map(k => <ChartExercise key={k} kind={k} />)}
+    </>}
     {pr.calc?.length > 0 && <>
       <h3>Work it out</h3>
       {pr.calc.map(g => <CalcExercise key={g} gen={g} />)}

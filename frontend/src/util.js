@@ -8,7 +8,7 @@ const read = (k, d) => { try { return JSON.parse(localStorage.getItem("tt_" + k)
 export const save = (k, v) => { localStorage.setItem("tt_" + k, JSON.stringify(v)); schedulePush(); };
 
 // ---- account sync: localStorage stays the working copy; when logged in the whole blob is mirrored to the server.
-const KEYS = ["quiz", "drill", "trades", "calc", "practice"];
+const KEYS = ["quiz", "drill", "trades", "calc", "practice", "chartex", "journal"];
 export const sync = { user: null };
 const snapshot = () => Object.fromEntries(KEYS.map(k => [k, read(k, null)]).filter(([, v]) => v !== null));
 export const applyProgress = p => KEYS.forEach(k => p?.[k] !== undefined && localStorage.setItem("tt_" + k, JSON.stringify(p[k])));
@@ -23,6 +23,8 @@ export function mergeProgress(a = {}, b = {}) {
     drill: (a.drill?.n ?? 0) >= (b.drill?.n ?? 0) ? a.drill : b.drill,
     trades: [...(a.trades || []), ...(b.trades || []).filter(t => !seen.has(tradeKey(t)))],
     calc: b.calc ?? a.calc,
+    chartex: (a.chartex?.n ?? 0) >= (b.chartex?.n ?? 0) ? a.chartex : b.chartex,
+    journal: [...(a.journal || []), ...(b.journal || []).filter(j => !(a.journal || []).some(x => x.id === j.id))],
     practice: Object.fromEntries([...new Set([...Object.keys(a.practice || {}), ...Object.keys(b.practice || {})])]
       .map(k => [k, [...new Set([...(a.practice?.[k] || []), ...(b.practice?.[k] || [])])]])),
   };
@@ -50,6 +52,8 @@ export function useStore(k, d) {
 export { read };
 
 export const PASS = 0.8;
+let candlesP; // historical candles, fetched once per visit
+export const loadCandles = () => (candlesP ??= fetch("/data/candles.json").then(r => { if (!r.ok) throw new Error("data"); return r.json(); }));
 export const fmt = (x, d = 2) => Number(x).toLocaleString("en-US", { maximumFractionDigits: d });
 export const pick = a => a[Math.floor(Math.random() * a.length)];
 export const rnd = (lo, hi, step = 1) => lo + step * Math.floor(Math.random() * ((hi - lo) / step + 1));
