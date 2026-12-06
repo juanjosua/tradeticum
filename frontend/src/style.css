@@ -84,3 +84,4 @@ body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:n
 .jchecks input, .jform .row input { width:auto; }
 textarea { background:#0b1530; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:.45rem .6rem; font:inherit; width:100%; resize:vertical; }
 .glossary div { padding:.55rem 0; border-bottom:1px solid var(--line); } .glossary div:last-child { border:0; } .glossary dt { font-weight:700; color:var(--text); } .glossary dd { margin:.15rem 0 0; color:var(--muted); }
+.exchart.tall { height:440px; }

@@ -46,6 +46,26 @@ const KINDS = {
       if (cls !== t) return null;
       return { answer: cls, explain: `Over the last 60 candles price moved ${fmt(net, 1)} ATR net, and ${fmt(er * 100, 0)}% of its travel was in one direction. ${["Higher highs and higher lows — an uptrend.", "Lower highs and lower lows — a downtrend.", "Lots of movement, little net progress — a range."][cls]}` };
     } },
+  divergence: { mode: "choice", title: "RSI divergence", rsi: true, options: ["Bearish divergence", "Bullish divergence", "No divergence"],
+    prompt: "Compare the two marked swings on price with RSI (bottom pane) at the same candles. What do you see?",
+    make(rows, t) {
+      const r = rsi(rows), a = atr(rows), type = t === 0 ? "high" : t === 1 ? "low" : pick(["high", "low"]);
+      const i2 = lastPivot(rows, type), i1 = i2 > 0 ? lastPivot(rows.slice(0, i2 - 2), type) : -1;
+      if (i1 < 20 || i2 < rows.length - 15 || i2 - i1 < 5) return null;
+      const p = type === "high" ? x => rows[x].high : x => rows[x].low, dp = (p(i2) - p(i1)) / a, dr = r[i2] - r[i1];
+      const up = type === "high" ? 1 : -1; // higher high / lower low = price extending the move
+      let cls;
+      if (dp * up > 0.2 && dr * up < -3) cls = type === "high" ? 0 : 1; // price extends, RSI fails to
+      else if (dp * up > 0.2 && dr * up > 3) cls = 2; // RSI confirms the move
+      else return null;
+      if (cls !== t) return null;
+      const word = type === "high" ? ["higher high", "lower high"] : ["lower low", "higher low"];
+      return { answer: cls, marks: [i1, i2].map(i => ({ i, below: type === "low" })), zoom: Math.max(30, rows.length - i1 + 8),
+        explain: `Price made a ${word[0]} (${fmt(p(i1), 2)} → ${fmt(p(i2), 2)}) while RSI went ${fmt(r[i1], 0)} → ${fmt(r[i2], 0)}. ${
+          cls === 0 ? `RSI made a ${word[1]}: buying momentum is fading — a warning for longs, not a short signal on its own. Wait for structure to break.`
+          : cls === 1 ? `RSI made a ${word[1]}: selling momentum is fading — a warning for shorts. A long still needs a break of structure and a stop under the low.`
+          : "RSI confirmed the move with a new extreme of its own: momentum agrees with price, so no divergence."}` };
+    } },
   regime: { mode: "choice", title: "Volatility regime", options: ["Volatility expanding", "Volatility contracting"],
     prompt: "Compare the size of the recent candles with the rest of the chart. Is volatility expanding or contracting?",
     make(rows, t) {
@@ -200,7 +220,7 @@ export default function ChartExercise({ kind }) {
       timeScale: { tickMarkFormatter: () => "", rightOffset: 4 }, localization: { timeFormatter: () => "" }, handleScroll: false, handleScale: false });
     const series = chart.addCandlestickSeries({ upColor: "#10b981", downColor: "#ef4444", wickUpColor: "#10b981", wickDownColor: "#ef4444", borderVisible: false });
     series.setData(ex.rows);
-    const pane = (K.rsi || K.volume) ? 0.28 : 0.08;
+    const pane = K.rsi ? 0.45 : K.volume ? 0.28 : 0.08;
     series.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: pane } });
     if (K.volume) {
       const v = chart.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, color: "#3b5b9a" });
@@ -208,10 +228,13 @@ export default function ChartExercise({ kind }) {
       v.setData(ex.rows.map(r => ({ time: r.time, value: r.v })));
     }
     if (K.rsi) {
-      const r = chart.addLineSeries({ priceScaleId: "rsi", color: "#f5b942", lineWidth: 1.5, priceLineVisible: false });
-      chart.priceScale("rsi").applyOptions({ scaleMargins: { top: 0.76, bottom: 0.02 } });
+      const floor = Math.min(...ex.rows.map(r => r.low)) * 0.97; // the price axis runs into the RSI pane: blank its labels there
+      series.applyOptions({ priceFormat: { type: "custom", minMove: 0.01, formatter: v => (v < floor ? "" : v.toFixed(2)) } });
+      const r = chart.addLineSeries({ priceScaleId: "rsi", color: "#f5b942", lineWidth: 1.5, priceLineVisible: false, priceFormat: { type: "custom", minMove: 0.1, formatter: v => v.toFixed(1) } });
+      chart.priceScale("rsi").applyOptions({ scaleMargins: { top: 0.6, bottom: 0.02 } });
       const vals = rsi(ex.rows);
       r.setData(ex.rows.map((x, i) => ({ time: x.time, value: vals[i] })).filter(x => x.value !== null));
+      if (ex.marks) r.setMarkers(ex.marks.map(m => ({ time: ex.rows[m.i].time, position: m.below ? "belowBar" : "aboveBar", color: "#f5b942", shape: "circle" })));
       [70, 30].forEach(lv => r.createPriceLine({ price: lv, color: "#93a4c3", lineStyle: 2, lineWidth: 1, axisLabelVisible: false }));
     }
     if (K.ema) chart.addLineSeries({ color: "#60a5fa", lineWidth: 2, priceLineVisible: false, lastValueVisible: false })
@@ -221,8 +244,10 @@ export default function ChartExercise({ kind }) {
     // keep every marked line on screen: price lines don't count toward autoscale by themselves
     const marked = (ex.swing || []).map(x => x[0]);
     if (marked.length) series.applyOptions({ autoscaleInfoProvider: orig => { const r = orig(); if (r?.priceRange) { r.priceRange.minValue = Math.min(r.priceRange.minValue, ...marked); r.priceRange.maxValue = Math.max(r.priceRange.maxValue, ...marked); } return r; } });
+    if (ex.marks) series.setMarkers(ex.marks.map(m => ({ time: ex.rows[m.i].time, position: m.below ? "belowBar" : "aboveBar", color: "#f5b942", shape: m.below ? "arrowUp" : "arrowDown" })));
     chart.timeScale().fitContent();
-    if (K.zoom) chart.timeScale().setVisibleLogicalRange({ from: ex.rows.length - K.zoom, to: ex.rows.length + 3 }); // close-up so a 1-ATR stop is readable
+    const zoom = ex.zoom || K.zoom;
+    if (zoom) chart.timeScale().setVisibleLogicalRange({ from: ex.rows.length - zoom, to: ex.rows.length + 3 }); // close-up so a 1-ATR stop is readable
     const picks = [];
     const mark = (price, color, title) => picks.push(series.createPriceLine({ price, color, title }));
     Object.assign(live.current, {
@@ -273,7 +298,7 @@ export default function ChartExercise({ kind }) {
   const prompt = ex?.prompt || K.prompt;
   return <div className="exercise chartex">
     <p><span className="pill">{K.title}</span> {err || (ex ? prompt : "Loading chart…")}</p>
-    <div className="exchart" ref={box} />
+    <div className={K.rsi ? "exchart tall" : "exchart"} ref={box} />
     {ex && !res && K.mode === "choice" && <div className="row" style={{ marginTop: ".6rem" }}>
       {K.options.map((o, i) => <button key={o} className="ghost" onClick={() => record({ ok: i === ex.answer, msg: ex.explain })}>{o}</button>)}</div>}
     {ex && !res && K.mode === "stopsize" && step.stop !== undefined && <form className="row" onSubmit={checkSize} style={{ marginTop: ".6rem" }}>

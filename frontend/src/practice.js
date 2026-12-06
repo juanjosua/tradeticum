@@ -179,7 +179,7 @@ export const CHARTS = {
   sizing: ["stopsize"], volsizing: ["stopatr", "noise"],
   charttypes: ["body"], candles: ["wick", "body"], mtf: ["trend", "emafilter"], structure: ["trend", "swinglow"],
   levels: ["swinghigh", "swinglow"], trendlines: ["swinglow", "swinghigh"], patterns: ["sweep", "swinghigh"],
-  volume: ["volume"], indicators: ["emafilter"], momentum: ["rsi"], fibonacci: ["fib"], theories: ["trend", "sweep"],
+  volume: ["volume"], indicators: ["emafilter"], momentum: ["rsi", "divergence"], fibonacci: ["fib"], theories: ["trend", "sweep"],
   liquidity: ["sweep"], volatility: ["regime"], orderflow: ["sweep", "volume"],
   styles: ["trend"], setups: ["plan"], trendfollow: ["emafilter", "trend"], meanrev: ["meanrev"], regimes: ["trend", "regime"],
   plan: ["plan"], execution: ["ordertype"], manage: ["plan"],
