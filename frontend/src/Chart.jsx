@@ -43,8 +43,8 @@ export default function Chart() {
   };
 
   useEffect(() => {
-    const chart = createChart(box.current, { autoSize: true, layout: { background: { color: "#0b0f14" }, textColor: "#8b9bab" },
-      grid: { vertLines: { color: "#16202b" }, horzLines: { color: "#16202b" } },
+    const chart = createChart(box.current, { autoSize: true, layout: { background: { color: "#0f1b35" }, textColor: "#93a4c3" },
+      grid: { vertLines: { color: "#1a2b52" }, horzLines: { color: "#1a2b52" } },
       timeScale: { tickMarkFormatter: () => "", rightOffset: 20 }, localization: { timeFormatter: () => "" } });
     const series = chart.addCandlestickSeries({ upColor: "#10b981", downColor: "#ef4444", wickUpColor: "#10b981", wickDownColor: "#ef4444", borderVisible: false });
     const line = color => chart.addLineSeries({ color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false });

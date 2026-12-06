@@ -27,7 +27,7 @@ function App() {
       <BrowserRouter>
         <ScrollTop />
         <header className="top">
-          <NavLink to="/" className="brand">Tradeticum</NavLink>
+          <NavLink to="/" className="brand" aria-label="Tradeticum home"><img src="/brand/logo.png" alt="Tradeticum" /></NavLink>
           <nav>
             <NavLink to="/learn">Learn</NavLink>
             <NavLink to="/drills">Risk drills</NavLink>
