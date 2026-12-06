@@ -215,6 +215,34 @@ def page_calc():
     return _svg(b, "Position size: same dollar risk, tight stop means bigger size, wide stop means smaller size")
 
 
+def page_chart():
+    """Blind chart: the past is visible, the future is hidden behind a question mark."""
+    rows = walk(26, 31, drift=0.15, vol=1.3)
+    y = scale(rows, 30, 160)
+    b = candles(rows, 10, 230, y, GREEN, RED)
+    b.append(f'<rect x="246" y="18" width="104" height="150" rx="10" fill="#0b1530" stroke="{BLUE}" stroke-dasharray="5 4"/>')
+    b.append(f'<text x="298" y="108" fill="{BLUE}" font-family="system-ui,sans-serif" font-size="56" font-weight="800" text-anchor="middle">?</text>')
+    b.append(_text(298, 158, "HIDDEN", "#93a4c3", 9, "middle"))
+    last = y(rows[-1][3])
+    b.append(f'<line x1="10" x2="246" y1="{last:.1f}" y2="{last:.1f}" stroke="{BLUE}" stroke-width="1.2" stroke-dasharray="3 3"/>')
+    return _svg(b, "A chart with the future hidden behind a question mark")
+
+
+def page_learn():
+    """The six units as stops on a winding road."""
+    names = ["Foundations", "Risk first", "Charts", "Trading", "You", "Going live"]
+    pts = [(30, 140), (95, 70), (160, 130), (225, 60), (290, 120), (335, 40)]
+    d = "M" + " ".join(f"{x},{y}" for x, y in pts)
+    b = [f'<path d="{d}" fill="none" stroke="#253c6b" stroke-width="5" stroke-linejoin="round"/>',
+         f'<path d="{d}" fill="none" stroke="{BLUE}" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>']
+    for i, ((x, y), n) in enumerate(zip(pts, names)):
+        col = GREEN if i == 5 else BLUE
+        b.append(f'<circle cx="{x}" cy="{y}" r="13" fill="{col}" stroke="#0f1b35" stroke-width="3"/>')
+        b.append(f'<text x="{x}" y="{y + 4}" fill="#fff" font-family="system-ui,sans-serif" font-size="11" font-weight="800" text-anchor="middle">{i + 1}</text>')
+        b.append(_text(x, y + (28 if y > 100 else -20), n.upper(), "#eef3fb", 8.5, "middle"))
+    return _svg(b, "The six units of the course as stops on a road")
+
+
 UNITS = [unit_foundations, unit_risk, unit_charts, unit_trading, unit_you, unit_live]
 
 
@@ -225,4 +253,6 @@ if __name__ == "__main__":
         open(f"frontend/public/brand/unit-{i}.svg", "w", encoding="utf-8").write(f())
     open("frontend/public/brand/page-drills.svg", "w", encoding="utf-8").write(page_drills())
     open("frontend/public/brand/page-calc.svg", "w", encoding="utf-8").write(page_calc())
+    open("frontend/public/brand/page-chart.svg", "w", encoding="utf-8").write(page_chart())
+    open("frontend/public/brand/page-learn.svg", "w", encoding="utf-8").write(page_learn())
     print("ok")

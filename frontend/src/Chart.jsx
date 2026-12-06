@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createChart } from "lightweight-charts";
 import { useStore, fmt, pick, rnd, askAI } from "./util.js";
+import { PageHero } from "./pages.jsx";
 
 const SHOW = 150, MAXHOLD = 60, FEE = 0.0005; // taker fee per side
 let CANDLES = null; // fetched once per visit
@@ -114,8 +115,9 @@ export default function Chart() {
 
   const t = trades, risk = st.stop && game && Math.abs(game.entry - st.stop), rr = risk && st.target && Math.abs(st.target - game.entry) / risk;
   return <>
-    <h1>Chart trainer</h1>
-    <p className="muted">A real historical chart, coin and date hidden, prices rescaled. Decide: long, short or skip. Click the chart to set stop, then target. Entry is the last close (market order, fees {FEE * 100}% per side). Up to {MAXHOLD} candles are revealed.</p>
+    <PageHero kicker="Practice" title="Chart trainer" img="/brand/page-chart.svg">
+      <p className="muted">A real historical chart, coin and date hidden, prices rescaled. Decide: long, short or skip. Click the chart to set stop, then target. Entry is the last close (market order, fees {FEE * 100}% per side). Up to {MAXHOLD} candles are revealed.</p>
+    </PageHero>
     <div id="chart" ref={box} />
     <div className="card">
       {err ? <p className="bad">{err}</p> : !game ? "Loading data…" : <>

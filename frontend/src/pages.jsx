@@ -49,7 +49,10 @@ export function Home() {
 export function Learn() {
   const quiz = read("quiz", {});
   return <>
-    <h1>The path</h1><p className="muted">Pass each quiz with {PASS * 100}% to tick the lesson.</p>
+    <PageHero kicker="Curriculum" title="The path" img="/brand/page-learn.svg">
+      <p className="muted">15 lessons in 6 units. Pass each quiz with {PASS * 100}% to tick the lesson.</p>
+      <p><span className="pill">{LESSONS.filter(l => lessonDone(quiz, l.id)).length} / {LESSONS.length} passed</span></p>
+    </PageHero>
     <ul className="lesson-list">{LESSONS.map(l =>
       <li key={l.id} className={lessonDone(quiz, l.id) ? "done" : ""}><Link to={`/lesson/${l.id}`}>{l.title}</Link><span className="unit">{l.unit}</span></li>)}</ul>
   </>;
