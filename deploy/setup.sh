@@ -7,5 +7,5 @@ cp deploy/tradeticum.service /etc/systemd/system/
 systemctl daemon-reload
 systemctl enable -q tradeticum
 systemctl restart tradeticum
-sleep 2
+sleep 5
 curl -fsS -o /dev/null http://127.0.0.1:8002/ && echo "tradeticum up"
