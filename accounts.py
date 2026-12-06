@@ -140,3 +140,45 @@ async def put_progress(req: Request):
     with db() as c:
         c.execute("UPDATE users SET progress = ? WHERE id = ?", (json.dumps(data), row[0]))
     return {"ok": True}
+
+
+class PwChange(BaseModel):
+    password: str = Field(min_length=1, max_length=200)
+    new_password: str = Field(min_length=8, max_length=200)
+
+
+class PwConfirm(BaseModel):
+    password: str = Field(min_length=1, max_length=200)
+
+
+def _verified_user(req: Request, password: str):
+    """Logged-in user whose current password matches; failures count toward the login throttle."""
+    _throttle(req)
+    row = current_user(req)
+    if not row:
+        raise HTTPException(401, "Not logged in.")
+    with db() as c:
+        stored = c.execute("SELECT pw FROM users WHERE id = ?", (row[0],)).fetchone()[0]
+    if not _check_pw(password, stored):
+        _fails[_ip(req)].append(time.time())
+        raise HTTPException(403, "Current password is wrong.")
+    return row
+
+
+@router.post("/password")
+def change_password(body: PwChange, req: Request, resp: Response):
+    row = _verified_user(req, body.password)
+    with db() as c:
+        c.execute("UPDATE users SET pw = ? WHERE id = ?", (_hash_pw(body.new_password), row[0]))
+        c.execute("DELETE FROM sessions WHERE user_id = ?", (row[0],))  # log out every other device
+    _start_session(resp, req, row[0])
+    return {"ok": True}
+
+
+@router.post("/delete-account")
+def delete_account(body: PwConfirm, req: Request, resp: Response):
+    row = _verified_user(req, body.password)
+    with db() as c:
+        c.execute("DELETE FROM users WHERE id = ?", (row[0],))  # sessions go with it (ON DELETE CASCADE)
+    resp.delete_cookie(COOKIE)
+    return {"ok": True}

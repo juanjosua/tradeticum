@@ -23,7 +23,7 @@ function Heatmap({ act }) {
     days.push([k, act[k] || 0]);
   }
   return <div className="heat" role="img" aria-label={`Activity over the last 12 weeks: ${days.filter(x => x[1]).length} active days`}>{days.map(([k, n]) =>
-    <span key={k} title={`${k}: ${n} actions`} style={{ opacity: n ? 0.35 + 0.65 * Math.min(1, n / DAILY_GOAL) : 1 }} className={n ? "on" : ""} />)}</div>;
+    <span key={k} aria-hidden="true" title={`${k}: ${n} actions`} style={{ opacity: n ? 0.35 + 0.65 * Math.min(1, n / DAILY_GOAL) : 1 }} className={n ? "on" : ""} />)}</div>;
 }
 
 const Stat = ({ label, value, cls }) => <div className="card stat"><span className="muted">{label}</span><b className={cls}>{value}</b></div>;

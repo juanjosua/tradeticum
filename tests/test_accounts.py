@@ -21,4 +21,15 @@ b.post("/api/logout")
 assert b.get("/api/me").json() == {"username": None}
 assert a.get("/api/me").json()["username"] == "trader1"  # other device still logged in
 assert a.get("/learn").status_code == 200  # SPA fallback still works
+# password change logs out other devices; delete removes the account
+b.post("/api/login", json=creds)
+assert a.post("/api/password", json={"password": "nope", "new_password": "new password 1"}).status_code == 403
+assert a.post("/api/password", json={"password": "correct horse", "new_password": "new password 1"}).status_code == 200
+assert a.get("/api/me").json()["username"] == "trader1"  # this device keeps a fresh session
+assert b.get("/api/me").json() == {"username": None}  # the other one is logged out
+assert b.post("/api/login", json=creds).status_code == 401
+assert a.post("/api/delete-account", json={"password": "correct horse"}).status_code == 403
+assert a.post("/api/delete-account", json={"password": "new password 1"}).status_code == 200
+assert a.get("/api/me").json() == {"username": None}
+assert b.post("/api/login", json={**creds, "password": "new password 1"}).status_code == 401
 print("ok")

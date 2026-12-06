@@ -3,6 +3,42 @@ import { useNavigate } from "react-router-dom";
 import { useAuth, api, applyProgress, clearLocal, localProgress, mergeProgress, pushNow, sync, today } from "./util.js";
 
 // Download all progress as a file, or merge one back in (nothing is lost: the merge keeps the best of both).
+function Security({ onDeleted }) {
+  const [pw, setPw] = useState({ password: "", new_password: "" });
+  const [del, setDel] = useState("");
+  const [msg, setMsg] = useState(["", ""]);
+  const change = async e => {
+    e.preventDefault();
+    try { await api("password", pw); setPw({ password: "", new_password: "" }); setMsg(["Password changed. Other devices are logged out.", ""]); }
+    catch (e2) { setMsg([e2.message, ""]); }
+  };
+  const remove = async e => {
+    e.preventDefault();
+    if (!confirm("Delete your account and its synced progress from the server? This cannot be undone.")) return;
+    try { await api("delete-account", { password: del }); onDeleted(); }
+    catch (e2) { setMsg(["", e2.message]); }
+  };
+  return <>
+    <form className="card" onSubmit={change} style={{ maxWidth: 420 }}>
+      <h2 style={{ marginTop: 0 }}>Change password</h2>
+      <label htmlFor="op">Current password</label>
+      <input id="op" type="password" autoComplete="current-password" value={pw.password} onChange={e => setPw({ ...pw, password: e.target.value })} required />
+      <label htmlFor="np">New password (8+ characters)</label>
+      <input id="np" type="password" autoComplete="new-password" value={pw.new_password} onChange={e => setPw({ ...pw, new_password: e.target.value })} required minLength={8} />
+      <p className="row" style={{ marginTop: ".8rem" }}><button>Change password</button></p>
+      {msg[0] && <p>{msg[0]}</p>}
+    </form>
+    <form className="card danger" onSubmit={remove} style={{ maxWidth: 420 }}>
+      <h2 style={{ marginTop: 0 }}>Delete account</h2>
+      <p className="muted">Removes your account and the synced copy of your progress from the server. Progress already in this browser stays here.</p>
+      <label htmlFor="dp">Password</label>
+      <input id="dp" type="password" autoComplete="current-password" value={del} onChange={e => setDel(e.target.value)} required />
+      <p className="row" style={{ marginTop: ".8rem" }}><button className="red">Delete my account</button></p>
+      {msg[1] && <p className="bad">{msg[1]}</p>}
+    </form>
+  </>;
+}
+
 function Backup() {
   const [msg, setMsg] = useState("");
   const download = () => {
@@ -68,6 +104,7 @@ export default function Account() {
       <button className="ghost" onClick={out}>Log out</button>
     </div>
     <Backup />
+    <Security onDeleted={() => logout()} />
   </>;
 
   return <>
