@@ -2,10 +2,14 @@
 
 A self-paced site to learn crypto trading properly: risk first, charts second, proof before money.
 
-- **Learn** — 15 lessons (markets, risk, sizing, leverage, expectancy, charts, setups, management, psychology, journaling, proving an edge), each with a quiz.
+- **Learn** — 54 lessons in 10 units, from foundations to going professional. Each has a quiz, worked calculations, hands-on tasks, auto-checked chart exercises on real anonymised charts, personal notes and glossary tooltips.
+- **Chart gym** — endless mixed chart exercises (structure, candles, indicators, divergence, risk/execution) with per-skill accuracy, a daily goal and a streak.
+- **Review** — mixed review (missed questions come back first), "What would you do?" decision scenarios, and a 40-question final exam.
 - **Risk drills** — endless generated questions on position size, break-even win rate, expectancy, liquidation, R-multiples.
 - **Chart trainer** — real historical Binance charts with coin, date and price hidden; go long/short/skip, set stop and target on the chart, see what happened. Stats in R after fees.
-- **Calculator** — position size, margin, liquidation, fees, R:R.
+- **Calculator** — position size, margin, liquidation, fees, R:R, plus a Monte Carlo equity simulator.
+- **Journal** — log real or paper trades with the pre-trade checklist; R after fees, stats by setup, CSV export.
+- **Glossary** and a printable **cheat sheet**. Optional accounts sync all progress; Account page has backup/import. Installable and works offline (service worker).
 
 React (Vite) front end, built into `site/` and committed, served by a small FastAPI app (`app.py`) that also runs the AI tutor and trade review via Groq. Progress is saved in the browser (localStorage); with an optional account (username + password) it syncs across devices via SQLite on the server (`accounts.py`).
 
@@ -17,6 +21,8 @@ React (Vite) front end, built into `site/` and committed, served by a small Fast
     cd frontend && npm run build                         # rebuild site/ before committing
 
 ## Test
+
+`node tests/test_chart_exercises.mjs` checks every chart exercise can be generated from the bundled data.
 
     python tests/test_accounts.py
 
