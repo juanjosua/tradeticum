@@ -65,6 +65,7 @@ function Scenarios() {
 // Glossary flashcards, Leitner style: a card you know waits longer each time; a miss sends it back to box 1.
 const GAPS = [0, 1, 3, 7, 16, 35]; // days until a card in box n is due again
 const NEW_PER_DAY = 10;
+const hash = t => [...t].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 const addDays = (d, n) => { const x = new Date(d + "T00:00"); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
 
 function Flashcards() {
@@ -73,7 +74,8 @@ function Flashcards() {
   const [newToday, setNewToday] = useState(0);
   const d = today();
   const due = TERMS.filter(([t]) => cards[t] && cards[t].due <= d);
-  const fresh = TERMS.filter(([t]) => !cards[t]);
+  // new cards in a fixed scrambled order (not alphabetical), same on every device
+  const fresh = TERMS.filter(([t]) => !cards[t]).sort((x, y) => hash(x[0]) - hash(y[0]));
   const queue = due.length ? due : newToday < NEW_PER_DAY ? fresh : [];
   const card = queue[0];
   const learned = Object.values(cards).filter(c => c.box >= 3).length;

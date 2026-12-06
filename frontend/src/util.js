@@ -21,7 +21,7 @@ export function streak(a) {
 export const DAILY_GOAL = 10;
 
 // ---- account sync: localStorage stays the working copy; when logged in the whole blob is mirrored to the server.
-const KEYS = ["quiz", "drill", "trades", "calc", "practice", "chartex", "journal", "activity", "exam", "notes", "missed", "cards"];
+const KEYS = ["quiz", "drill", "trades", "calc", "practice", "chartex", "journal", "activity", "exam", "notes", "missed", "cards", "reviews"];
 export const sync = { user: null };
 const snapshot = () => Object.fromEntries(KEYS.map(k => [k, read(k, null)]).filter(([, v]) => v !== null));
 export const applyProgress = p => KEYS.forEach(k => p?.[k] !== undefined && localStorage.setItem("tt_" + k, JSON.stringify(p[k])));
@@ -39,6 +39,7 @@ export function mergeProgress(a = {}, b = {}) {
     activity: Object.fromEntries([...new Set([...Object.keys(a.activity || {}), ...Object.keys(b.activity || {})])].map(k => [k, Math.max(a.activity?.[k] || 0, b.activity?.[k] || 0)])),
     notes: Object.fromEntries([...new Set([...Object.keys(a.notes || {}), ...Object.keys(b.notes || {})])].map(k => [k, (a.notes?.[k] || "").length >= (b.notes?.[k] || "").length ? a.notes?.[k] || "" : b.notes[k]])),
     cards: { ...b.cards, ...Object.fromEntries(Object.entries(a.cards || {}).filter(([k, v]) => !b.cards?.[k] || v.box >= b.cards[k].box)) },
+    reviews: Object.fromEntries([...new Set([...Object.keys(a.reviews || {}), ...Object.keys(b.reviews || {})])].map(k => [k, (a.reviews?.[k] || "").length >= (b.reviews?.[k] || "").length ? a.reviews?.[k] || "" : b.reviews[k]])),
     missed: [...new Set([...(a.missed || []), ...(b.missed || [])])],
     exam: (a.exam?.best ?? -1) >= (b.exam?.best ?? -1) ? a.exam : b.exam,
     chartex: (a.chartex?.n ?? 0) >= (b.chartex?.n ?? 0) ? a.chartex : b.chartex,
@@ -133,4 +134,3 @@ export const GENS = {
   annvol: () => { const d = pick([1.5, 2, 2.5, 3, 4, 5]); const ans = d * Math.sqrt(365);
     return { q: `Daily returns have a standard deviation of ${d}%. Annualised volatility in % (crypto trades 365 days)?`, ans, unit: "%", how: `${d}% × √365 ≈ ${fmt(ans, 1)}%.` }; },
 };
-export const DRILLS = Object.values(GENS);

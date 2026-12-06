@@ -55,6 +55,30 @@ function Stats({ list }) {
   </>;
 }
 
+// Weekly review: this week's numbers plus the questions worth answering in writing.
+const monday = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
+function Weekly({ list }) {
+  const wk = monday(), week = list.filter(t => t.date >= wk);
+  const [reviews, setReviews] = useStore("reviews", {});
+  const s = stats(week), broke = week.filter(t => !t.followed), rs = week.map(t => [t, tradeR(t)]).filter(x => x[1] !== null).sort((a, b) => a[1] - b[1]);
+  return <section className="card">
+    <h2 style={{ marginTop: 0 }}>Weekly review <small className="muted">week of {wk}</small></h2>
+    <p>{week.length} trades this week{s && <> · total <b className={s.total >= 0 ? "good" : "bad"}>{fmt(s.total, 1)}R</b> · win rate {fmt(s.win * 100, 0)}%</>}
+      {broke.length > 0 && <> · <span className="bad">{broke.length} rule {broke.length === 1 ? "break" : "breaks"}</span></>}
+      {rs.length > 1 && <> · best {rs.at(-1)[0].coin} {fmt(rs.at(-1)[1], 1)}R, worst {rs[0][0].coin} {fmt(rs[0][1], 1)}R</>}</p>
+    <ol className="muted" style={{ fontSize: ".92rem" }}>
+      <li>Which setup made or lost the most R? Keep it, fix it, or drop it?</li>
+      <li>Every rule break: what triggered it, and what will stop it next time?</li>
+      <li>Was your size always from the formula?</li>
+      <li>One thing to improve next week. Only one.</li>
+    </ol>
+    <textarea rows="4" value={reviews[wk] || ""} onChange={e => setReviews({ ...reviews, [wk]: e.target.value })} aria-label="This week's review" placeholder="Your answers…" />
+    {Object.keys(reviews).filter(k => k !== wk && reviews[k].trim()).length > 0 && <details style={{ marginTop: ".6rem" }}><summary className="muted">Past reviews</summary>
+      {Object.keys(reviews).filter(k => k !== wk && reviews[k].trim()).sort().reverse().map(k => <div key={k} style={{ margin: ".6rem 0" }}><b>Week of {k}</b><p style={{ whiteSpace: "pre-wrap", margin: ".2rem 0" }}>{reviews[k]}</p></div>)}
+    </details>}
+  </section>;
+}
+
 function Form({ start, onSave, onCancel }) {
   const [t, setT] = useState(start);
   const set = k => e => setT({ ...t, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
@@ -102,6 +126,7 @@ export default function Journal() {
       Log every trade — paper or real — with the plan written before entry. Your expectancy by setup tells you what to keep. <Link to="/lesson/journal">How to journal →</Link>
     </PageHero>
     <section className="card"><h2>Stats</h2><Stats list={list} /></section>
+    <Weekly list={list} />
     {edit ? <Form key={edit.id || "new"} start={edit} onSave={save} onCancel={() => setEdit(null)} />
       : <p className="row"><button onClick={() => setEdit(blank())}>+ Log a trade</button>
         {list.length > 0 && <button className="ghost" onClick={() => exportCSV(sorted)}>Export CSV</button>}</p>}

@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState, useRef, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
-import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, DRILLS, GENS, today, streak, DAILY_GOAL } from "./util.js";
+import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL } from "./util.js";
 import { PRACTICE, CHARTS } from "./practice.js";
 import { TERMS } from "./glossary-terms.js";
 const ChartExercise = lazy(() => import("./ChartExercise.jsx")); // pulls in the charting library only when a chart is shown
@@ -73,7 +73,7 @@ export function Home() {
       <Stat label="Final exam best" value={exam ? fmt(exam.best * 100, 0) + "%" : "—"} cls={exam ? (exam.best >= PASS ? "good" : "bad") : ""} />
       <Stat label="Journal trades" value={jn} />
     </div>
-    <h2>Milestones</h2>
+    <h2 className="row">Milestones <span style={{ flex: 1 }} /><Link to="/achievements" style={{ fontSize: ".95rem", fontWeight: 400 }}>All achievements →</Link></h2>
     <ul className="lesson-list">
       {ms.map(([ok, text]) => <li key={text} className={ok ? "done" : ""}>{text}</li>)}
       <li>Then: 1–2 months of journaled paper trading on live markets, then live at 0.25–0.5% risk</li>
@@ -283,9 +283,16 @@ export function Lesson() {
   </>;
 }
 
+const DRILL_NAMES = { size: "Position size", posval: "Position value", breakeven: "Break-even win rate", expectancy: "Expectancy", liq: "Liquidation price",
+  recovery: "Recovery after a loss", rmult: "R multiple", funding: "Funding cost", basis: "Futures basis", kelly: "Kelly fraction", streak: "Losing streaks",
+  atrsize: "ATR sizing", fees: "Fee drag", feeshare: "Fees vs risk", rr: "Reward : risk", profitfactor: "Profit factor", stderr: "Standard error",
+  fdv: "Locked supply", mcap: "Market cap", annvol: "Annualised volatility" };
+
 export function Drills() {
   const [d, setD] = useStore("drill", { n: 0, ok: 0 });
-  const [p, setP] = useState(() => pick(DRILLS)());
+  const [focus, setFocus] = useState("mix");
+  const gen = (f = focus) => { const k = f === "mix" ? pick(Object.keys(GENS)) : f; return { ...GENS[k](), key: k }; };
+  const [p, setP] = useState(() => gen());
   const [val, setVal] = useState("");
   const [res, setRes] = useState(null);
   const input = useRef();
@@ -296,15 +303,26 @@ export function Drills() {
     const v = parseFloat(val.replace(/[$,%\s]/g, ""));
     if (isNaN(v)) return;
     const ok = Math.abs(v - p.ans) <= Math.max(Math.abs(p.ans) * (p.tol ?? 0.02), 0.01);
-    setD({ n: d.n + 1, ok: d.ok + ok }); setRes(ok);
+    const mine = d.k?.[p.key] || [0, 0];
+    setD({ n: d.n + 1, ok: d.ok + ok, k: { ...d.k, [p.key]: [mine[0] + 1, mine[1] + ok] } }); setRes(ok);
   };
-  const nextQ = () => { setP(pick(DRILLS)()); setVal(""); setRes(null); };
+  const nextQ = (f = focus) => { setP(gen(f)); setVal(""); setRes(null); };
+  const choose = f => { setFocus(f); nextQ(f); };
+  const weakest = Object.keys(GENS).map(k => [k, ...(d.k?.[k] || [0, 0])]).sort((a, b) => (a[1] ? a[2] / a[1] : -1) - (b[1] ? b[2] / b[1] : -1))[0][0];
   return <>
     <PageHero kicker="Practice" title="Risk drills" img="/brand/page-drills.svg">
       <p className="muted">Endless generated questions. Answers within 2% count.</p>
       <p><span className="pill">Score {d.ok} / {d.n}{d.n ? ` · ${fmt(d.ok / d.n * 100, 0)}%` : ""}</span></p>
     </PageHero>
-    <div className="card"><p><b>{p.q}</b></p>
+    <p className="row">
+      <label htmlFor="focus" style={{ margin: 0 }}>Topic</label>
+      <select id="focus" value={focus} onChange={e => choose(e.target.value)} style={{ maxWidth: 260 }}>
+        <option value="mix">Mixed (all topics)</option>
+        {Object.keys(GENS).map(k => { const [n, ok] = d.k?.[k] || [0, 0]; return <option key={k} value={k}>{DRILL_NAMES[k] || k}{n ? ` — ${fmt(ok / n * 100, 0)}% of ${n}` : ""}</option>; })}
+      </select>
+      <button className="ghost" onClick={() => choose(weakest)}>Drill my weakest</button>
+    </p>
+    <div className="card"><p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>{DRILL_NAMES[p.key]}</p><p><b>{p.q}</b></p>
       <form className="row" onSubmit={check}>
         <input ref={input} value={val} onChange={e => setVal(e.target.value)} disabled={res !== null} inputMode="decimal" autoComplete="off" style={{ maxWidth: 220 }} aria-label="Answer" />
         <span className="muted">{p.unit}</span>

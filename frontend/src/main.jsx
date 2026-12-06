@@ -11,6 +11,7 @@ const Glossary = lazy(() => import("./Glossary.jsx"));
 const Gym = lazy(() => import("./Gym.jsx"));
 const Review = lazy(() => import("./Review.jsx"));
 const Cheatsheet = lazy(() => import("./Cheatsheet.jsx"));
+const Achievements = lazy(() => import("./Achievements.jsx"));
 import { api, applyProgress, pushNow, sync, Auth } from "./util.js";
 
 function ScrollTop() {
@@ -56,6 +57,7 @@ function App() {
             <Route path="/calc" element={<Calc />} />
             <Route path="/gym" element={<Gym />} />
             <Route path="/review" element={<Review />} />
+            <Route path="/achievements" element={<Achievements />} />
             <Route path="/cheatsheet" element={<Cheatsheet />} />
             <Route path="/journal" element={<Journal />} />
             <Route path="/glossary" element={<Glossary />} />

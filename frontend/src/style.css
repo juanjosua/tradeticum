@@ -101,3 +101,7 @@ abbr.gl:hover::after, abbr.gl:focus::after { content:attr(data-tip); position:ab
 .flash { text-align:center; padding:2rem 1.2rem; } .flash h2 { font-size:1.6rem; margin:.6rem 0 1rem; } .flash .row { justify-content:center; }
 .search { list-style:none; padding:0; margin:0; } .search li { padding:.55rem 0; border-bottom:1px solid var(--line); } .snip { font-size:.85rem; margin-top:.2rem; }
 .card.danger { border-color:rgba(239,68,68,.5); }
+.badges { display:grid; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); gap:.8rem; }
+.badge { display:flex; gap:.7rem; align-items:center; margin:0; opacity:.55; } .badge.got { opacity:1; border-color:var(--gold); }
+.badge > span[aria-hidden] { font-size:1.6rem; color:var(--muted); } .badge.got > span[aria-hidden] { color:var(--gold); }
+.badge div { display:flex; flex-direction:column; } .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
