@@ -180,6 +180,41 @@ def unit_live():
     return _svg(b, "The path from learning to trading live with small risk")
 
 
+def page_drills():
+    """Flash cards of risk math, the front one answered."""
+    b = []
+    cards = [("Break-even at 2:1?", "33%"), ("Down 50%, gain to recover?", "100%"), ("$20 risk, 2% stop: size?", "$1,000")]
+    for i, (q, a) in enumerate(cards):
+        x, y, rot = 78 + i * 28, 28 + i * 16, (-8, -3, 2)[i]
+        front = i == 2
+        b.append(f'<g transform="rotate({rot} {x + 105} {y + 52})"><rect x="{x}" y="{y}" width="210" height="104" rx="12" '
+                 f'fill="{"#1b2e5c" if front else "#15244a"}" stroke="{BLUE if front else "#253c6b"}" stroke-width="{2 if front else 1}"/>')
+        b.append(f'<text x="{x + 16}" y="{y + 34}" fill="#eef3fb" font-family="system-ui,sans-serif" font-size="13" opacity="{1 if front else .5}">{q}</text>')
+        if front:
+            b.append(f'<text x="{x + 16}" y="{y + 80}" fill="{GREEN}" font-family="system-ui,sans-serif" font-size="30" font-weight="800">{a}</text>')
+            b.append(f'<circle cx="{x + 184}" cy="{y + 70}" r="13" fill="{GREEN}"/><path d="M{x + 178} {y + 70} l4 4 l8 -8" stroke="#fff" stroke-width="2.5" fill="none"/>')
+        b.append('</g>')
+    return _svg(b, "Risk math flash cards")
+
+
+def page_calc():
+    """Same dollar risk, two stops: a tight stop allows a big position, a wide stop a small one."""
+    b = []
+    for i, (label, dist, size) in enumerate([("TIGHT STOP", 22, 250), ("WIDE STOP", 66, 84)]):
+        x0, y0 = 22 + i * 172, 30
+        b.append(_text(x0, y0 - 10, label, "#93a4c3", 9))
+        b.append(f'<line x1="{x0}" x2="{x0 + 118}" y1="{y0 + 30}" y2="{y0 + 30}" stroke="{BLUE}" stroke-width="2"/>')
+        b.append(f'<rect x="{x0}" y="{y0 + 30}" width="118" height="{dist}" fill="{RED}" opacity=".18"/>')
+        b.append(f'<line x1="{x0}" x2="{x0 + 118}" y1="{y0 + 30 + dist}" y2="{y0 + 30 + dist}" stroke="{RED}" stroke-width="2" stroke-dasharray="4 3"/>')
+        b.append(_text(x0 + 122, y0 + 34, "ENTRY", BLUE, 8))
+        b.append(_text(x0 + 122, y0 + 34 + dist, "STOP", RED, 8))
+        b.append(f'<rect x="{x0}" y="150" width="{size * 118 / 250:.0f}" height="14" rx="4" fill="url(#g{i})"/>')
+        b.append(_text(x0, 145, f"SIZE {'BIG' if i == 0 else 'SMALL'}", "#eef3fb", 9))
+        b.append(f'<defs><linearGradient id="g{i}"><stop offset="0" stop-color="{BLUE}"/><stop offset="1" stop-color="{BLUE2}"/></linearGradient></defs>')
+    b.append(_text(180, 178, "SAME $ RISK", GOLD, 9, "middle"))
+    return _svg(b, "Position size: same dollar risk, tight stop means bigger size, wide stop means smaller size")
+
+
 UNITS = [unit_foundations, unit_risk, unit_charts, unit_trading, unit_you, unit_live]
 
 
@@ -188,4 +223,6 @@ if __name__ == "__main__":
     open("frontend/public/brand/hero.svg", "w", encoding="utf-8").write(hero())
     for i, f in enumerate(UNITS, 1):
         open(f"frontend/public/brand/unit-{i}.svg", "w", encoding="utf-8").write(f())
+    open("frontend/public/brand/page-drills.svg", "w", encoding="utf-8").write(page_drills())
+    open("frontend/public/brand/page-calc.svg", "w", encoding="utf-8").write(page_calc())
     print("ok")

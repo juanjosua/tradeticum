@@ -3,6 +3,13 @@ import { Link, useParams } from "react-router-dom";
 import { LESSONS } from "./lessons.js";
 import { useStore, read, PASS, fmt, pick, lessonDone, askAI, DRILLS } from "./util.js";
 
+export function PageHero({ kicker, title, img, children }) {
+  return <header className="lesson-hero">
+    <div><p className="muted">{kicker}</p><h1>{title}</h1>{children}</div>
+    <img src={img} alt="" width="360" height="180" />
+  </header>;
+}
+
 const Stat = ({ label, value, cls }) => <div className="card stat"><span className="muted">{label}</span><b className={cls}>{value}</b></div>;
 
 export function Home() {
@@ -107,13 +114,7 @@ export function Lesson() {
   if (i < 0) return <Learn />;
   const l = LESSONS[i], prev = LESSONS[i - 1], next = LESSONS[i + 1];
   return <>
-    <header className="lesson-hero">
-      <div>
-        <p className="muted">{l.unit} · lesson {i + 1} of {LESSONS.length}</p>
-        <h1>{l.title}</h1>
-      </div>
-      <img src={`/brand/unit-${l.unit[0]}.svg`} alt="" width="360" height="180" />
-    </header>
+    <PageHero kicker={`${l.unit} · lesson ${i + 1} of ${LESSONS.length}`} title={l.title} img={`/brand/unit-${l.unit[0]}.svg`} />
     <article className="lesson" dangerouslySetInnerHTML={{ __html: l.body }} />
     <Tutor lesson={l} />
     <h2>Quiz</h2>
@@ -140,7 +141,10 @@ export function Drills() {
   };
   const nextQ = () => { setP(pick(DRILLS)()); setVal(""); setRes(null); };
   return <>
-    <h1>Risk drills</h1><p className="muted">Endless generated questions. Answers within 2% count. Score: {d.ok} / {d.n}</p>
+    <PageHero kicker="Practice" title="Risk drills" img="/brand/page-drills.svg">
+      <p className="muted">Endless generated questions. Answers within 2% count.</p>
+      <p><span className="pill">Score {d.ok} / {d.n}{d.n ? ` · ${fmt(d.ok / d.n * 100, 0)}%` : ""}</span></p>
+    </PageHero>
     <div className="card"><p><b>{p.q}</b></p>
       <form className="row" onSubmit={check}>
         <input ref={input} value={val} onChange={e => setVal(e.target.value)} disabled={res !== null} inputMode="decimal" autoComplete="off" style={{ maxWidth: 220 }} aria-label="Answer" />
@@ -173,7 +177,9 @@ export function Calc() {
     </>;
   }
   return <>
-    <h1>Position calculator</h1><p className="muted">Stop first, size second. Liquidation uses isolated margin with 0.5% maintenance margin (approximate).</p>
+    <PageHero kicker="Tool" title="Position calculator" img="/brand/page-calc.svg">
+      <p className="muted">Stop first, size second. Liquidation uses isolated margin with 0.5% maintenance margin (approximate).</p>
+    </PageHero>
     <div className="card form">{fields.map(([k, t]) =>
       <div key={k}><label htmlFor={"c_" + k}>{t}</label><input id={"c_" + k} inputMode="decimal" value={v[k] ?? ""} onChange={e => setV({ ...v, [k]: e.target.value })} /></div>)}</div>
     <div className="card">{out}</div>
