@@ -101,6 +101,16 @@ def review(data: dict, req: Request):
     return {"answer": _chat([{"role": "user", "content": prompt}])}
 
 
+@app.middleware("http")
+async def cache_headers(req: Request, call_next):
+    resp = await call_next(req)
+    if req.url.path.startswith("/assets/"):  # Vite file names carry a content hash, so they never change
+        resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+    elif req.url.path == "/sw.js":
+        resp.headers["Cache-Control"] = "no-cache"
+    return resp
+
+
 @app.exception_handler(404)
 async def spa(req: Request, exc):
     # React Router owns every non-API path, so unknown GETs get the app shell.

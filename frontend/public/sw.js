@@ -1,0 +1,19 @@
+// Offline support: pages fall back to the cached app shell, static files are served from cache and refreshed in the background.
+// The API is never cached (progress and AI answers must be live).
+const CACHE = "tt-v1";
+self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(["/", "/manifest.webmanifest", "/brand/logo.png"]))); self.skipWaiting(); });
+self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
+self.addEventListener("fetch", e => {
+  const url = new URL(e.request.url);
+  if (e.request.method !== "GET" || url.origin !== location.origin || url.pathname.startsWith("/api/")) return;
+  if (e.request.mode === "navigate") {
+    // network first so new deploys show up at once; offline gets the last app shell
+    e.respondWith(fetch(e.request).then(r => { const copy = r.clone(); caches.open(CACHE).then(c => c.put("/", copy)); return r; }).catch(() => caches.match("/")));
+    return;
+  }
+  e.respondWith(caches.open(CACHE).then(async c => {
+    const hit = await c.match(e.request);
+    const net = fetch(e.request).then(r => { if (r.ok) c.put(e.request, r.clone()); return r; }).catch(() => hit);
+    return hit || net;
+  }));
+});

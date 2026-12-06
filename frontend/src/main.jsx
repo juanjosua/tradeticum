@@ -1,14 +1,16 @@
-import React, { useEffect, useState } from "react";
+import React, { lazy, Suspense, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter, NavLink, Route, Routes, useLocation } from "react-router-dom";
 import "./style.css";
 import { Home, Learn, Lesson, Drills, Calc } from "./pages.jsx";
 import Account from "./Account.jsx";
-import Chart from "./Chart.jsx";
-import Journal from "./Journal.jsx";
-import Glossary from "./Glossary.jsx";
-import Gym from "./Gym.jsx";
-import Review from "./Review.jsx";
+// pages with charts or big data load on demand so the first visit stays small
+const Chart = lazy(() => import("./Chart.jsx"));
+const Journal = lazy(() => import("./Journal.jsx"));
+const Glossary = lazy(() => import("./Glossary.jsx"));
+const Gym = lazy(() => import("./Gym.jsx"));
+const Review = lazy(() => import("./Review.jsx"));
+const Cheatsheet = lazy(() => import("./Cheatsheet.jsx"));
 import { api, applyProgress, pushNow, sync, Auth } from "./util.js";
 
 function ScrollTop() {
@@ -45,7 +47,7 @@ function App() {
           </nav>
         </header>
         <main key={ver}>
-          <Routes>
+          <Suspense fallback={<p className="muted">Loading…</p>}><Routes>
             <Route path="/" element={<Home />} />
             <Route path="/learn" element={<Learn />} />
             <Route path="/lesson/:id" element={<Lesson />} />
@@ -54,16 +56,18 @@ function App() {
             <Route path="/calc" element={<Calc />} />
             <Route path="/gym" element={<Gym />} />
             <Route path="/review" element={<Review />} />
+            <Route path="/cheatsheet" element={<Cheatsheet />} />
             <Route path="/journal" element={<Journal />} />
             <Route path="/glossary" element={<Glossary />} />
             <Route path="/account" element={<Account />} />
             <Route path="*" element={<Home />} />
-          </Routes>
+          </Routes></Suspense>
         </main>
-        <footer>Practice tool for learning. Not financial advice. Charts: historical Binance market data, anonymised.</footer>
+        <footer><NavLink to="/cheatsheet">Cheat sheet</NavLink> · Practice tool for learning. Not financial advice. Charts: historical Binance market data, anonymised.</footer>
       </BrowserRouter>
     </Auth.Provider>
   );
 }
 
 createRoot(document.getElementById("root")).render(<App />);
+if ("serviceWorker" in navigator && location.hostname !== "localhost") navigator.serviceWorker.register("/sw.js");

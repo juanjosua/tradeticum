@@ -1,7 +1,7 @@
 // "What would you do?" decision scenarios: the situations where traders actually lose money.
 // { lesson, q, o, a, why } — same shape as quiz questions, plus the lesson that explains it.
 export const SCENARIOS = [
-  { lesson: "psychology", q: "You've lost 3R today, which is your daily limit. A textbook setup appears ten minutes later. What do you do?",
+  { lesson: "psychology", q: "You've hit your daily circuit breaker: 3 losses in a row. A textbook setup appears ten minutes later. What do you do?",
     o: ["Take it at half size", "Take it at full size — it's textbook", "Close the platform; log the setup in your journal to check later", "Take it with a tighter stop"], a: 2,
     why: "The daily limit exists precisely for the moment a 'perfect' trade shows up after losses. Log it — if it worked, that's data, not a missed fortune." },
   { lesson: "manage", q: "Your long is at −0.8R and moving toward your stop. Nothing about the setup has changed. What do you do?",

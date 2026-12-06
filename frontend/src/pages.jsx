@@ -1,9 +1,9 @@
-import { useMemo, useState, useRef, useEffect } from "react";
+import { lazy, Suspense, useMemo, useState, useRef, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
 import { useStore, read, PASS, fmt, pick, lessonDone, askAI, DRILLS, GENS, today, streak, DAILY_GOAL } from "./util.js";
 import { PRACTICE, CHARTS } from "./practice.js";
-import ChartExercise from "./ChartExercise.jsx";
+const ChartExercise = lazy(() => import("./ChartExercise.jsx")); // pulls in the charting library only when a chart is shown
 import Simulator from "./Simulator.jsx";
 
 export function PageHero({ kicker, title, img, children }) {
@@ -21,7 +21,7 @@ function Heatmap({ act }) {
     const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
     days.push([k, act[k] || 0]);
   }
-  return <div className="heat" aria-label="Activity over the last 12 weeks">{days.map(([k, n]) =>
+  return <div className="heat" role="img" aria-label={`Activity over the last 12 weeks: ${days.filter(x => x[1]).length} active days`}>{days.map(([k, n]) =>
     <span key={k} title={`${k}: ${n} actions`} style={{ opacity: n ? 0.35 + 0.65 * Math.min(1, n / DAILY_GOAL) : 1 }} className={n ? "on" : ""} />)}</div>;
 }
 
@@ -187,7 +187,7 @@ function Practice({ id }) {
     <h2>Practice <small className="muted">{mine.length} / {pr.tasks.length} tasks done</small></h2>
     {CHARTS[id] && <>
       <h3>On the chart</h3>
-      {CHARTS[id].map(k => <ChartExercise key={k} kind={k} />)}
+      <Suspense fallback={<p className="muted">Loading chart…</p>}>{CHARTS[id].map(k => <ChartExercise key={k} kind={k} />)}</Suspense>
     </>}
     {pr.calc?.length > 0 && <>
       <h3>Work it out</h3>
@@ -201,6 +201,16 @@ function Practice({ id }) {
   </section>;
 }
 
+// Personal notes per lesson, synced with the rest of the progress.
+function Notes({ id }) {
+  const [notes, setNotes] = useStore("notes", {});
+  return <section className="card">
+    <h2 style={{ marginTop: 0 }}>My notes</h2>
+    <textarea rows="4" value={notes[id] || ""} placeholder="Write the lesson in your own words — the rules you'll actually use." aria-label="My notes for this lesson"
+      onChange={e => setNotes({ ...notes, [id]: e.target.value })} />
+  </section>;
+}
+
 export function Lesson() {
   const { id } = useParams();
   const i = LESSONS.findIndex(l => l.id === id);
@@ -210,6 +220,7 @@ export function Lesson() {
     <PageHero kicker={`${l.unit} · lesson ${i + 1} of ${LESSONS.length} · ${Math.max(1, Math.round(l.body.replace(/<[^>]+>/g, " ").split(/\s+/).length / 200))} min read`} title={l.title} img={`/brand/${l.art}.svg`} />
     <article className="lesson" dangerouslySetInnerHTML={{ __html: l.body }} />
     <Practice key={l.id} id={l.id} />
+    <Notes key={"n" + l.id} id={l.id} />
     <Tutor lesson={l} />
     <h2>Quiz</h2>
     <Quiz key={l.id} lesson={l} />

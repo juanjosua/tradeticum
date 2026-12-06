@@ -21,7 +21,7 @@ export function streak(a) {
 export const DAILY_GOAL = 10;
 
 // ---- account sync: localStorage stays the working copy; when logged in the whole blob is mirrored to the server.
-const KEYS = ["quiz", "drill", "trades", "calc", "practice", "chartex", "journal", "activity", "exam"];
+const KEYS = ["quiz", "drill", "trades", "calc", "practice", "chartex", "journal", "activity", "exam", "notes"];
 export const sync = { user: null };
 const snapshot = () => Object.fromEntries(KEYS.map(k => [k, read(k, null)]).filter(([, v]) => v !== null));
 export const applyProgress = p => KEYS.forEach(k => p?.[k] !== undefined && localStorage.setItem("tt_" + k, JSON.stringify(p[k])));
@@ -37,6 +37,7 @@ export function mergeProgress(a = {}, b = {}) {
     trades: [...(a.trades || []), ...(b.trades || []).filter(t => !seen.has(tradeKey(t)))],
     calc: b.calc ?? a.calc,
     activity: Object.fromEntries([...new Set([...Object.keys(a.activity || {}), ...Object.keys(b.activity || {})])].map(k => [k, Math.max(a.activity?.[k] || 0, b.activity?.[k] || 0)])),
+    notes: Object.fromEntries([...new Set([...Object.keys(a.notes || {}), ...Object.keys(b.notes || {})])].map(k => [k, (a.notes?.[k] || "").length >= (b.notes?.[k] || "").length ? a.notes?.[k] || "" : b.notes[k]])),
     exam: (a.exam?.best ?? -1) >= (b.exam?.best ?? -1) ? a.exam : b.exam,
     chartex: (a.chartex?.n ?? 0) >= (b.chartex?.n ?? 0) ? a.chartex : b.chartex,
     journal: [...(a.journal || []), ...(b.journal || []).filter(j => !(a.journal || []).some(x => x.id === j.id))],
