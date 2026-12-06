@@ -3,11 +3,11 @@ import { Link } from "react-router-dom";
 import { LESSONS } from "./lessons.js";
 import { PageHero } from "./pages.jsx";
 import { SCENARIOS } from "./scenarios.js";
-import { useStore, PASS, fmt, today } from "./util.js";
+import { useStore, read, save, PASS, fmt, today } from "./util.js";
 
 // Spaced review of quiz questions from lessons you've started, and a final exam across the whole curriculum.
 const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
-const deal = (lessons, n) => shuffle(lessons.flatMap(l => l.quiz.map(q => ({ ...q, lesson: l })))).slice(0, n)
+const deal = (lessons, n) => shuffle(lessons.flatMap(l => l.quiz.map((q, qi) => ({ ...q, lesson: l, key: `${l.id}:${qi}` })))).slice(0, n)
   .map(q => ({ ...q, order: shuffle(q.o.map((_, i) => i)) }));
 const EXAM = 40;
 
@@ -25,12 +25,24 @@ function Mixed() {
   const [quiz] = useStore("quiz", {});
   const started = LESSONS.filter(l => quiz[l.id] !== undefined);
   const [round, setRound] = useState(0);
-  const qs = useMemo(() => deal(started.length ? started : LESSONS.slice(0, 5), 10), [round]);
+  // questions you got wrong come back first, until you answer them right
+  const qs = useMemo(() => {
+    const missed = shuffle(read("missed", [])).map(k => { const [id, qi] = k.split(":"), l = LESSONS.find(x => x.id === id), q = l?.quiz[+qi]; return q && { ...q, lesson: l, key: k, order: shuffle(q.o.map((_, i) => i)) }; }).filter(Boolean).slice(0, 6);
+    const rest = deal(started.length ? started : LESSONS.slice(0, 5), 10).filter(q => !missed.some(m => m.key === q.key));
+    return [...missed, ...rest].slice(0, 10);
+  }, [round]);
+  const pickQ = (i, oi) => {
+    if (picks[i] !== undefined) return;
+    setPicks(p => ({ ...p, [i]: oi }));
+    const q = qs[i], key = q.key, m = read("missed", []);
+    save("missed", oi === q.a ? m.filter(x => x !== key) : [...new Set([...m, key])]);
+  };
   const [picks, setPicks] = useState({});
   const right = qs.filter((q, i) => picks[i] === q.a).length, done = Object.keys(picks).length === qs.length;
   return <>
+    {read("missed", []).length > 0 && <p><span className="pill">{read("missed", []).length} missed questions</span> come first until you get them right.</p>}
     <p className="muted">{started.length ? `10 random questions from the ${started.length} lessons you've taken.` : "Take a lesson quiz first — until then these come from the first lessons."}</p>
-    {qs.map((q, i) => <Question key={round + "-" + i} q={q} i={i} pick={picks[i]} reveal onPick={oi => setPicks(p => (p[i] === undefined ? { ...p, [i]: oi } : p))} />)}
+    {qs.map((q, i) => <Question key={round + "-" + i} q={q} i={i} pick={picks[i]} reveal onPick={oi => pickQ(i, oi)} />)}
     {done && <div className="card"><b className={right / qs.length >= PASS ? "good" : "bad"}>{right} / {qs.length}</b> — {right / qs.length >= PASS ? "solid." : "re-read the lessons you missed."}
       {" "}<button onClick={() => { setPicks({}); setRound(r => r + 1); }}>New set</button></div>}
   </>;

@@ -1,8 +1,9 @@
 import { lazy, Suspense, useMemo, useState, useRef, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
-import { useStore, read, PASS, fmt, pick, lessonDone, askAI, DRILLS, GENS, today, streak, DAILY_GOAL } from "./util.js";
+import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, DRILLS, GENS, today, streak, DAILY_GOAL } from "./util.js";
 import { PRACTICE, CHARTS } from "./practice.js";
+import { TERMS } from "./glossary-terms.js";
 const ChartExercise = lazy(() => import("./ChartExercise.jsx")); // pulls in the charting library only when a chart is shown
 import Simulator from "./Simulator.jsx";
 
@@ -107,6 +108,8 @@ function Quiz({ lesson }) {
   const choose = (qi, oi) => {
     if (picks[qi] !== undefined) return;
     const p = { ...picks, [qi]: oi }; setPicks(p);
+    const key = `${lesson.id}:${qi}`, m = read("missed", []);
+    save("missed", oi === lesson.quiz[qi].a ? m.filter(x => x !== key) : [...new Set([...m, key])]);
     if (Object.keys(p).length === n) {
       const score = lesson.quiz.filter((q, i) => p[i] === q.a).length / n;
       setQuiz({ ...quiz, [lesson.id]: Math.max(quiz[lesson.id] ?? 0, score) });
@@ -201,6 +204,32 @@ function Practice({ id }) {
   </section>;
 }
 
+// Glossary tooltips: the first mention of each glossary term in a lesson gets a dotted underline and its definition on hover/tap.
+const STOP = new Set(["long", "short", "cross", "ask", "bid", "spot", "range", "hedge", "volume", "timeframe", "liquidity", "volatility", "leverage"]);
+const VARIANTS = TERMS.flatMap(([term, def]) => {
+  const inner = term.match(/\(([^)]+)\)/)?.[1], base = term.replace(/\s*\(.*\)/, "");
+  return [...base.split(" / "), ...(inner ? inner.split(" / ") : [])].map(v => v.trim())
+    .filter(v => v.length >= 3 && !STOP.has(v.toLowerCase())).map(v => [v, term, def]);
+}).sort((a, b) => b[0].length - a[0].length);
+const esc = v => v.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+function addTooltips(root) {
+  const used = new Set();
+  for (const [v, term, def] of VARIANTS) {
+    if (used.has(term)) continue;
+    const re = new RegExp(`\\b${esc(v)}\\b`, "i");
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, { acceptNode: n => n.parentElement.closest("a, abbr, h1, h2, h3, code") ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
+    for (let n; (n = walker.nextNode());) {
+      const m = re.exec(n.data);
+      if (!m) continue;
+      const mid = n.splitText(m.index); mid.splitText(m[0].length);
+      const ab = document.createElement("abbr");
+      ab.className = "gl"; ab.tabIndex = 0; ab.dataset.tip = `${term}: ${def}`; ab.textContent = mid.data;
+      mid.replaceWith(ab); used.add(term);
+      break;
+    }
+  }
+}
+
 // Personal notes per lesson, synced with the rest of the progress.
 function Notes({ id }) {
   const [notes, setNotes] = useStore("notes", {});
@@ -211,6 +240,12 @@ function Notes({ id }) {
   </section>;
 }
 
+function LessonBody({ body }) {
+  const ref = useRef();
+  useEffect(() => { addTooltips(ref.current); }, [body]);
+  return <article ref={ref} className="lesson" dangerouslySetInnerHTML={{ __html: body }} />;
+}
+
 export function Lesson() {
   const { id } = useParams();
   const i = LESSONS.findIndex(l => l.id === id);
@@ -218,7 +253,7 @@ export function Lesson() {
   const l = LESSONS[i], prev = LESSONS[i - 1], next = LESSONS[i + 1];
   return <>
     <PageHero kicker={`${l.unit} · lesson ${i + 1} of ${LESSONS.length} · ${Math.max(1, Math.round(l.body.replace(/<[^>]+>/g, " ").split(/\s+/).length / 200))} min read`} title={l.title} img={`/brand/${l.art}.svg`} />
-    <article className="lesson" dangerouslySetInnerHTML={{ __html: l.body }} />
+    <LessonBody body={l.body} />
     <Practice key={l.id} id={l.id} />
     <Notes key={"n" + l.id} id={l.id} />
     <Tutor lesson={l} />
