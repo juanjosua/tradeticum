@@ -107,7 +107,13 @@ export function Lesson() {
   if (i < 0) return <Learn />;
   const l = LESSONS[i], prev = LESSONS[i - 1], next = LESSONS[i + 1];
   return <>
-    <p className="muted">{l.unit}</p><h1>{l.title}</h1>
+    <header className="lesson-hero">
+      <div>
+        <p className="muted">{l.unit} · lesson {i + 1} of {LESSONS.length}</p>
+        <h1>{l.title}</h1>
+      </div>
+      <img src={`/brand/unit-${l.unit[0]}.svg`} alt="" width="360" height="180" />
+    </header>
     <article className="lesson" dangerouslySetInnerHTML={{ __html: l.body }} />
     <Tutor lesson={l} />
     <h2>Quiz</h2>

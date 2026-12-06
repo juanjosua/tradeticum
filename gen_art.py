@@ -88,7 +88,104 @@ def hero():
     return "".join(s)
 
 
+UW, UH = 360, 180
+def _svg(body, label):
+    return f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 {UW} {UH}" role="img" aria-label="{label}">{"".join(body)}</svg>'
+
+
+def _text(x, y, t, col, size=10, anchor="start"):
+    return f'<text x="{x}" y="{y}" fill="{col}" font-family="system-ui,sans-serif" font-size="{size}" font-weight="700" text-anchor="{anchor}">{t}</text>'
+
+
+def unit_foundations():
+    """Order book depth: bids left, asks right, spread in the middle."""
+    rnd, b = random.Random(3), []
+    for i in range(9):
+        y = 22 + i * 16
+        bw, aw = 30 + i * 13 + rnd.randint(0, 18), 30 + i * 12 + rnd.randint(0, 22)
+        b.append(f'<rect x="{168 - bw}" y="{y}" width="{bw}" height="12" rx="3" fill="{GREEN}" opacity="{0.9 - i * 0.07:.2f}"/>')
+        b.append(f'<rect x="192" y="{y}" width="{aw}" height="12" rx="3" fill="{RED}" opacity="{0.9 - i * 0.07:.2f}"/>')
+    b.append(f'<line x1="180" x2="180" y1="14" y2="170" stroke="{BLUE}" stroke-width="2" stroke-dasharray="4 4"/>')
+    b += [_text(40, 14, "BIDS", GREEN), _text(320, 14, "ASKS", RED, anchor="end"), _text(180, 178, "SPREAD", BLUE, 9, "middle")]
+    return _svg(b, "Order book: bids, asks and the spread")
+
+
+def unit_risk():
+    """Same trades, same scale: 1% risk shrugs off a losing streak, 10% risk is crippled by it."""
+    seq = [2, -1, -1, 2, -1, 2, -1, -1, -1, -1, -1, -1, -1, -1, 2, -1, 2, -1, -1, 2, -1, 2, 2, -1, -1, 2, -1, 2]
+    a = c = 100.0; pa, pc = [], []
+    y = lambda v: 160 - (v - 30) * 1.15
+    for i, r in enumerate([0] + seq):
+        a *= 1 + 0.01 * r; c *= 1 + 0.10 * r
+        low = min(low, c) if i else 100.0
+        x = 14 + i * 332 / len(seq); pa.append(f"{x:.1f},{y(a):.1f}"); pc.append(f"{x:.1f},{y(c):.1f}")
+    b = [f'<line x1="14" x2="346" y1="{y(100):.1f}" y2="{y(100):.1f}" stroke="#93a4c3" stroke-opacity=".4" stroke-dasharray="3 4"/>',
+         _text(346, y(100) - 5, "START", "#93a4c3", 8, "end"),
+         f'<polyline points="{" ".join(pc)}" fill="none" stroke="{RED}" stroke-width="2.5"/>',
+         f'<polyline points="{" ".join(pa)}" fill="none" stroke="{BLUE}" stroke-width="3"/>',
+         _text(14, 14, "RISK 1% / TRADE", BLUE), _text(14, 176, f"RISK 10% / TRADE: DOWN {100 - low:.0f}% AT WORST", RED)]
+    return _svg(b, "Same trades: 1% risk barely dips in a losing streak, 10% risk loses over half the account")
+
+
+def unit_charts():
+    """Candles bouncing between support and resistance."""
+    rnd, rows, p = random.Random(8), [], 50.0
+    for i in range(30):
+        o = p; target = 70 if (i // 7) % 2 == 0 else 32
+        c = o + (target - o) * 0.28 + rnd.gauss(0, 2.2); c = min(max(c, 30), 72)
+        rows.append((o, max(o, c) + abs(rnd.gauss(0, 1.5)), min(o, c) - abs(rnd.gauss(0, 1.5)), c)); p = c
+    y = lambda v: 170 - (v - 24) * 2.8
+    b = [f'<rect x="10" y="{y(74):.1f}" width="340" height="{y(68) - y(74):.1f}" fill="{RED}" opacity=".18"/>',
+         f'<rect x="10" y="{y(34):.1f}" width="340" height="{y(28) - y(34):.1f}" fill="{GREEN}" opacity=".18"/>']
+    b += candles(rows, 10, 340, y, GREEN, RED)
+    b += [_text(346, y(74) - 4, "RESISTANCE", RED, 9, "end"), _text(346, y(28) + 12, "SUPPORT", GREEN, 9, "end")]
+    return _svg(b, "Price ranging between support and resistance zones")
+
+
+def unit_trading():
+    """Pre-trade checklist with ticks."""
+    items = ["Higher-timeframe bias", "Setup named", "Stop beyond noise", "Target 2R or more", "Size from formula"]
+    b = []
+    for i, t in enumerate(items):
+        y = 22 + i * 31
+        b.append(f'<rect x="40" y="{y}" width="280" height="24" rx="7" fill="#15244a" stroke="#253c6b"/>')
+        b.append(f'<circle cx="58" cy="{y + 12}" r="8" fill="{GREEN if i < 4 else BLUE}"/>')
+        b.append(f'<path d="M54 {y + 12} l3 3 l6 -6" stroke="#fff" stroke-width="2" fill="none"/>' if i < 4 else
+                 f'<circle cx="58" cy="{y + 12}" r="3" fill="#fff"/>')
+        b.append(f'<text x="76" y="{y + 16}" fill="#eef3fb" font-family="system-ui,sans-serif" font-size="12">{t}</text>')
+    return _svg(b, "Pre-trade checklist")
+
+
+def unit_you():
+    """Calm, planned trading vs tilt: a steady line and a jagged one."""
+    rnd, calm, tilt = random.Random(4), [], []
+    for i in range(60):
+        x = 10 + i * 5.7
+        calm.append(f"{x:.1f},{70 - i * 0.5 + rnd.gauss(0, 2):.1f}")
+        tilt.append(f"{x:.1f},{130 + rnd.gauss(0, 4 + i * 0.35) + i * 0.4:.1f}")
+    b = [f'<polyline points="{" ".join(tilt)}" fill="none" stroke="{RED}" stroke-width="2" opacity=".85"/>',
+         f'<polyline points="{" ".join(calm)}" fill="none" stroke="{BLUE}" stroke-width="3"/>',
+         _text(14, 22, "FOLLOWS THE PLAN", BLUE), _text(14, 176, "REVENGE + FOMO", RED)]
+    return _svg(b, "A steady equity line from following the plan, a jagged falling one from emotional trading")
+
+
+def unit_live():
+    """The path: learn, drill, practise, paper, live small."""
+    steps = ["Learn", "Drill", "Practise", "Paper", "Live small"]
+    b = [f'<path d="M30 150 C 110 150, 120 40, 330 30" fill="none" stroke="#253c6b" stroke-width="4"/>']
+    pts = [(30, 150), (95, 132), (160, 88), (240, 52), (330, 30)]
+    for i, ((x, y), t) in enumerate(zip(pts, steps)):
+        b.append(f'<circle cx="{x}" cy="{y}" r="{9 if i < 4 else 12}" fill="{BLUE if i < 4 else GREEN}" stroke="#0f1b35" stroke-width="3"/>')
+        b.append(_text(x, y + (26 if i < 2 else -18), t.upper(), "#eef3fb" if i < 4 else GREEN, 9, "middle"))
+    return _svg(b, "The path from learning to trading live with small risk")
+
+
+UNITS = [unit_foundations, unit_risk, unit_charts, unit_trading, unit_you, unit_live]
+
+
 if __name__ == "__main__":
     open("frontend/public/brand/bg-candles.svg", "w", encoding="utf-8").write(background())
     open("frontend/public/brand/hero.svg", "w", encoding="utf-8").write(hero())
+    for i, f in enumerate(UNITS, 1):
+        open(f"frontend/public/brand/unit-{i}.svg", "w", encoding="utf-8").write(f())
     print("ok")
