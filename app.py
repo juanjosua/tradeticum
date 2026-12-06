@@ -18,7 +18,7 @@ from pydantic import BaseModel, Field
 
 SITE = Path(__file__).parent / "site"
 URL = "https://api.groq.com/openai/v1/chat/completions"
-MODEL = os.environ.get("TRADETICUM_MODEL", "openai/gpt-oss-20b")
+MODEL = os.environ.get("TRADETICUM_MODEL", "qwen/qwen3.8-27b")  # read trades better than gpt-oss-20b in tests
 PER_IP_DAY, GLOBAL_DAY = 40, 600  # Groq free tier: ~1000 requests/day per model
 
 SYSTEM = ("You are Tradeticum's crypto trading tutor for a beginner. Teach risk-first: position sizing, small fixed risk per "
@@ -53,7 +53,8 @@ def _chat(messages: list) -> str:
     for attempt in range(2):
         try:
             r = httpx.post(URL, timeout=40, headers={"Authorization": f"Bearer {key}"},
-                           json={"model": MODEL, "reasoning_effort": "low", "max_tokens": 900,
+                           json={"model": MODEL, "max_tokens": 1500,
+                                 **({"reasoning_effort": "low"} if "gpt-oss" in MODEL else {"reasoning_format": "hidden"}),
                                  "messages": [{"role": "system", "content": SYSTEM}, *messages]})
         except httpx.HTTPError:
             raise HTTPException(502, "AI is unavailable right now.")
@@ -63,7 +64,7 @@ def _chat(messages: list) -> str:
             raise HTTPException(429, "AI is busy — wait a minute and try again.")
         if r.status_code != 200:
             raise HTTPException(502, "AI is unavailable right now.")
-        return r.json()["choices"][0]["message"]["content"].strip()
+        return r.json()["choices"][0]["message"]["content"].replace("**", "").strip()
 
 
 class Msg(BaseModel):
