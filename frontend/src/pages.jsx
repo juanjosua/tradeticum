@@ -4,6 +4,7 @@ import { LESSONS, UNITS } from "./lessons.js";
 import { useStore, read, PASS, fmt, pick, lessonDone, askAI, DRILLS, GENS, today, streak, DAILY_GOAL } from "./util.js";
 import { PRACTICE, CHARTS } from "./practice.js";
 import ChartExercise from "./ChartExercise.jsx";
+import Simulator from "./Simulator.jsx";
 
 export function PageHero({ kicker, title, img, children }) {
   return <header className="lesson-hero">
@@ -206,7 +207,7 @@ export function Lesson() {
   if (i < 0) return <Learn />;
   const l = LESSONS[i], prev = LESSONS[i - 1], next = LESSONS[i + 1];
   return <>
-    <PageHero kicker={`${l.unit} · lesson ${i + 1} of ${LESSONS.length}`} title={l.title} img={`/brand/${l.art}.svg`} />
+    <PageHero kicker={`${l.unit} · lesson ${i + 1} of ${LESSONS.length} · ${Math.max(1, Math.round(l.body.replace(/<[^>]+>/g, " ").split(/\s+/).length / 200))} min read`} title={l.title} img={`/brand/${l.art}.svg`} />
     <article className="lesson" dangerouslySetInnerHTML={{ __html: l.body }} />
     <Practice key={l.id} id={l.id} />
     <Tutor lesson={l} />
@@ -276,5 +277,6 @@ export function Calc() {
     <div className="card form">{fields.map(([k, t]) =>
       <div key={k}><label htmlFor={"c_" + k}>{t}</label><input id={"c_" + k} inputMode="decimal" value={v[k] ?? ""} onChange={e => setV({ ...v, [k]: e.target.value })} /></div>)}</div>
     <div className="card">{out}</div>
+    <Simulator />
   </>;
 }

@@ -216,7 +216,7 @@ function makeExercise(C, kind) {
   return null;
 }
 
-export default function ChartExercise({ kind, onDone }) {
+export default function ChartExercise({ kind, onDone, keys }) {
   const K = KINDS[kind];
   const box = useRef(), live = useRef({});
   const [ex, setEx] = useState(null);
@@ -306,6 +306,14 @@ export default function ChartExercise({ kind, onDone }) {
     }
   };
 
+  // keyboard: 1/2/3 answer multiple-choice exercises (only where one exercise owns the page, e.g. the gym)
+  useEffect(() => {
+    if (!keys || !ex || res || K.mode !== "choice") return;
+    const h = e => { const i = +e.key - 1; if (e.target.tagName !== "INPUT" && i >= 0 && i < K.options.length) record({ ok: i === ex.answer, msg: ex.explain }); };
+    addEventListener("keydown", h);
+    return () => removeEventListener("keydown", h);
+  }, [keys, ex, res]);
+
   const checkSize = e => {
     e.preventDefault();
     const v = parseFloat(size), want = 10 / (ex.entry - step.stop);
@@ -318,7 +326,7 @@ export default function ChartExercise({ kind, onDone }) {
     <p><span className="pill">{K.title}</span> {err || (ex ? prompt : "Loading chart…")}</p>
     <div className={K.rsi ? "exchart tall" : "exchart"} ref={box} />
     {ex && !res && K.mode === "choice" && <div className="row" style={{ marginTop: ".6rem" }}>
-      {K.options.map((o, i) => <button key={o} className="ghost" onClick={() => record({ ok: i === ex.answer, msg: ex.explain })}>{o}</button>)}</div>}
+      {K.options.map((o, i) => <button key={o} className="ghost" onClick={() => record({ ok: i === ex.answer, msg: ex.explain })}>{keys && <kbd>{i + 1}</kbd>} {o}</button>)}</div>}
     {ex && !res && K.mode === "stopsize" && step.stop !== undefined && <form className="row" onSubmit={checkSize} style={{ marginTop: ".6rem" }}>
       <span>Stop at {fmt(step.stop, 2)}. Size for $10 risk:</span>
       <input value={size} onChange={e => setSize(e.target.value)} inputMode="decimal" style={{ maxWidth: 140 }} aria-label="Position size" autoFocus />

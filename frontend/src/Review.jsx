@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { LESSONS } from "./lessons.js";
 import { PageHero } from "./pages.jsx";
+import { SCENARIOS } from "./scenarios.js";
 import { useStore, PASS, fmt, today } from "./util.js";
 
 // Spaced review of quiz questions from lessons you've started, and a final exam across the whole curriculum.
@@ -32,6 +33,19 @@ function Mixed() {
     {qs.map((q, i) => <Question key={round + "-" + i} q={q} i={i} pick={picks[i]} reveal onPick={oi => setPicks(p => (p[i] === undefined ? { ...p, [i]: oi } : p))} />)}
     {done && <div className="card"><b className={right / qs.length >= PASS ? "good" : "bad"}>{right} / {qs.length}</b> — {right / qs.length >= PASS ? "solid." : "re-read the lessons you missed."}
       {" "}<button onClick={() => { setPicks({}); setRound(r => r + 1); }}>New set</button></div>}
+  </>;
+}
+
+function Scenarios() {
+  const [round, setRound] = useState(0);
+  const qs = useMemo(() => shuffle(SCENARIOS).slice(0, 6).map(sc => ({ ...sc, lesson: LESSONS.find(l => l.id === sc.lesson), order: shuffle(sc.o.map((_, i) => i)) })), [round]);
+  const [picks, setPicks] = useState({});
+  const right = qs.filter((q, i) => picks[i] === q.a).length, done = Object.keys(picks).length === qs.length;
+  return <>
+    <p className="muted">Real situations where traders lose money — usually not from bad analysis but from bad decisions. 6 of {SCENARIOS.length} at a time.</p>
+    {qs.map((q, i) => <Question key={round + "-" + i} q={q} i={i} pick={picks[i]} reveal onPick={oi => setPicks(p => (p[i] === undefined ? { ...p, [i]: oi } : p))} />)}
+    {done && <div className="card"><b className={right === qs.length ? "good" : ""}>{right} / {qs.length}</b> — {right === qs.length ? "disciplined." : "read the explanations; these are the expensive mistakes."}
+      {" "}<button onClick={() => { setPicks({}); setRound(r => r + 1); window.scrollTo(0, 0); }}>More scenarios</button></div>}
   </>;
 }
 
@@ -74,8 +88,9 @@ export default function Review() {
     </PageHero>
     <p className="row">
       <button className={mode === "mixed" ? "" : "ghost"} onClick={() => setMode("mixed")}>Mixed review</button>
+      <button className={mode === "scen" ? "" : "ghost"} onClick={() => setMode("scen")}>What would you do?</button>
       <button className={mode === "exam" ? "" : "ghost"} onClick={() => setMode("exam")}>Final exam</button>
     </p>
-    {mode === "mixed" ? <Mixed /> : <Exam />}
+    {mode === "mixed" ? <Mixed /> : mode === "scen" ? <Scenarios /> : <Exam />}
   </>;
 }

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import ChartExercise from "./ChartExercise.jsx";
 import { PageHero } from "./pages.jsx";
 import { read, pick, fmt, today, streak, DAILY_GOAL } from "./util.js";
@@ -27,6 +27,11 @@ export default function Gym() {
   const score = read("chartex", { n: 0, ok: 0 });
   const act = read("activity", {}), done = act[today()] || 0, s = streak(act);
   const next = (k, p = pool) => { setKind(k || pick(p.filter(x => x !== kind)) || p[0]); setRound(r => r + 1); };
+  useEffect(() => {
+    const h = e => { if (e.key.toLowerCase() === "n" && !["INPUT", "TEXTAREA"].includes(e.target.tagName)) next(); };
+    addEventListener("keydown", h);
+    return () => removeEventListener("keydown", h);
+  });
   const choose = g => { setGroup(g); next(null, g === "All" ? ALL : GROUPS[g]); };
   const skills = ALL.map(k => [k, ...(score.k?.[k] || [0, 0])]).sort((a, b) => (a[1] ? a[2] / a[1] : 2) - (b[1] ? b[2] / b[1] : 2) || a[1] - b[1]);
   return <>
@@ -44,8 +49,8 @@ export default function Gym() {
     <p className="row">{["All", ...Object.keys(GROUPS)].map(g => <button key={g} className={g === group ? "" : "ghost"} onClick={() => choose(g)}>{g}</button>)}</p>
     <section className="card practice">
       <h2>{NAMES[kind]}<small className="muted">{group === "All" ? "mixed" : group}</small></h2>
-      <ChartExercise key={round} kind={kind} onDone={() => setTick(t => t + 1)} />
-      <p className="row"><span style={{ flex: 1 }} /><button className="ghost" onClick={() => next()}>Next exercise →</button></p>
+      <ChartExercise key={round} kind={kind} keys onDone={() => setTick(t => t + 1)} />
+      <p className="row"><span className="muted kbdhint">Keys: <kbd>1</kbd>–<kbd>3</kbd> answer · <kbd>N</kbd> next</span><span style={{ flex: 1 }} /><button className="ghost" onClick={() => next()}>Next exercise →</button></p>
     </section>
     <section className="card">
       <h2>Your skills</h2>
