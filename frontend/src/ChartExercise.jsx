@@ -66,6 +66,24 @@ const KINDS = {
           : cls === 1 ? `RSI made a ${word[1]}: selling momentum is fading — a warning for shorts. A long still needs a break of structure and a stop under the low.`
           : "RSI confirmed the move with a new extreme of its own: momentum agrees with price, so no divergence."}` };
     } },
+  hiddendiv: { mode: "choice", title: "Hidden divergence", rsi: true, options: ["Hidden bullish divergence", "Hidden bearish divergence", "No divergence"],
+    prompt: "Compare the two marked pullback swings on price with RSI at the same candles. Is there a hidden divergence?",
+    make(rows, t) {
+      const r = rsi(rows), a = atr(rows), type = t === 0 ? "low" : t === 1 ? "high" : pick(["high", "low"]);
+      const i2 = lastPivot(rows, type), i1 = i2 > 0 ? lastPivot(rows.slice(0, i2 - 2), type) : -1;
+      if (i1 < 20 || i2 < rows.length - 15 || i2 - i1 < 5) return null;
+      const p = type === "high" ? x => rows[x].high : x => rows[x].low, dp = (p(i2) - p(i1)) / a, dr = r[i2] - r[i1];
+      const trend = type === "low" ? 1 : -1; // higher low in an uptrend / lower high in a downtrend = trend intact
+      if (!(dp * trend > 0.2) || Math.abs(dr) < 3) return null;
+      const cls = dr * trend < 0 ? (type === "low" ? 0 : 1) : 2;
+      if (cls !== t) return null;
+      const pw = type === "low" ? "higher low" : "lower high", rw = dr > 0 ? (type === "low" ? "higher low" : "higher high") : (type === "low" ? "lower low" : "lower high");
+      return { answer: cls, marks: [i1, i2].map(i => ({ i, below: type === "low" })), zoom: Math.max(30, rows.length - i1 + 8),
+        explain: `Price made a ${pw} (${fmt(p(i1), 2)} → ${fmt(p(i2), 2)}) while RSI made a ${rw} (${fmt(r[i1], 0)} → ${fmt(r[i2], 0)}). ${
+          cls === 0 ? "Hidden bullish: the pullback stretched RSI further than price — a continuation clue in an uptrend, best used to time a long at support."
+          : cls === 1 ? "Hidden bearish: the bounce pushed RSI higher than price managed — a continuation clue in a downtrend."
+          : "RSI moved the same way as price, so there is no hidden divergence — just a normal pullback."}` };
+    } },
   regime: { mode: "choice", title: "Volatility regime", options: ["Volatility expanding", "Volatility contracting"],
     prompt: "Compare the size of the recent candles with the rest of the chart. Is volatility expanding or contracting?",
     make(rows, t) {
@@ -198,7 +216,7 @@ function makeExercise(C, kind) {
   return null;
 }
 
-export default function ChartExercise({ kind }) {
+export default function ChartExercise({ kind, onDone }) {
   const K = KINDS[kind];
   const box = useRef(), live = useRef({});
   const [ex, setEx] = useState(null);
@@ -209,7 +227,7 @@ export default function ChartExercise({ kind }) {
   const [score, setScore] = useStore("chartex", { n: 0, ok: 0 });
   const scoreRef = useRef(score); scoreRef.current = score;
 
-  const record = r => { setRes(r); setScore({ n: scoreRef.current.n + 1, ok: scoreRef.current.ok + (r.ok ? 1 : 0) }); live.current.reveal?.(); };
+  const record = r => { setRes(r); onDone?.(r); const c = scoreRef.current, mine = c.k?.[kind] || [0, 0]; setScore({ n: c.n + 1, ok: c.ok + (r.ok ? 1 : 0), k: { ...c.k, [kind]: [mine[0] + 1, mine[1] + (r.ok ? 1 : 0)] } }); live.current.reveal?.(); };
   const next = () => loadCandles().then(C => { setEx(makeExercise(C, kind)); setRes(null); setStep({}); setSize(""); }).catch(() => setErr("Could not load chart data."));
   useEffect(() => { next(); }, [kind]);
 

@@ -7,6 +7,8 @@ import Account from "./Account.jsx";
 import Chart from "./Chart.jsx";
 import Journal from "./Journal.jsx";
 import Glossary from "./Glossary.jsx";
+import Gym from "./Gym.jsx";
+import Review from "./Review.jsx";
 import { api, applyProgress, pushNow, sync, Auth } from "./util.js";
 
 function ScrollTop() {
@@ -33,7 +35,9 @@ function App() {
           <nav>
             <NavLink to="/learn">Learn</NavLink>
             <NavLink to="/drills">Risk drills</NavLink>
+            <NavLink to="/gym">Chart gym</NavLink>
             <NavLink to="/chart">Chart trainer</NavLink>
+            <NavLink to="/review">Review</NavLink>
             <NavLink to="/calc">Calculator</NavLink>
             <NavLink to="/journal">Journal</NavLink>
             <NavLink to="/glossary">Glossary</NavLink>
@@ -48,6 +52,8 @@ function App() {
             <Route path="/drills" element={<Drills />} />
             <Route path="/chart" element={<Chart />} />
             <Route path="/calc" element={<Calc />} />
+            <Route path="/gym" element={<Gym />} />
+            <Route path="/review" element={<Review />} />
             <Route path="/journal" element={<Journal />} />
             <Route path="/glossary" element={<Glossary />} />
             <Route path="/account" element={<Account />} />

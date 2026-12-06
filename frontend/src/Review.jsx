@@ -1,0 +1,81 @@
+import { useMemo, useState } from "react";
+import { Link } from "react-router-dom";
+import { LESSONS } from "./lessons.js";
+import { PageHero } from "./pages.jsx";
+import { useStore, PASS, fmt, today } from "./util.js";
+
+// Spaced review of quiz questions from lessons you've started, and a final exam across the whole curriculum.
+const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
+const deal = (lessons, n) => shuffle(lessons.flatMap(l => l.quiz.map(q => ({ ...q, lesson: l })))).slice(0, n)
+  .map(q => ({ ...q, order: shuffle(q.o.map((_, i) => i)) }));
+const EXAM = 40;
+
+function Question({ q, i, pick, onPick, reveal }) {
+  return <div className="card">
+    <p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>{q.lesson.unit} · {q.lesson.title}</p>
+    <p><b>{i + 1}. {q.q}</b></p>
+    {q.order.map(oi => <button key={oi} className={"opt" + (pick === undefined ? "" : !reveal ? (oi === pick ? " chosen" : "") : oi === q.a ? " right" : oi === pick ? " wrong" : "")}
+      onClick={() => onPick(oi)} disabled={reveal && pick !== undefined}>{q.o[oi]}</button>)}
+    {reveal && pick !== undefined && <p className="muted">{pick === q.a ? "Correct. " : "Not quite. "}{q.why} <Link to={`/lesson/${q.lesson.id}`}>Lesson →</Link></p>}
+  </div>;
+}
+
+function Mixed() {
+  const [quiz] = useStore("quiz", {});
+  const started = LESSONS.filter(l => quiz[l.id] !== undefined);
+  const [round, setRound] = useState(0);
+  const qs = useMemo(() => deal(started.length ? started : LESSONS.slice(0, 5), 10), [round]);
+  const [picks, setPicks] = useState({});
+  const right = qs.filter((q, i) => picks[i] === q.a).length, done = Object.keys(picks).length === qs.length;
+  return <>
+    <p className="muted">{started.length ? `10 random questions from the ${started.length} lessons you've taken.` : "Take a lesson quiz first — until then these come from the first lessons."}</p>
+    {qs.map((q, i) => <Question key={round + "-" + i} q={q} i={i} pick={picks[i]} reveal onPick={oi => setPicks(p => (p[i] === undefined ? { ...p, [i]: oi } : p))} />)}
+    {done && <div className="card"><b className={right / qs.length >= PASS ? "good" : "bad"}>{right} / {qs.length}</b> — {right / qs.length >= PASS ? "solid." : "re-read the lessons you missed."}
+      {" "}<button onClick={() => { setPicks({}); setRound(r => r + 1); }}>New set</button></div>}
+  </>;
+}
+
+function Exam() {
+  const [exam, setExam] = useStore("exam", null);
+  const [qs, setQs] = useState(null);
+  const [picks, setPicks] = useState({});
+  const [result, setResult] = useState(null);
+  const start = () => { setQs(deal(LESSONS, EXAM)); setPicks({}); setResult(null); window.scrollTo(0, 0); };
+  const finish = () => {
+    const right = qs.filter((q, i) => picks[i] === q.a).length, score = right / qs.length;
+    setResult({ right, score });
+    if (!exam || score > exam.best) setExam({ best: score, date: today() });
+    window.scrollTo(0, 0);
+  };
+  if (!qs) return <div className="card">
+    <p>{EXAM} questions drawn from all {LESSONS.length} lessons. No hints until you hand it in. Pass mark: {PASS * 100}%.</p>
+    {exam && <p>Your best: <b className={exam.best >= PASS ? "good" : "bad"}>{fmt(exam.best * 100, 0)}%</b> <span className="muted">({exam.date})</span>{exam.best >= PASS && " — passed."}</p>}
+    <button onClick={start}>Start the exam</button>
+  </div>;
+  const answered = Object.keys(picks).length;
+  const missedUnits = result && Object.entries(qs.reduce((m, q, i) => (picks[i] !== q.a && (m[q.lesson.unit] = (m[q.lesson.unit] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1]);
+  return <>
+    {result && <div className="card">
+      <h2 style={{ marginTop: 0 }}><span className={result.score >= PASS ? "good" : "bad"}>{result.right} / {qs.length} ({fmt(result.score * 100, 0)}%)</span> — {result.score >= PASS ? "passed." : "not yet."}</h2>
+      {missedUnits.length > 0 && <p>Misses by unit: {missedUnits.map(([u, n]) => `${u} (${n})`).join(", ")}. Every answer is explained below.</p>}
+      <button onClick={start}>Take a new exam</button>
+    </div>}
+    {qs.map((q, i) => <Question key={i} q={q} i={i} pick={picks[i]} reveal={!!result} onPick={oi => !result && setPicks(p => ({ ...p, [i]: oi }))} />)}
+    {!result && <div className="card row"><span>{answered} / {qs.length} answered</span><span style={{ flex: 1 }} />
+      <button onClick={finish} disabled={answered < qs.length}>Hand it in</button></div>}
+  </>;
+}
+
+export default function Review() {
+  const [mode, setMode] = useState("mixed");
+  return <>
+    <PageHero kicker="Remember it" title="Review & final exam" img="/brand/page-learn.svg">
+      Reading once isn't learning. Mixed review pulls old questions back so they stick; the exam checks the whole path.
+    </PageHero>
+    <p className="row">
+      <button className={mode === "mixed" ? "" : "ghost"} onClick={() => setMode("mixed")}>Mixed review</button>
+      <button className={mode === "exam" ? "" : "ghost"} onClick={() => setMode("exam")}>Final exam</button>
+    </p>
+    {mode === "mixed" ? <Mixed /> : <Exam />}
+  </>;
+}

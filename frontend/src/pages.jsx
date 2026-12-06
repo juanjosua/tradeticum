@@ -1,7 +1,7 @@
 import { useMemo, useState, useRef, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
-import { useStore, read, PASS, fmt, pick, lessonDone, askAI, DRILLS, GENS } from "./util.js";
+import { useStore, read, PASS, fmt, pick, lessonDone, askAI, DRILLS, GENS, today, streak, DAILY_GOAL } from "./util.js";
 import { PRACTICE, CHARTS } from "./practice.js";
 import ChartExercise from "./ChartExercise.jsx";
 
@@ -12,17 +12,34 @@ export function PageHero({ kicker, title, img, children }) {
   </header>;
 }
 
+// last 12 weeks of activity, one square per day, oldest top-left
+function Heatmap({ act }) {
+  const days = [], d = new Date();
+  d.setDate(d.getDate() - 83);
+  for (let i = 0; i < 84; i++, d.setDate(d.getDate() + 1)) {
+    const k = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    days.push([k, act[k] || 0]);
+  }
+  return <div className="heat" aria-label="Activity over the last 12 weeks">{days.map(([k, n]) =>
+    <span key={k} title={`${k}: ${n} actions`} style={{ opacity: n ? 0.35 + 0.65 * Math.min(1, n / DAILY_GOAL) : 1 }} className={n ? "on" : ""} />)}</div>;
+}
+
 const Stat = ({ label, value, cls }) => <div className="card stat"><span className="muted">{label}</span><b className={cls}>{value}</b></div>;
 
 export function Home() {
   const quiz = read("quiz", {}), d = read("drill", { n: 0, ok: 0 }), t = read("trades", []);
   const done = LESSONS.filter(l => lessonDone(quiz, l.id)).length, next = LESSONS.find(l => !lessonDone(quiz, l.id));
   const totR = t.reduce((s, x) => s + x.r, 0);
+  const cx = read("chartex", { n: 0, ok: 0 }), exam = read("exam", null), jn = read("journal", []).length;
+  const act = read("activity", {}), todayN = act[today()] || 0, st = streak(act);
   const ms = [
     [done === LESSONS.length, "Pass every lesson quiz"],
     [d.ok >= 50 && d.ok / d.n >= 0.9, "50 risk drills correct at 90%+ accuracy"],
     [t.length >= 100, "100 practice trades in the chart trainer"],
     [t.length >= 100 && totR > 0, "Positive expectancy over 100+ practice trades (fees included)"],
+    [cx.n >= 200 && cx.ok / cx.n >= 0.8, "200 chart exercises at 80%+ accuracy"],
+    [exam?.best >= PASS, `Pass the final exam (${PASS * 100}%+)`],
+    [jn >= 30, "30 trades logged in your journal"],
   ];
   return <>
     <section className="hero">
@@ -34,11 +51,23 @@ export function Home() {
       </div>
       <img src="/brand/hero.svg" alt="A long trade with entry, a stop one R below and a target two R above" width="560" height="360" />
     </section>
+    <section className="card today">
+      <div>
+        <h2 style={{ margin: 0 }}>Today</h2>
+        <p className="muted" style={{ margin: ".2rem 0 .6rem" }}>{todayN >= DAILY_GOAL ? "Daily goal done — nice. Rest or keep going." : `${DAILY_GOAL - Math.min(todayN, DAILY_GOAL)} more actions to hit today's goal.`} Streak: <b>{st} {st === 1 ? "day" : "days"}</b></p>
+        <div className="goalbar"><span style={{ width: `${Math.min(100, todayN / DAILY_GOAL * 100)}%` }} /></div>
+        <p className="row" style={{ marginTop: ".8rem" }}><Link className="btn" to="/gym">Chart gym</Link><Link className="btn ghostbtn" to="/review">Mixed review</Link><Link className="btn ghostbtn" to="/drills">Risk drills</Link></p>
+      </div>
+      <Heatmap act={act} />
+    </section>
     <div className="grid">
       <Stat label="Lessons passed" value={`${done} / ${LESSONS.length}`} />
       <Stat label="Risk drills correct" value={`${d.ok} / ${d.n}`} />
       <Stat label="Practice trades" value={t.length} />
       <Stat label="Practice expectancy" value={t.length ? fmt(totR / t.length) + "R" : "—"} cls={totR >= 0 ? "good" : "bad"} />
+      <Stat label="Chart exercises" value={cx.n ? `${fmt(cx.ok / cx.n * 100, 0)}% of ${cx.n}` : "—"} />
+      <Stat label="Final exam best" value={exam ? fmt(exam.best * 100, 0) + "%" : "—"} cls={exam ? (exam.best >= PASS ? "good" : "bad") : ""} />
+      <Stat label="Journal trades" value={jn} />
     </div>
     <h2>Milestones</h2>
     <ul className="lesson-list">
