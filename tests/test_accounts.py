@@ -13,6 +13,7 @@ assert a.post("/api/register", json=creds).status_code == 409
 assert a.post("/api/register", json={"username": "x", "password": "short"}).status_code == 422
 assert a.put("/api/progress", json={"quiz": {"sizing": 1}}).status_code == 200
 assert b.put("/api/progress", json={}).status_code == 401
+assert a.put("/api/progress", content=b"not json").status_code == 422
 assert b.post("/api/login", json={**creds, "password": "wrong pass"}).status_code == 401
 r = b.post("/api/login", json={"username": "TRADER1", "password": "correct horse"})  # case-insensitive username
 assert r.json()["progress"] == {"quiz": {"sizing": 1}}, r.json()

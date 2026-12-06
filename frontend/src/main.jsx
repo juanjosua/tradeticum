@@ -13,7 +13,7 @@ const Review = lazy(() => import("./Review.jsx"));
 const Cheatsheet = lazy(() => import("./Cheatsheet.jsx"));
 const Achievements = lazy(() => import("./Achievements.jsx"));
 const Daily = lazy(() => import("./Daily.jsx"));
-import { api, applyProgress, pushNow, sync, Auth } from "./util.js";
+import { api, applyProgress, pushNow, sync, Auth, isDirty, mergeProgress, localProgress } from "./util.js";
 
 function ScrollTop() {
   const { pathname } = useLocation();
@@ -28,7 +28,16 @@ function App() {
   const logout = () => { sync.user = null; setUser(null); setVer(v => v + 1); };
   useEffect(() => {
     // A logged-in device takes the server copy as the truth, then keeps pushing its changes.
-    api("me").then(m => { if (m.username) { login(m.username, m.progress); if (!m.progress) pushNow(); } }).catch(() => {});
+    // If this device has changes the server never got (offline, closed too fast), merge instead of overwriting them.
+    api("me").then(m => {
+      if (!m.username) return;
+      const dirty = isDirty();
+      login(m.username, dirty && m.progress ? mergeProgress(m.progress, localProgress()) : m.progress);
+      if (dirty || !m.progress) pushNow();
+    }).catch(() => {});
+    const out = () => { sync.user = null; setUser(null); setVer(v => v + 1); }; // session ended elsewhere (password changed, account deleted)
+    addEventListener("tt-logout", out);
+    return () => removeEventListener("tt-logout", out);
   }, []);
   return (
     <Auth.Provider value={{ user, login, logout }}>

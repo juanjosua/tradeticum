@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState, useRef, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
-import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL } from "./util.js";
+import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num } from "./util.js";
 import { PRACTICE, CHARTS } from "./practice.js";
 import { TERMS } from "./glossary-terms.js";
 const ChartExercise = lazy(() => import("./ChartExercise.jsx")); // pulls in the charting library only when a chart is shown
@@ -148,7 +148,7 @@ function Quiz({ lesson }) {
     save("missed", oi === lesson.quiz[qi].a ? m.filter(x => x !== key) : [...new Set([...m, key])]);
     if (Object.keys(p).length === n) {
       const score = lesson.quiz.filter((q, i) => p[i] === q.a).length / n;
-      setQuiz({ ...quiz, [lesson.id]: Math.max(quiz[lesson.id] ?? 0, score) });
+      setQuiz(cur => ({ ...cur, [lesson.id]: Math.max(cur[lesson.id] ?? 0, score) }));
     }
   };
   return <>
@@ -192,17 +192,19 @@ function Tutor({ lesson }) {
 }
 
 // One generated number exercise; counts toward the risk-drill score.
+// one more answer in the "drill" store, keeping the per-topic counts
+const addDrill = (key, ok) => d => { const m = d.k?.[key] || [0, 0]; return { n: d.n + 1, ok: d.ok + ok, k: { ...d.k, [key]: [m[0] + 1, m[1] + ok] } }; };
 function CalcExercise({ gen }) {
   const [p, setP] = useState(() => GENS[gen]());
   const [val, setVal] = useState("");
   const [res, setRes] = useState(null);
-  const [d, setD] = useStore("drill", { n: 0, ok: 0 });
+  const [, setD] = useStore("drill", { n: 0, ok: 0 });
   const check = e => {
     e.preventDefault();
-    const v = parseFloat(val.replace(/[$,%\s]/g, ""));
+    const v = num(val);
     if (isNaN(v) || res !== null) return;
     const ok = Math.abs(v - p.ans) <= Math.max(Math.abs(p.ans) * (p.tol ?? 0.02), 0.01);
-    setD({ n: d.n + 1, ok: d.ok + ok }); setRes(ok);
+    setD(addDrill(gen, ok)); setRes(ok);
   };
   const again = () => { setP(GENS[gen]()); setVal(""); setRes(null); };
   return <div className="exercise">
@@ -221,7 +223,7 @@ function Practice({ id }) {
   const [done, setDone] = useStore("practice", {});
   if (!pr) return null;
   const mine = done[id] || [];
-  const toggle = i => setDone({ ...done, [id]: mine.includes(i) ? mine.filter(x => x !== i) : [...mine, i] });
+  const toggle = i => setDone(cur => { const m = cur[id] || []; return { ...cur, [id]: m.includes(i) ? m.filter(x => x !== i) : [...m, i] }; });
   return <section className="card practice">
     <h2>Practice <small className="muted">{mine.length} / {pr.tasks.length} tasks done</small></h2>
     {CHARTS[id] && <>
@@ -318,11 +320,10 @@ export function Drills() {
   const check = e => {
     e.preventDefault();
     if (res) return nextQ();
-    const v = parseFloat(val.replace(/[$,%\s]/g, ""));
+    const v = num(val);
     if (isNaN(v)) return;
     const ok = Math.abs(v - p.ans) <= Math.max(Math.abs(p.ans) * (p.tol ?? 0.02), 0.01);
-    const mine = d.k?.[p.key] || [0, 0];
-    setD({ n: d.n + 1, ok: d.ok + ok, k: { ...d.k, [p.key]: [mine[0] + 1, mine[1] + ok] } }); setRes(ok);
+    setD(addDrill(p.key, ok)); setRes(ok);
   };
   const nextQ = (f = focus) => { setP(gen(f)); setVal(""); setRes(null); };
   const choose = f => { setFocus(f); nextQ(f); };
@@ -344,7 +345,7 @@ export function Drills() {
       <form className="row" onSubmit={check}>
         <input ref={input} value={val} onChange={e => setVal(e.target.value)} disabled={res !== null} inputMode="decimal" autoComplete="off" style={{ maxWidth: 220 }} aria-label="Answer" />
         <span className="muted">{p.unit}</span>
-        {res === null ? <button>Check</button> : <button type="button" onClick={nextQ} autoFocus>Next question</button>}
+        {res === null ? <button>Check</button> : <button type="button" onClick={() => nextQ()} autoFocus>Next question</button>}
       </form>
       {res !== null && <p><span className={res ? "good" : "bad"}>{res ? "Correct" : "Answer: " + fmt(p.ans, 4)}</span> — {p.how}</p>}
     </div>
@@ -354,7 +355,7 @@ export function Drills() {
 export function Calc() {
   const [v, setV] = useStore("calc", { acc: 1000, risk: 1, entry: 100, stop: 97, target: 106, lev: 5 });
   const fields = [["acc", "Account $"], ["risk", "Risk %"], ["entry", "Entry"], ["stop", "Stop"], ["target", "Target (optional)"], ["lev", "Leverage ×"]];
-  const n = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, parseFloat(x)]));
+  const n = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, num(x)]));
   const { acc, risk, entry, stop, target, lev } = n;
   let out;
   if (![acc, risk, entry, stop, lev].every(x => x > 0) || entry === stop) out = <p>Fill in account, risk, entry, stop and leverage.</p>;

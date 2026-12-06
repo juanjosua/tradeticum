@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useStore, fmt } from "./util.js";
+import { useStore, fmt, num } from "./util.js";
 
 // Monte Carlo equity curves: the same edge played many times shows how much luck and risk-per-trade matter.
 const RUNS = 60;
@@ -22,7 +22,7 @@ export function simulate({ win, rr, risk, trades, fee }, runs = RUNS) {
 export default function Simulator() {
   const [v, setV] = useStore("sim", { win: 45, rr: 2, risk: 1, trades: 200, fee: 0.05 });
   const [seed, setSeed] = useState(0);
-  const p = { win: +v.win / 100, rr: +v.rr, risk: +v.risk / 100, trades: Math.min(1000, Math.round(+v.trades)), fee: +v.fee };
+  const p = { win: num(v.win) / 100, rr: num(v.rr), risk: num(v.risk) / 100, trades: Math.min(1000, Math.round(num(v.trades))), fee: num(v.fee) };
   const valid = p.win > 0 && p.win < 1 && p.rr > 0 && p.risk > 0 && p.risk <= 1 && p.trades >= 10 && p.fee >= 0;
   const sim = useMemo(() => (valid ? simulate(p) : null), [valid, p.win, p.rr, p.risk, p.trades, p.fee, seed]);
   const exp = p.win * p.rr - (1 - p.win) - p.fee;

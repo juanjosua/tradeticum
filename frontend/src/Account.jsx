@@ -91,7 +91,8 @@ export default function Account() {
     setBusy(false);
   };
   const out = async () => {
-    await pushNow().catch(() => {});
+    const r = await pushNow();
+    if (!r?.ok && r?.status !== 401) return setErr("Couldn't save your progress to the server — check your connection and try again.");
     await api("logout", {}).catch(() => {});
     clearLocal(); // progress is safe on the server; don't leave it on a shared device
     logout();
@@ -102,6 +103,7 @@ export default function Account() {
     <div className="card">
       <p>Logged in as <b>{user}</b>. Your progress (lessons, drills, practice trades) syncs to every device you log in on.</p>
       <button className="ghost" onClick={out}>Log out</button>
+      {err && <p className="bad">{err}</p>}
     </div>
     <Backup />
     <Security onDeleted={() => logout()} />

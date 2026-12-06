@@ -134,7 +134,10 @@ async def put_progress(req: Request):
     raw = await req.body()
     if len(raw) > MAX_PROGRESS:
         raise HTTPException(413, "Progress too large.")
-    data = json.loads(raw)
+    try:
+        data = json.loads(raw)
+    except ValueError:
+        raise HTTPException(422, "Progress must be JSON.")
     if not isinstance(data, dict):
         raise HTTPException(422, "Progress must be an object.")
     with db() as c:

@@ -53,21 +53,38 @@ let timer;
 function schedulePush() {
   if (!sync.user) return;
   clearTimeout(timer);
+  localStorage.setItem("tt_dirty", "1");
   timer = setTimeout(pushNow, 1000);
 }
-export const pushNow = () => { timer = null; return fetch("/api/progress", { method: "PUT", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(snapshot()) }); };
+// tt_dirty stays set until the server has the latest copy, so changes made offline aren't lost to the server copy on the next load.
+export const pushNow = () => { clearTimeout(timer); timer = null; localStorage.setItem("tt_dirty", "1");
+  const body = JSON.stringify(snapshot());
+  // keepalive lets the push finish while the page closes, but browsers refuse keepalive bodies over 64 KB
+  return fetch("/api/progress", { method: "PUT", keepalive: body.length < 60000, headers: { "Content-Type": "application/json" }, body })
+    .then(r => { if (r.ok) localStorage.removeItem("tt_dirty"); else if (r.status === 401) dispatchEvent(new Event("tt-logout")); return r; })
+    .catch(() => {}); };
+export const isDirty = () => localStorage.getItem("tt_dirty") === "1";
 addEventListener("pagehide", () => { if (timer) { clearTimeout(timer); pushNow(); } });
-export const clearLocal = () => KEYS.forEach(k => localStorage.removeItem("tt_" + k));
+export const clearLocal = () => { KEYS.forEach(k => localStorage.removeItem("tt_" + k)); localStorage.removeItem("tt_dirty"); };
 export const localProgress = snapshot;
 export async function api(path, body) {
   const r = await fetch("/api/" + path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : "Check the username (3–30 letters, numbers, . _ -) and password (8+ characters).");
+  if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : r.status === 422 && /^(login|register)$/.test(path) ? "Check the username (3–30 letters, numbers, . _ -) and password (8+ characters)." : r.status === 422 ? "Check the values you entered." : "Something went wrong — try again.");
   return j;
 }
+// Setter also takes a function of the CURRENT stored value, so several components sharing one store don't overwrite each other.
 export function useStore(k, d) {
   const [v, setV] = useState(() => read(k, d));
-  return [v, nv => { save(k, nv); setV(nv); }];
+  return [v, nv => { if (typeof nv === "function") nv = nv(read(k, d)); save(k, nv); setV(nv); }];
+}
+// Number from user input: accepts "1,5" (comma decimal, common in Indonesia), "1,000.5", "1.000,5", "$12", "5%", "−1".
+export function num(x) {
+  let s = String(x ?? "").replace(/[$%\s]/g, "").replace(/−/g, "-");
+  if (s.includes(",") && s.includes(".")) s = s.lastIndexOf(",") > s.lastIndexOf(".") ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  else if (/^-?\d{1,3}(,\d{3})+$/.test(s)) s = s.replace(/,/g, ""); // shortcut: "1,500" reads as 1500, not 1.5
+  else s = s.replace(",", ".");
+  return s === "" ? NaN : Number(s);
 }
 export { read };
 

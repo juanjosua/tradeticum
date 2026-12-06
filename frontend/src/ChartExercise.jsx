@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createChart } from "lightweight-charts";
-import { loadCandles, pick, rnd, fmt, useStore } from "./util.js";
+import { loadCandles, pick, rnd, fmt, useStore, num } from "./util.js";
 
 // Auto-checked exercises on real historical charts (coin and date hidden, prices rescaled to start near 100).
 const BARS = 90;
@@ -233,11 +233,14 @@ export default function ChartExercise({ kind, onDone, keys, seed }) {
   const [res, setRes] = useState(null); // {ok, msg}
   const [step, setStep] = useState({}); // stop/target picks and size input for multi-step kinds
   const [size, setSize] = useState("");
-  const [score, setScore] = useStore("chartex", { n: 0, ok: 0 });
-  const scoreRef = useRef(score); scoreRef.current = score;
+  const [, setScore] = useStore("chartex", { n: 0, ok: 0 });
 
-  const record = r => { setRes(r); onDone?.(r); const c = scoreRef.current, mine = c.k?.[kind] || [0, 0]; setScore({ n: c.n + 1, ok: c.ok + (r.ok ? 1 : 0), k: { ...c.k, [kind]: [mine[0] + 1, mine[1] + (r.ok ? 1 : 0)] } }); live.current.reveal?.(); };
-  const next = () => loadCandles().then(C => { setEx(seed ? seeded(seed, () => makeExercise(C, kind)) : makeExercise(C, kind)); setRes(null); setStep({}); setSize(""); }).catch(() => setErr("Could not load chart data."));
+  const record = r => { setRes(r); onDone?.(r); setScore(c => { const mine = c.k?.[kind] || [0, 0]; return { n: c.n + 1, ok: c.ok + (r.ok ? 1 : 0), k: { ...c.k, [kind]: [mine[0] + 1, mine[1] + (r.ok ? 1 : 0)] } }; }); live.current.reveal?.(); };
+  const next = () => loadCandles().then(C => {
+    const e = seed ? seeded(seed, () => makeExercise(C, kind)) : makeExercise(C, kind);
+    if (!e) throw new Error("no exercise");
+    setEx(e); setErr(""); setRes(null); setStep({}); setSize("");
+  }).catch(() => setErr("Could not load this exercise — reload the page to try again."));
   useEffect(() => { next(); }, [kind]);
 
   useEffect(() => {
@@ -318,14 +321,14 @@ export default function ChartExercise({ kind, onDone, keys, seed }) {
   // keyboard: 1/2/3 answer multiple-choice exercises (only where one exercise owns the page, e.g. the gym)
   useEffect(() => {
     if (!keys || !ex || res || K.mode !== "choice") return;
-    const h = e => { const i = +e.key - 1; if (e.target.tagName !== "INPUT" && i >= 0 && i < K.options.length) record({ ok: i === ex.answer, msg: ex.explain }); };
+    const h = e => { const i = +e.key - 1; if (!e.ctrlKey && !e.metaKey && !e.altKey && !["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName) && i >= 0 && i < K.options.length) record({ ok: i === ex.answer, msg: ex.explain }); };
     addEventListener("keydown", h);
     return () => removeEventListener("keydown", h);
   }, [keys, ex, res]);
 
   const checkSize = e => {
     e.preventDefault();
-    const v = parseFloat(size), want = 10 / (ex.entry - step.stop);
+    const v = num(size), want = 10 / (ex.entry - step.stop);
     if (isNaN(v)) return;
     record({ ok: Math.abs(v - want) <= want * 0.03, msg: `${step.msg} Size = $10 ÷ (${fmt(ex.entry, 2)} − ${fmt(step.stop, 2)}) = ${fmt(want, 3)} units.` });
   };

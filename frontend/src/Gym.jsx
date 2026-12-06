@@ -29,7 +29,7 @@ export default function Gym() {
   const act = read("activity", {}), done = act[today()] || 0, s = streak(act);
   const next = (k, p = pool) => { setKind(k || pick(p.filter(x => x !== kind)) || p[0]); setRound(r => r + 1); };
   useEffect(() => {
-    const h = e => { if (e.key.toLowerCase() === "n" && !["INPUT", "TEXTAREA"].includes(e.target.tagName)) next(); };
+    const h = e => { if (e.key.toLowerCase() === "n" && !e.ctrlKey && !e.metaKey && !e.altKey && !["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName)) next(); };
     addEventListener("keydown", h);
     return () => removeEventListener("keydown", h);
   });

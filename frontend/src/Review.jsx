@@ -71,8 +71,8 @@ const addDays = (d, n) => { const x = new Date(d + "T00:00"); x.setDate(x.getDat
 function Flashcards() {
   const [cards, setCards] = useStore("cards", {});
   const [shown, setShown] = useState(false);
-  const [newToday, setNewToday] = useState(0);
   const d = today();
+  const newToday = Object.values(cards).filter(c => c.added === d).length; // stored, so the daily cap survives tab switches and reloads
   const due = TERMS.filter(([t]) => cards[t] && cards[t].due <= d);
   // new cards in a fixed scrambled order (not alphabetical), same on every device
   const fresh = TERMS.filter(([t]) => !cards[t]).sort((x, y) => hash(x[0]) - hash(y[0]));
@@ -81,8 +81,7 @@ function Flashcards() {
   const learned = Object.values(cards).filter(c => c.box >= 3).length;
   const grade = knew => {
     const [t] = card, box = knew ? Math.min((cards[t]?.box || 0) + 1, GAPS.length - 1) : 1;
-    if (!cards[t]) setNewToday(n => n + 1);
-    setCards({ ...cards, [t]: { box, due: knew ? addDays(d, GAPS[box]) : d } });
+    setCards(cur => ({ ...cur, [t]: { box, due: knew ? addDays(d, GAPS[box]) : d, added: cur[t]?.added || d } }));
     setShown(false);
   };
   return <>

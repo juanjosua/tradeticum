@@ -1,28 +1,27 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useStore, fmt } from "./util.js";
+import { useStore, fmt, today, num } from "./util.js";
 import { PageHero } from "./pages.jsx";
 
 // Trade journal: real or paper trades, synced with the rest of the progress (store "journal").
 const CHECKS = ["Higher-timeframe bias clear", "One of my setups", "Entry and order type planned", "Stop where the idea is wrong (≥ ~1 ATR)",
   "Target ≥ 2R before the next level", "Size from the formula, liquidation far away", "No news / funding / event risk", "Calm — no revenge, under daily limit"];
-const today = () => new Date().toISOString().slice(0, 10);
 const blank = () => ({ date: today(), coin: "", side: "long", setup: "", tf: "4h", entry: "", stop: "", target: "", size: "", exit: "", fees: "", emotion: 3, followed: true, notes: "", checks: [] });
 
 // R multiple after fees; null while the trade is open or the numbers are incomplete
 export function tradeR(t) {
-  const e = +t.entry, s = +t.stop, x = +t.exit, dir = t.side === "short" ? -1 : 1;
+  const e = num(t.entry), s = num(t.stop), x = num(t.exit), dir = t.side === "short" ? -1 : 1;
   if (!e || !s || t.exit === "" || isNaN(x) || (e - s) * dir <= 0) return null;
-  const risk = (e - s) * dir, feeR = t.size ? (+t.fees || 0) / (risk * +t.size) : 0;
+  const risk = (e - s) * dir, feeR = t.size ? (num(t.fees) || 0) / (risk * num(t.size)) : 0;
   return (x - e) * dir / risk - feeR;
 }
-const pnl = t => { const dir = t.side === "short" ? -1 : 1; return t.exit === "" || !t.size ? null : (+t.exit - +t.entry) * dir * +t.size - (+t.fees || 0); };
+const pnl = t => { const dir = t.side === "short" ? -1 : 1; return t.exit === "" || !t.size ? null : (num(t.exit) - num(t.entry)) * dir * num(t.size) - (num(t.fees) || 0); };
 
 function stats(list) {
   const rs = list.map(tradeR).filter(r => r !== null);
   if (!rs.length) return null;
-  const wins = rs.filter(r => r > 0), losses = rs.filter(r => r <= 0), sum = a => a.reduce((x, y) => x + y, 0);
-  return { n: rs.length, win: wins.length / rs.length, exp: sum(rs) / rs.length, total: sum(rs), pf: losses.length ? sum(wins) / -sum(losses) || 0 : Infinity };
+  const wins = rs.filter(r => r > 0), sum = a => a.reduce((x, y) => x + y, 0), gl = -sum(rs.filter(r => r < 0));
+  return { n: rs.length, win: wins.length / rs.length, exp: sum(rs) / rs.length, total: sum(rs), pf: gl > 0 ? sum(wins) / gl : sum(wins) > 0 ? Infinity : 0 };
 }
 
 function exportCSV(list) {
@@ -82,11 +81,15 @@ function Weekly({ list }) {
 function Form({ start, onSave, onCancel }) {
   const [t, setT] = useState(start);
   const set = k => e => setT({ ...t, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
-  const dir = t.side === "short" ? -1 : 1, risk = (+t.entry - +t.stop) * dir;
-  const plannedR = risk > 0 && t.target ? (+t.target - +t.entry) * dir / risk : null;
-  const bad = t.entry && t.stop && risk <= 0;
+  const dir = t.side === "short" ? -1 : 1, risk = (num(t.entry) - num(t.stop)) * dir, size = num(t.size);
+  const plannedR = risk > 0 && t.target ? (num(t.target) - num(t.entry)) * dir / risk : null;
+  const NUMS = ["entry", "stop", "target", "size", "exit", "fees"];
+  const junk = NUMS.filter(k => String(t[k]).trim() !== "" && !(num(t[k]) >= 0)); // not a number (or negative)
+  const bad = t.entry && t.stop && !junk.length && !(risk > 0);
+  // store numbers in plain "1.5" form so comma decimals ("1,5") work everywhere else
+  const clean = () => ({ ...t, ...Object.fromEntries(NUMS.map(k => [k, String(t[k]).trim() === "" ? "" : String(num(t[k]))])) });
   const F = (k, label, props = {}) => <label>{label}<input value={t[k]} onChange={set(k)} {...props} /></label>;
-  return <form className="card jform" onSubmit={e => { e.preventDefault(); if (!bad) onSave(t); }}>
+  return <form className="card jform" onSubmit={e => { e.preventDefault(); if (!bad && !junk.length) onSave(clean()); }}>
     <div className="jgrid">
       {F("date", "Date", { type: "date", required: true })}
       {F("coin", "Coin", { placeholder: "BTC", required: true })}
@@ -101,8 +104,9 @@ function Form({ start, onSave, onCancel }) {
       {F("fees", "Fees $", { inputMode: "decimal" })}
       <label>Emotion at entry: {t.emotion}/5<input type="range" min="1" max="5" value={t.emotion} onChange={set("emotion")} /></label>
     </div>
+    {junk.length > 0 && <p className="bad">Not a valid number: {junk.join(", ")}.</p>}
     {bad && <p className="bad">The stop must be below entry for a long and above entry for a short.</p>}
-    {risk > 0 && <p className="muted">Risk {t.size ? `$${fmt(risk * t.size, 2)}` : `${fmt(risk, 4)} per unit`}{plannedR !== null && <> · planned reward <b className={plannedR >= 2 ? "good" : "bad"}>{fmt(plannedR, 2)}R</b></>}</p>}
+    {risk > 0 && <p className="muted">Risk {size > 0 ? `$${fmt(risk * size, 2)}` : `${fmt(risk, 4)} per unit`}{plannedR !== null && <> · planned reward <b className={plannedR >= 2 ? "good" : "bad"}>{fmt(plannedR, 2)}R</b></>}</p>}
     <fieldset className="jchecks"><legend>Pre-trade checklist ({t.checks.length}/8)</legend>
       {CHECKS.map((c, i) => <label key={i}><input type="checkbox" checked={t.checks.includes(i)}
         onChange={() => setT({ ...t, checks: t.checks.includes(i) ? t.checks.filter(x => x !== i) : [...t.checks, i] })} /> {c}</label>)}
