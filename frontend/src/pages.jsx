@@ -34,6 +34,7 @@ export function Home() {
   const totR = t.reduce((s, x) => s + x.r, 0);
   const cx = read("chartex", { n: 0, ok: 0 }), exam = read("exam", null), jn = read("journal", []).length;
   const act = read("activity", {}), todayN = act[today()] || 0, st = streak(act);
+  const last = LESSONS.find(l => l.id === localStorage.getItem("tt_last"));
   const ms = [
     [done === LESSONS.length, "Pass every lesson quiz"],
     [d.ok >= 50 && d.ok / d.n >= 0.9, "50 risk drills correct at 90%+ accuracy"],
@@ -49,6 +50,7 @@ export function Home() {
         <h1>Learn to trade crypto <span>properly</span></h1>
         <p className="muted">Risk first, charts second, proof before money. Read, pass the quiz, drill the math, then practise decisions on real (hidden) charts. Stuck? Ask the AI tutor on any lesson.</p>
         <Link className="btn" to={next ? `/lesson/${next.id}` : "/chart"}>{next ? (done ? "Continue the path" : "Start learning") : "Open chart trainer"}</Link>
+        {last && last.id !== next?.id && <p style={{ fontSize: ".9rem", margin: ".2rem 0" }}>Last opened: <Link to={`/lesson/${last.id}`}>{last.title}</Link></p>}
         <p className="muted" style={{ fontSize: ".9rem" }}>{next ? <>Next up: <b>{next.title}</b></> : "All lessons passed — now prove it: 100+ practice trades with positive expectancy after fees."}</p>
       </div>
       <img src="/brand/hero.svg" alt="A long trade with entry, a stop one R below and a target two R above" width="560" height="360" />
@@ -79,14 +81,30 @@ export function Home() {
   </>;
 }
 
+const plain = html => html.replace(/<[^>]+>/g, " ").replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ");
+const TEXT = Object.fromEntries(LESSONS.map(l => [l.id, plain(l.body)]));
+
+function LessonSearch({ q }) {
+  const s = q.trim().toLowerCase();
+  const hits = LESSONS.map(l => {
+    const t = TEXT[l.id], i = t.toLowerCase().indexOf(s), inTitle = l.title.toLowerCase().includes(s);
+    return (inTitle || i >= 0) && { l, inTitle, snip: i >= 0 ? (i > 40 ? "…" : "") + t.slice(Math.max(0, i - 40), i + s.length + 80) + "…" : "" };
+  }).filter(Boolean).sort((a, b) => b.inTitle - a.inTitle);
+  if (!hits.length) return <p className="muted">No lesson mentions “{q}”. Try the <Link to="/glossary">glossary</Link>.</p>;
+  return <ul className="search">{hits.map(({ l, snip }) =>
+    <li key={l.id}><Link to={`/lesson/${l.id}`}>{l.title}</Link> <small className="muted">{l.unit}</small>{snip && <div className="muted snip">{snip}</div>}</li>)}</ul>;
+}
+
 export function Learn() {
   const quiz = read("quiz", {});
+  const [q, setQ] = useState("");
   return <>
     <PageHero kicker="Curriculum" title="The path" img="/brand/page-learn.svg">
       <p className="muted">{LESSONS.length} lessons in {UNITS.length} units, from the basics to professional practice. Pass each quiz with {PASS * 100}% to tick the lesson.</p>
       <p><span className="pill">{LESSONS.filter(l => lessonDone(quiz, l.id)).length} / {LESSONS.length} passed</span></p>
     </PageHero>
-    {UNITS.map((u, ui) => {
+    <input type="search" placeholder="Search all lessons…" value={q} onChange={e => setQ(e.target.value)} aria-label="Search all lessons" style={{ marginBottom: "1rem" }} />
+    {q.trim().length >= 2 ? <LessonSearch q={q} /> : UNITS.map((u, ui) => {
       const ls = LESSONS.filter(l => l.unit === `${ui + 1} · ${u.name}`);
       return <section key={u.name}>
         <h2 className="unit-head"><span>Unit {ui + 1}</span> {u.name} <small className="muted">{ls.filter(l => lessonDone(quiz, l.id)).length} / {ls.length}</small></h2>
@@ -251,6 +269,7 @@ export function Lesson() {
   const i = LESSONS.findIndex(l => l.id === id);
   if (i < 0) return <Learn />;
   const l = LESSONS[i], prev = LESSONS[i - 1], next = LESSONS[i + 1];
+  localStorage.setItem("tt_last", l.id); // device-local "resume" pointer
   return <>
     <PageHero kicker={`${l.unit} · lesson ${i + 1} of ${LESSONS.length} · ${Math.max(1, Math.round(l.body.replace(/<[^>]+>/g, " ").split(/\s+/).length / 200))} min read`} title={l.title} img={`/brand/${l.art}.svg`} />
     <LessonBody body={l.body} />

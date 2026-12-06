@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createChart } from "lightweight-charts";
-import { useStore, fmt, pick, rnd, askAI, loadCandles } from "./util.js";
+import { useStore, fmt, pick, rnd, askAI, loadCandles, read, save, today } from "./util.js";
 import { PageHero } from "./pages.jsx";
 
 const SHOW = 150, MAXHOLD = 60, FEE = 0.0005; // taker fee per side
@@ -92,6 +92,15 @@ export default function Chart() {
     setTrades([...trades, t]);
     update({ ...st, phase: "done", exit, why, bars, r });
   });
+  // copy the finished practice trade into the journal, so practice and real trades are reviewed the same way
+  const toJournal = () => {
+    const r2 = x => +x.toFixed(4);
+    const j = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: today(), coin: `${game.coin} (practice)`, side: st.side, setup: "Chart trainer", tf: game.tf,
+      entry: String(r2(game.entry)), stop: String(r2(st.stop)), target: String(r2(st.target)), size: "", exit: String(r2(st.exit)), fees: "", emotion: 3, followed: true,
+      notes: `Chart trainer, ${game.date}. Exit: ${st.why}. Trainer result after fees: ${fmt(st.r)}R.`, checks: [] };
+    save("journal", [j, ...read("journal", [])]);
+    update({ ...st, logged: true });
+  };
   const skip = () => reveal({ phase: "reveal" }, () => update({ phase: "done", skipped: true }));
 
   const askReview = async () => {
@@ -136,7 +145,8 @@ export default function Chart() {
           {st.skipped ? <p>Skipped. Here is what happened next.</p>
             : <p>Exit: <b>{st.why}</b> at {fmt(st.exit, 3)} → <b className={st.r >= 0 ? "good" : "bad"}>{st.r >= 0 ? "+" : ""}{fmt(st.r)}R</b> (after fees)</p>}
           <p className="muted">It was <b>{game.coin}/USDT {game.tf}</b>, {game.date}.</p>
-          <div className="row"><button onClick={start}>Next chart</button>{!st.skipped && !review && <button className="ghost" onClick={askReview}>AI review of my decision</button>}</div>
+          <div className="row"><button onClick={start}>Next chart</button>{!st.skipped && !review && <button className="ghost" onClick={askReview}>AI review of my decision</button>}
+            {!st.skipped && <button className="ghost" onClick={toJournal} disabled={st.logged}>{st.logged ? "In your journal ✓" : "Log to journal"}</button>}</div>
           {review && <div className="msg assistant" style={{ marginTop: "1rem" }}>{review}</div>}
         </>}
       </>}

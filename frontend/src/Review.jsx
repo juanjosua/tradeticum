@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { LESSONS } from "./lessons.js";
 import { PageHero } from "./pages.jsx";
 import { SCENARIOS } from "./scenarios.js";
+import { TERMS } from "./glossary-terms.js";
 import { useStore, read, save, PASS, fmt, today } from "./util.js";
 
 // Spaced review of quiz questions from lessons you've started, and a final exam across the whole curriculum.
@@ -61,6 +62,41 @@ function Scenarios() {
   </>;
 }
 
+// Glossary flashcards, Leitner style: a card you know waits longer each time; a miss sends it back to box 1.
+const GAPS = [0, 1, 3, 7, 16, 35]; // days until a card in box n is due again
+const NEW_PER_DAY = 10;
+const addDays = (d, n) => { const x = new Date(d + "T00:00"); x.setDate(x.getDate() + n); return `${x.getFullYear()}-${String(x.getMonth() + 1).padStart(2, "0")}-${String(x.getDate()).padStart(2, "0")}`; };
+
+function Flashcards() {
+  const [cards, setCards] = useStore("cards", {});
+  const [shown, setShown] = useState(false);
+  const [newToday, setNewToday] = useState(0);
+  const d = today();
+  const due = TERMS.filter(([t]) => cards[t] && cards[t].due <= d);
+  const fresh = TERMS.filter(([t]) => !cards[t]);
+  const queue = due.length ? due : newToday < NEW_PER_DAY ? fresh : [];
+  const card = queue[0];
+  const learned = Object.values(cards).filter(c => c.box >= 3).length;
+  const grade = knew => {
+    const [t] = card, box = knew ? Math.min((cards[t]?.box || 0) + 1, GAPS.length - 1) : 1;
+    if (!cards[t]) setNewToday(n => n + 1);
+    setCards({ ...cards, [t]: { box, due: knew ? addDays(d, GAPS[box]) : d } });
+    setShown(false);
+  };
+  return <>
+    <p className="muted">{TERMS.length} glossary terms. Say the meaning out loud, then flip. Cards you know come back after 1, 3, 7, 16 and 35 days.</p>
+    <p><span className="pill">{due.length} due</span> <span className="pill">{fresh.length} new</span> <span className="pill">{learned} learned</span></p>
+    {card ? <div className="card flash">
+      <p className="muted" style={{ margin: 0 }}>{cards[card[0]] ? `Box ${cards[card[0]].box}` : "New card"}</p>
+      <h2>{card[0]}</h2>
+      {shown ? <>
+        <p>{card[1]} <Link to={`/lesson/${card[2]}`}>Lesson →</Link></p>
+        <p className="row"><button className="red" onClick={() => grade(false)}>Didn't know</button><button onClick={() => grade(true)}>Knew it</button></p>
+      </> : <button onClick={() => setShown(true)}>Show the meaning</button>}
+    </div> : <div className="card"><b className="good">Done for today.</b> {fresh.length ? `Come back tomorrow for more new cards.` : "Every card is in rotation — keep reviewing the due ones daily."}</div>}
+  </>;
+}
+
 function Exam() {
   const [exam, setExam] = useStore("exam", null);
   const [qs, setQs] = useState(null);
@@ -101,8 +137,9 @@ export default function Review() {
     <p className="row">
       <button className={mode === "mixed" ? "" : "ghost"} onClick={() => setMode("mixed")}>Mixed review</button>
       <button className={mode === "scen" ? "" : "ghost"} onClick={() => setMode("scen")}>What would you do?</button>
+      <button className={mode === "cards" ? "" : "ghost"} onClick={() => setMode("cards")}>Flashcards</button>
       <button className={mode === "exam" ? "" : "ghost"} onClick={() => setMode("exam")}>Final exam</button>
     </p>
-    {mode === "mixed" ? <Mixed /> : mode === "scen" ? <Scenarios /> : <Exam />}
+    {mode === "mixed" ? <Mixed /> : mode === "scen" ? <Scenarios /> : mode === "cards" ? <Flashcards /> : <Exam />}
   </>;
 }
