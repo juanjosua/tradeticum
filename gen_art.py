@@ -229,18 +229,79 @@ def page_chart():
 
 
 def page_learn():
-    """The six units as stops on a winding road."""
-    names = ["Foundations", "Risk first", "Charts", "Trading", "You", "Going live"]
-    pts = [(30, 140), (95, 70), (160, 130), (225, 60), (290, 120), (335, 40)]
-    d = "M" + " ".join(f"{x},{y}" for x, y in pts)
+    """The ten units as stops on a winding road."""
+    n = 10
+    pts = [(24 + i * 34.5, 135 if i % 2 == 0 else 60) for i in range(n)]
+    d = "M" + " ".join(f"{x:.1f},{y}" for x, y in pts)
     b = [f'<path d="{d}" fill="none" stroke="#253c6b" stroke-width="5" stroke-linejoin="round"/>',
          f'<path d="{d}" fill="none" stroke="{BLUE}" stroke-width="2" stroke-dasharray="2 6" stroke-linecap="round"/>']
-    for i, ((x, y), n) in enumerate(zip(pts, names)):
-        col = GREEN if i == 5 else BLUE
-        b.append(f'<circle cx="{x}" cy="{y}" r="13" fill="{col}" stroke="#0f1b35" stroke-width="3"/>')
-        b.append(f'<text x="{x}" y="{y + 4}" fill="#fff" font-family="system-ui,sans-serif" font-size="11" font-weight="800" text-anchor="middle">{i + 1}</text>')
-        b.append(_text(x, y + (28 if y > 100 else -20), n.upper(), "#eef3fb", 8.5, "middle"))
-    return _svg(b, "The six units of the course as stops on a road")
+    for i, (x, y) in enumerate(pts):
+        col = GREEN if i == n - 1 else BLUE
+        b.append(f'<circle cx="{x:.1f}" cy="{y}" r="12" fill="{col}" stroke="#0f1b35" stroke-width="3"/>')
+        b.append(f'<text x="{x:.1f}" y="{y + 4}" fill="#fff" font-family="system-ui,sans-serif" font-size="10" font-weight="800" text-anchor="middle">{i + 1}</text>')
+    b += [_text(24, 165, "BASICS", "#eef3fb", 8.5, "middle"), _text(334.5, 36, "PRO", GREEN, 8.5, "middle")]
+    return _svg(b, "Ten units from basics to professional practice")
+
+
+def unit_internals():
+    """Open interest bars rising under price, with funding dots turning hot."""
+    rnd, b = random.Random(9), []
+    price, oi = [], []
+    for i in range(28):
+        price.append(60 + i * 2.2 + rnd.gauss(0, 3)); oi.append(20 + i * 2.6 + rnd.gauss(0, 4))
+    for i, v in enumerate(oi):
+        x = 14 + i * 12
+        b.append(f'<rect x="{x}" y="{170 - v:.1f}" width="8" height="{v:.1f}" rx="2" fill="{BLUE}" opacity="{0.25 + i * 0.022:.2f}"/>')
+    pts = " ".join(f"{18 + i * 12},{150 - v:.1f}" for i, v in enumerate(price))
+    b.append(f'<polyline points="{pts}" fill="none" stroke="#eef3fb" stroke-width="2.5"/>')
+    for i in range(0, 28, 3):
+        heat = i / 27
+        col = GREEN if heat < .5 else (GOLD if heat < .8 else RED)
+        b.append(f'<circle cx="{18 + i * 12}" cy="16" r="5" fill="{col}"/>')
+    b += [_text(14, 36, "FUNDING", "#93a4c3", 8), _text(346, 176, "OPEN INTEREST", BLUE, 8, "end")]
+    return _svg(b, "Price and open interest rising together while funding heats up")
+
+
+def unit_macro():
+    """Four-year cycle waves with halving markers."""
+    b, pts = [], []
+    import math
+    for i in range(181):
+        x = 10 + i * 340 / 180
+        t = i / 180 * 3
+        y = 120 - 70 * max(0, math.sin(math.pi * (t % 1) * 1.15)) ** 1.6 - t * 10
+        pts.append(f"{x:.1f},{y:.1f}")
+    b.append(f'<polyline points="{" ".join(pts)}" fill="none" stroke="{BLUE}" stroke-width="3"/>')
+    for k in range(3):
+        x = 10 + k * 340 / 3
+        b.append(f'<line x1="{x:.1f}" x2="{x:.1f}" y1="20" y2="170" stroke="{GOLD}" stroke-dasharray="3 4" opacity=".7"/>')
+        b.append(_text(x + 4, 168, "HALVING", GOLD, 8))
+    return _svg(b, "Repeating market cycles with halving markers")
+
+
+def unit_strategies():
+    """Trend following and mean reversion side by side."""
+    rnd, b = random.Random(13), []
+    up = " ".join(f"{14 + i * 5.4:.1f},{150 - i * 3.4 + rnd.gauss(0, 4):.1f}" for i in range(30))
+    rng = " ".join(f"{194 + i * 5.4:.1f},{95 + 40 * __import__('math').sin(i / 2.2) + rnd.gauss(0, 3):.1f}" for i in range(30))
+    b.append(f'<polyline points="{up}" fill="none" stroke="{GREEN}" stroke-width="2.5"/>')
+    b.append(f'<line x1="194" x2="350" y1="50" y2="50" stroke="{RED}" stroke-dasharray="4 3"/><line x1="194" x2="350" y1="140" y2="140" stroke="{GREEN}" stroke-dasharray="4 3"/>')
+    b.append(f'<polyline points="{rng}" fill="none" stroke="{BLUE}" stroke-width="2.5"/>')
+    b += [_text(14, 176, "TREND", GREEN, 9), _text(194, 176, "RANGE", BLUE, 9)]
+    return _svg(b, "A trending market next to a ranging market")
+
+
+def unit_testing():
+    """Monte Carlo fan of equity curves around a highlighted one."""
+    b = []
+    for k in range(24):
+        rnd, e, pts = random.Random(100 + k), 100.0, []
+        for i in range(60):
+            e += 1.2 if rnd.random() < 0.42 else -0.8
+            pts.append(f"{14 + i * 5.6:.1f},{100 - (e - 100) * 6:.1f}")
+        b.append(f'<polyline points="{" ".join(pts)}" fill="none" stroke="{BLUE if k else GREEN}" stroke-width="{1 if k else 3}" opacity="{.28 if k else 1}"/>')
+    b.append(_text(14, 16, "SAME TRADES, DIFFERENT ORDER", "#93a4c3", 8))
+    return _svg(b, "Monte Carlo simulation: many possible equity curves from the same trades")
 
 
 UNITS = [unit_foundations, unit_risk, unit_charts, unit_trading, unit_you, unit_live]
@@ -255,4 +316,6 @@ if __name__ == "__main__":
     open("frontend/public/brand/page-calc.svg", "w", encoding="utf-8").write(page_calc())
     open("frontend/public/brand/page-chart.svg", "w", encoding="utf-8").write(page_chart())
     open("frontend/public/brand/page-learn.svg", "w", encoding="utf-8").write(page_learn())
+    for name, f in [("unit-internals", unit_internals), ("unit-macro", unit_macro), ("unit-strategies", unit_strategies), ("unit-testing", unit_testing)]:
+        open(f"frontend/public/brand/{name}.svg", "w", encoding="utf-8").write(f())
     print("ok")

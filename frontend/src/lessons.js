@@ -1,5 +1,10 @@
 // The curriculum. Order matters: survival (risk) comes before chart reading on purpose.
-export const LESSONS = [
+// CORE = the original lessons; A/B/C = later additions. Order and units are set in UNITS below.
+import { A } from "./lessons-a.js";
+import { B } from "./lessons-b.js";
+import { C } from "./lessons-c.js";
+
+const CORE = [
 { id:"markets", unit:"1 · Foundations", title:"How crypto markets actually work",
 body:`
 <p>Before strategy, know the machine you are trading on. Every trade is you against an <b>order book</b> on an exchange.</p>
@@ -13,7 +18,7 @@ body:`
 </ul>
 <h3>Spot vs perpetual futures</h3>
 <p><b>Spot</b>: you buy the actual coin. You can lose at most what you put in, and you can only profit when price goes up.</p>
-<p><b>Perpetual futures (perps)</b>: a contract that tracks the price, with no expiry. You can go <b>long</b> or <b>short</b> and use <b>leverage</b>. To keep the perp near spot price, longs and shorts pay each other a <b>funding rate</b> every 8 hours (on most exchanges). When everyone is long, longs pay shorts — holding a crowded position costs money.</p>
+<p><b>Perpetual futures (perps)</b>: a contract that tracks the price, with no expiry. You can go <b>long</b> or <b>short</b> and use <b>leverage</b>. To keep the perp near spot price, longs and shorts pay each other a <b>funding rate</b>, usually every 8 hours (some contracts every 1–4 hours). When everyone is long, longs pay shorts — holding a crowded position costs money.</p>
 <h3>Fees are not small</h3>
 <p>A typical taker fee is ~0.05% per side on perps, 0.1% on spot. Entering and exiting with market orders costs ~0.1% round trip. If your stop is 0.5% away, fees alone eat <b>a fifth of your risk</b> on every trade.</p>
 <div class="key">Takeaway: every trade starts slightly negative (spread + fees + slippage). Your edge has to beat those costs before it makes a cent.</div>`,
@@ -115,7 +120,7 @@ body:`
 <p>Single-candle patterns (doji, hammer…) are weak on their own. They matter only <b>at a level</b> that already matters (support, resistance, prior high/low).</p>
 <h3>Timeframes</h3>
 <p>The same market looks different on 5m, 1h, 4h and 1D. Higher timeframes carry more weight: a 1D level matters more than a 5m level.</p>
-<p><b>Top-down analysis</b>: decide the bias on a higher timeframe (1D/4H), find the setup on the middle one (4H/1H), and time the entry on a lower one (1H/15m). Don't let a 5m chart convince you to short a strong daily uptrend.</p>
+<p><b>Top-down analysis</b>: decide the bias on a higher timeframe (1D/4H), find the setup on the middle one (4H/1H), and time the entry on a lower one (1H/15m). Don't let a 5m chart convince you to short a strong daily uptrend. (The next lesson covers this in depth.)</p>
 <p>Lower timeframes = more noise, more trades, more fees, more stress. Beginners usually do better on 4H/1D.</p>
 <div class="key">Takeaway: a candle is context-dependent. Read it with the level and the higher-timeframe trend, never alone.</div>`,
 quiz:[
@@ -269,7 +274,8 @@ body:`
 <div class="key">Takeaway: no journal, no improvement. The Chart trainer here keeps your practice stats; do the same for real trades.</div>`,
 quiz:[
 {q:"Most important field to analyse in your journal?", o:["Coin price","Result in R per setup and plan-followed yes/no","Time of day only","Account balance"], a:1},
-{q:"Your journal shows breakout trades are −0.3R expectancy over 60 trades. You should…", o:["Trade them more","Stop or rework that setup","Increase size on them","Ignore it"], a:1}]},
+{q:"Your journal shows breakout trades are −0.3R expectancy over 60 trades. You should…", o:["Trade them more","Stop or rework that setup","Increase size on them","Ignore it"], a:1},
+{q:"When should you record why you took a trade?", o:["Before or at entry, before knowing the outcome","After it closes","Only for winners","Never"], a:0, why:"Writing it after the outcome lets hindsight rewrite your reasoning."}]},
 
 { id:"edge", unit:"6 · Going live", title:"Proving an edge before risking real money",
 body:`
@@ -293,3 +299,21 @@ quiz:[
 {q:"Someone offers 'guaranteed 10% per week' signals. This is…", o:["A great deal","A red flag / likely scam","Normal","Low risk"], a:1},
 {q:"Why can replays and backtests look better than live trading?", o:["Hindsight and no emotion or slippage","Live markets are fake","Exchanges cheat","They can't"], a:0}]},
 ];
+
+// Units run from the basics to professional practice. Each lesson id appears exactly once.
+export const UNITS = [
+  { name: "Foundations", art: "unit-1", ids: ["landscape", "custody", "markets", "ordertypes", "derivatives"] },
+  { name: "Risk first", art: "unit-2", ids: ["survival", "sizing", "leverage", "expectancy", "ruin", "volsizing"] },
+  { name: "Reading charts", art: "unit-3", ids: ["charttypes", "candles", "mtf", "structure", "levels", "trendlines", "patterns", "volume", "indicators", "momentum", "fibonacci", "theories"] },
+  { name: "Market internals", art: "unit-internals", ids: ["liquidity", "volatility", "derivdata", "orderflow", "options"] },
+  { name: "Fundamentals & macro", art: "unit-macro", ids: ["macro", "cycles", "tokenomics", "onchain", "events"] },
+  { name: "Strategies", art: "unit-strategies", ids: ["styles", "setups", "trendfollow", "meanrev", "regimes", "marketneutral"] },
+  { name: "Execution", art: "unit-4", ids: ["plan", "execution", "manage"] },
+  { name: "You", art: "unit-5", ids: ["psychology", "biases", "routine", "journal"] },
+  { name: "Testing your edge", art: "unit-testing", ids: ["backtest", "metrics", "stats", "automation"] },
+  { name: "Going professional", art: "unit-6", ids: ["scams", "taxes", "edge", "career"] },
+];
+
+const byId = Object.fromEntries([...CORE, ...A, ...B, ...C].map(l => [l.id, l]));
+export const LESSONS = UNITS.flatMap((u, i) => u.ids.map(id => ({ ...byId[id], unit: `${i + 1} · ${u.name}`, art: u.art })));
+if (LESSONS.length !== Object.keys(byId).length || LESSONS.some(l => !l.title)) throw new Error("curriculum: every lesson must be placed exactly once");

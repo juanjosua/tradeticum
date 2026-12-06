@@ -1,6 +1,6 @@
 import { useMemo, useState, useRef, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
-import { LESSONS } from "./lessons.js";
+import { LESSONS, UNITS } from "./lessons.js";
 import { useStore, read, PASS, fmt, pick, lessonDone, askAI, DRILLS } from "./util.js";
 
 export function PageHero({ kicker, title, img, children }) {
@@ -50,17 +50,26 @@ export function Learn() {
   const quiz = read("quiz", {});
   return <>
     <PageHero kicker="Curriculum" title="The path" img="/brand/page-learn.svg">
-      <p className="muted">15 lessons in 6 units. Pass each quiz with {PASS * 100}% to tick the lesson.</p>
+      <p className="muted">{LESSONS.length} lessons in {UNITS.length} units, from the basics to professional practice. Pass each quiz with {PASS * 100}% to tick the lesson.</p>
       <p><span className="pill">{LESSONS.filter(l => lessonDone(quiz, l.id)).length} / {LESSONS.length} passed</span></p>
     </PageHero>
-    <ul className="lesson-list">{LESSONS.map(l =>
-      <li key={l.id} className={lessonDone(quiz, l.id) ? "done" : ""}><Link to={`/lesson/${l.id}`}>{l.title}</Link><span className="unit">{l.unit}</span></li>)}</ul>
+    {UNITS.map((u, ui) => {
+      const ls = LESSONS.filter(l => l.unit === `${ui + 1} · ${u.name}`);
+      return <section key={u.name}>
+        <h2 className="unit-head"><span>Unit {ui + 1}</span> {u.name} <small className="muted">{ls.filter(l => lessonDone(quiz, l.id)).length} / {ls.length}</small></h2>
+        <ul className="lesson-list">{ls.map(l =>
+          <li key={l.id} className={lessonDone(quiz, l.id) ? "done" : ""}><Link to={`/lesson/${l.id}`}>{l.title}</Link></li>)}</ul>
+      </section>;
+    })}
   </>;
 }
 
 function Quiz({ lesson }) {
   const [picks, setPicks] = useState({});
+  const [attempt, setAttempt] = useState(0);
   const [quiz, setQuiz] = useStore("quiz", {});
+  // shuffle option order per visit so the right answer isn't always in the same slot
+  const orders = useMemo(() => lesson.quiz.map(q => q.o.map((_, i) => i).sort(() => Math.random() - 0.5)), [lesson, attempt]);
   const n = lesson.quiz.length, answered = Object.keys(picks).length;
   const right = lesson.quiz.filter((q, i) => picks[i] === q.a).length;
   const choose = (qi, oi) => {
@@ -76,11 +85,11 @@ function Quiz({ lesson }) {
       const p = picks[qi];
       return <div className="card" key={qi}>
         <p><b>{qi + 1}. {q.q}</b></p>
-        {q.o.map((o, oi) => <button key={oi} className={"opt" + (p === undefined ? "" : oi === q.a ? " right" : oi === p ? " wrong" : "")} onClick={() => choose(qi, oi)}>{o}</button>)}
+        {orders[qi].map(oi => <button key={oi} className={"opt" + (p === undefined ? "" : oi === q.a ? " right" : oi === p ? " wrong" : "")} onClick={() => choose(qi, oi)}>{q.o[oi]}</button>)}
         {p !== undefined && <p className="muted">{p === q.a ? "Correct. " : "Not quite. "}{q.why}</p>}
       </div>;
     })}
-    {answered === n && <div className="card"><b className={right / n >= PASS ? "good" : "bad"}>{right} / {n}</b> — {right / n >= PASS ? "lesson passed." : "re-read and try again."} <button className="ghost" onClick={() => setPicks({})}>Retry</button></div>}
+    {answered === n && <div className="card"><b className={right / n >= PASS ? "good" : "bad"}>{right} / {n}</b> — {right / n >= PASS ? "lesson passed." : "re-read and try again."} <button className="ghost" onClick={() => { setPicks({}); setAttempt(a => a + 1); }}>Retry</button></div>}
   </>;
 }
 
@@ -117,7 +126,7 @@ export function Lesson() {
   if (i < 0) return <Learn />;
   const l = LESSONS[i], prev = LESSONS[i - 1], next = LESSONS[i + 1];
   return <>
-    <PageHero kicker={`${l.unit} · lesson ${i + 1} of ${LESSONS.length}`} title={l.title} img={`/brand/unit-${l.unit[0]}.svg`} />
+    <PageHero kicker={`${l.unit} · lesson ${i + 1} of ${LESSONS.length}`} title={l.title} img={`/brand/${l.art}.svg`} />
     <article className="lesson" dangerouslySetInnerHTML={{ __html: l.body }} />
     <Tutor lesson={l} />
     <h2>Quiz</h2>
