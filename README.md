@@ -7,11 +7,14 @@ A self-paced site to learn crypto trading properly: risk first, charts second, p
 - **Chart trainer** — real historical Binance charts with coin, date and price hidden; go long/short/skip, set stop and target on the chart, see what happened. Stats in R after fees.
 - **Calculator** — position size, margin, liquidation, fees, R:R.
 
-Plain static HTML/JS, progress saved in the browser (localStorage). No build step.
+React (Vite) front end, built into `site/` and committed, served by a small FastAPI app (`app.py`) that also runs the AI tutor and trade review via Groq. Progress is saved in the browser (localStorage).
 
 ## Run locally
 
-    python -m http.server 8002 --directory site
+    pip install -r requirements.txt
+    GROQ_SECRET_KEY=... uvicorn app:app --port 8002     # serves site/ + /api
+    cd frontend && npm install && npm run dev            # hot-reload UI on :5174, proxies /api
+    cd frontend && npm run build                         # rebuild site/ before committing
 
 ## Refresh chart data
 

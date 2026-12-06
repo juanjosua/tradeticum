@@ -36,3 +36,8 @@ label { display:block; color:var(--muted); font-size:.85rem; margin:.5rem 0 .2re
 .good { color:var(--green); } .bad { color:var(--red); }
 #chart { height:420px; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
 .pill { display:inline-block; padding:.1rem .6rem; border-radius:99px; background:var(--line); font-size:.85rem; }
+.top nav a.active { color:var(--text); }
+.msg { white-space:pre-wrap; padding:.6rem .9rem; border-radius:8px; margin:.5rem 0; }
+.msg.user { background:#0f151c; border:1px solid var(--line); }
+.msg.assistant { background:#0c2a20; border:1px solid #155e46; }
+.msg.error { color:var(--red); }

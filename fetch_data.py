@@ -1,4 +1,4 @@
-"""Refresh site/data/candles.json from Binance's public market-data mirror (no key).
+"""Refresh frontend/public/data/candles.json from Binance's public market-data mirror (no key).
 Run locally: python fetch_data.py  (api.binance.com is blocked in Indonesia; data-api.binance.vision works)."""
 import json, urllib.request
 
@@ -12,4 +12,4 @@ for c in COINS:
         # [time s, open, high, low, close, volume] with prices trimmed to 6 significant digits
         out[f"{c}_{tf}"] = [[r[0] // 1000] + [float(f"{float(x):.6g}") for x in r[1:6]] for r in rows]
         print(c, tf, len(rows))
-json.dump(out, open("site/data/candles.json", "w"), separators=(",", ":"))
+json.dump(out, open("frontend/public/data/candles.json", "w"), separators=(",", ":"))

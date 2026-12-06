@@ -1,10 +1,12 @@
 [Unit]
-Description=Tradeticum static site
+Description=Tradeticum web
 After=network.target
 
 [Service]
-# shortcut: Python's static file server is fine behind Cloudflare for one small site; switch to Caddy/nginx if traffic grows.
-ExecStart=/usr/bin/python3 -m http.server 8002 --bind 127.0.0.1 --directory /opt/tradeticum/site
+WorkingDirectory=/opt/tradeticum
+ExecStart=/opt/tradeticum/.venv/bin/uvicorn app:app --host 127.0.0.1 --port 8002 --proxy-headers
+# GROQ_SECRET_KEY (same key as Berlari; Tradeticum uses a different model so quotas stay separate)
+EnvironmentFile=-/etc/tradeticum.env
 Restart=always
 DynamicUser=yes
 

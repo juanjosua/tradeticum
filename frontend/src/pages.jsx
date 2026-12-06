@@ -1,0 +1,172 @@
+import { useMemo, useState, useRef, useEffect } from "react";
+import { Link, useParams } from "react-router-dom";
+import { LESSONS } from "./lessons.js";
+import { useStore, read, PASS, fmt, pick, lessonDone, askAI, DRILLS } from "./util.js";
+
+const Stat = ({ label, value, cls }) => <div className="card stat"><span className="muted">{label}</span><b className={cls}>{value}</b></div>;
+
+export function Home() {
+  const quiz = read("quiz", {}), d = read("drill", { n: 0, ok: 0 }), t = read("trades", []);
+  const done = LESSONS.filter(l => lessonDone(quiz, l.id)).length, next = LESSONS.find(l => !lessonDone(quiz, l.id));
+  const totR = t.reduce((s, x) => s + x.r, 0);
+  const ms = [
+    [done === LESSONS.length, "Pass every lesson quiz"],
+    [d.ok >= 50 && d.ok / d.n >= 0.9, "50 risk drills correct at 90%+ accuracy"],
+    [t.length >= 100, "100 practice trades in the chart trainer"],
+    [t.length >= 100 && totR > 0, "Positive expectancy over 100+ practice trades (fees included)"],
+  ];
+  return <>
+    <h1>Learn to trade crypto properly</h1>
+    <p className="muted">Risk first, charts second, proof before money. Read, pass the quiz, drill the math, then practise decisions on real (hidden) charts. Stuck? Ask the AI tutor on any lesson.</p>
+    <div className="grid">
+      <Stat label="Lessons passed" value={`${done} / ${LESSONS.length}`} />
+      <Stat label="Risk drills correct" value={`${d.ok} / ${d.n}`} />
+      <Stat label="Practice trades" value={t.length} />
+      <Stat label="Practice expectancy" value={t.length ? fmt(totR / t.length) + "R" : "—"} cls={totR >= 0 ? "good" : "bad"} />
+    </div>
+    <div className="card">
+      {next ? <><p>Next up: <b>{next.title}</b></p><Link className="btn" to={`/lesson/${next.id}`}>Continue the path</Link></>
+        : <><p>All lessons passed. Keep drilling and aim for 100+ practice trades with positive expectancy after fees before any real money.</p><Link className="btn" to="/chart">Open chart trainer</Link></>}
+    </div>
+    <h2>Milestones</h2>
+    <ul className="lesson-list">
+      {ms.map(([ok, text]) => <li key={text} className={ok ? "done" : ""}>{text}</li>)}
+      <li>Then: 1–2 months of journaled paper trading on live markets, then live at 0.25–0.5% risk</li>
+    </ul>
+  </>;
+}
+
+export function Learn() {
+  const quiz = read("quiz", {});
+  return <>
+    <h1>The path</h1><p className="muted">Pass each quiz with {PASS * 100}% to tick the lesson.</p>
+    <ul className="lesson-list">{LESSONS.map(l =>
+      <li key={l.id} className={lessonDone(quiz, l.id) ? "done" : ""}><Link to={`/lesson/${l.id}`}>{l.title}</Link><span className="unit">{l.unit}</span></li>)}</ul>
+  </>;
+}
+
+function Quiz({ lesson }) {
+  const [picks, setPicks] = useState({});
+  const [quiz, setQuiz] = useStore("quiz", {});
+  const n = lesson.quiz.length, answered = Object.keys(picks).length;
+  const right = lesson.quiz.filter((q, i) => picks[i] === q.a).length;
+  const choose = (qi, oi) => {
+    if (picks[qi] !== undefined) return;
+    const p = { ...picks, [qi]: oi }; setPicks(p);
+    if (Object.keys(p).length === n) {
+      const score = lesson.quiz.filter((q, i) => p[i] === q.a).length / n;
+      setQuiz({ ...quiz, [lesson.id]: Math.max(quiz[lesson.id] ?? 0, score) });
+    }
+  };
+  return <>
+    {lesson.quiz.map((q, qi) => {
+      const p = picks[qi];
+      return <div className="card" key={qi}>
+        <p><b>{qi + 1}. {q.q}</b></p>
+        {q.o.map((o, oi) => <button key={oi} className={"opt" + (p === undefined ? "" : oi === q.a ? " right" : oi === p ? " wrong" : "")} onClick={() => choose(qi, oi)}>{o}</button>)}
+        {p !== undefined && <p className="muted">{p === q.a ? "Correct. " : "Not quite. "}{q.why}</p>}
+      </div>;
+    })}
+    {answered === n && <div className="card"><b className={right / n >= PASS ? "good" : "bad"}>{right} / {n}</b> — {right / n >= PASS ? "lesson passed." : "re-read and try again."} <button className="ghost" onClick={() => setPicks({})}>Retry</button></div>}
+  </>;
+}
+
+// Chat with the AI tutor about the open lesson. The lesson text goes along as context.
+function Tutor({ lesson }) {
+  const [msgs, setMsgs] = useState([]);
+  const [q, setQ] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => setMsgs([]), [lesson.id]);
+  const text = useMemo(() => { const d = document.createElement("div"); d.innerHTML = lesson.body; return d.textContent; }, [lesson]);
+  const send = async e => {
+    e.preventDefault();
+    if (!q.trim() || busy) return;
+    const next = [...msgs, { role: "user", content: q.trim() }];
+    setMsgs(next); setQ(""); setBusy(true);
+    try { setMsgs([...next, { role: "assistant", content: await askAI("ask", { title: lesson.title, text, messages: next.slice(-8) }) }]); }
+    catch (err) { setMsgs([...next, { role: "error", content: err.message }]); }
+    setBusy(false);
+  };
+  return <div className="card tutor">
+    <p><b>Ask the AI tutor</b> <span className="muted">— about this lesson, in English or Bahasa Indonesia</span></p>
+    {msgs.map((m, i) => <div key={i} className={"msg " + m.role}>{m.content}</div>)}
+    {busy && <div className="msg assistant muted">Thinking…</div>}
+    <form className="row" onSubmit={send}>
+      <input value={q} onChange={e => setQ(e.target.value)} placeholder="e.g. Why is 1% risk better than 5% if I'm confident?" style={{ flex: 1 }} aria-label="Question for the tutor" />
+      <button disabled={busy || !q.trim()}>Ask</button>
+    </form>
+  </div>;
+}
+
+export function Lesson() {
+  const { id } = useParams();
+  const i = LESSONS.findIndex(l => l.id === id);
+  if (i < 0) return <Learn />;
+  const l = LESSONS[i], prev = LESSONS[i - 1], next = LESSONS[i + 1];
+  return <>
+    <p className="muted">{l.unit}</p><h1>{l.title}</h1>
+    <article className="lesson" dangerouslySetInnerHTML={{ __html: l.body }} />
+    <Tutor lesson={l} />
+    <h2>Quiz</h2>
+    <Quiz key={l.id} lesson={l} />
+    <p className="row">{prev && <Link to={`/lesson/${prev.id}`}>← Previous</Link>}<span style={{ flex: 1 }} />
+      {next ? <Link to={`/lesson/${next.id}`}>Next: {next.title} →</Link> : <Link to="/chart">Go practise →</Link>}</p>
+  </>;
+}
+
+export function Drills() {
+  const [d, setD] = useStore("drill", { n: 0, ok: 0 });
+  const [p, setP] = useState(() => pick(DRILLS)());
+  const [val, setVal] = useState("");
+  const [res, setRes] = useState(null);
+  const input = useRef();
+  useEffect(() => input.current?.focus(), [p]);
+  const check = e => {
+    e.preventDefault();
+    if (res) return nextQ();
+    const v = parseFloat(val.replace(/[$,%\s]/g, ""));
+    if (isNaN(v)) return;
+    const ok = Math.abs(v - p.ans) <= Math.max(Math.abs(p.ans) * 0.02, 0.01);
+    setD({ n: d.n + 1, ok: d.ok + ok }); setRes(ok);
+  };
+  const nextQ = () => { setP(pick(DRILLS)()); setVal(""); setRes(null); };
+  return <>
+    <h1>Risk drills</h1><p className="muted">Endless generated questions. Answers within 2% count. Score: {d.ok} / {d.n}</p>
+    <div className="card"><p><b>{p.q}</b></p>
+      <form className="row" onSubmit={check}>
+        <input ref={input} value={val} onChange={e => setVal(e.target.value)} disabled={res !== null} inputMode="decimal" autoComplete="off" style={{ maxWidth: 220 }} aria-label="Answer" />
+        <span className="muted">{p.unit}</span>
+        {res === null ? <button>Check</button> : <button type="button" onClick={nextQ} autoFocus>Next question</button>}
+      </form>
+      {res !== null && <p><span className={res ? "good" : "bad"}>{res ? "Correct" : "Answer: " + fmt(p.ans, 4)}</span> — {p.how}</p>}
+    </div>
+  </>;
+}
+
+export function Calc() {
+  const [v, setV] = useStore("calc", { acc: 1000, risk: 1, entry: 100, stop: 97, target: 106, lev: 5 });
+  const fields = [["acc", "Account $"], ["risk", "Risk %"], ["entry", "Entry"], ["stop", "Stop"], ["target", "Target (optional)"], ["lev", "Leverage ×"]];
+  const n = Object.fromEntries(Object.entries(v).map(([k, x]) => [k, parseFloat(x)]));
+  const { acc, risk, entry, stop, target, lev } = n;
+  let out;
+  if (![acc, risk, entry, stop, lev].every(x => x > 0) || entry === stop) out = <p>Fill in account, risk, entry, stop and leverage.</p>;
+  else {
+    const long = stop < entry, riskUsd = acc * risk / 100, size = riskUsd / Math.abs(entry - stop), value = size * entry, margin = value / lev;
+    const liq = long ? entry * (1 - 1 / lev + 0.005) : entry * (1 + 1 / lev - 0.005), liqFirst = long ? liq >= stop : liq <= stop;
+    const fees = value * 0.001, rr = target > 0 ? (long ? target - entry : entry - target) / Math.abs(entry - stop) : null;
+    out = <>
+      <p><span className="pill">{long ? "LONG" : "SHORT"}</span></p>
+      <p>Risk: <b>${fmt(riskUsd)}</b> · Size: <b>{fmt(size, 6)}</b> coins · Position value: <b>${fmt(value)}</b></p>
+      <p>Margin at {lev}×: <b>${fmt(margin)}</b> {margin > acc && <span className="bad">— more than your account; raise leverage or skip</span>}</p>
+      <p>Liquidation ≈ <b>${fmt(liq, 4)}</b> {liqFirst ? <span className="bad">— hit BEFORE your stop. Lower the leverage.</span> : <span className="good">— beyond your stop ✓</span>}</p>
+      <p>Round-trip taker fees ≈ ${fmt(fees)} ({fmt(fees / riskUsd * 100, 1)}% of your risk)</p>
+      {rr !== null && <p>Reward : risk = <b className={rr >= 2 ? "good" : "bad"}>{fmt(rr)} : 1</b> {rr < 2 && "— below 2R, check your setup"}</p>}
+    </>;
+  }
+  return <>
+    <h1>Position calculator</h1><p className="muted">Stop first, size second. Liquidation uses isolated margin with 0.5% maintenance margin (approximate).</p>
+    <div className="card form">{fields.map(([k, t]) =>
+      <div key={k}><label htmlFor={"c_" + k}>{t}</label><input id={"c_" + k} inputMode="decimal" value={v[k] ?? ""} onChange={e => setV({ ...v, [k]: e.target.value })} /></div>)}</div>
+    <div className="card">{out}</div>
+  </>;
+}

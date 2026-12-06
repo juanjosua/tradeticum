@@ -1,5 +1,5 @@
 // The curriculum. Order matters: survival (risk) comes before chart reading on purpose.
-const LESSONS = [
+export const LESSONS = [
 { id:"markets", unit:"1 · Foundations", title:"How crypto markets actually work",
 body:`
 <p>Before strategy, know the machine you are trading on. Every trade is you against an <b>order book</b> on an exchange.</p>
