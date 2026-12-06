@@ -84,6 +84,54 @@ const KINDS = {
   swinghigh: { mode: "candle", title: "Market structure", prompt: "Click the most recent swing high (a high with lower highs on both sides).",
     make(rows) { const i = lastPivot(rows, "high"); if (i < 0) return null;
       return { best: i, accept: j => Math.abs(j - i) <= 1, explain: "The most recent swing high is the nearest resistance. A close above it is a break of structure upward." }; } },
+  noise: { mode: "choice", title: "Stop vs noise", entryLine: true, zoom: 35, options: ["Inside normal noise — too tight", "Beyond normal noise"],
+    prompt: "Long at the last close; the dashed line is the stop. Compare it with the size of normal candles. Is the stop inside the noise?",
+    make(rows, t) {
+      const e = rows.at(-1).close, a = atr(rows), m = t === 0 ? rnd(2, 5) / 10 : rnd(15, 25) / 10;
+      return { answer: t, swing: [[e - m * a, "stop"]], explain: `The stop is ${fmt(m, 1)} ATR below entry (ATR = ${fmt(a, 2)}). ${t === 0 ? "Under ~1 ATR, ordinary wiggles hit it before your idea is tested." : "At ~1.5–2.5 ATR, only a real move against you should reach it — size down to keep the $ risk the same."}` };
+    } },
+  rr: { mode: "choice", title: "Risk : reward", entryLine: true, zoom: 35, options: ["1 : 1", "2 : 1", "3 : 1"],
+    prompt: "Long at the last close with the stop and target shown. What is the reward-to-risk?",
+    make(rows, t) {
+      const e = rows.at(-1).close, a = atr(rows), stop = e - a, target = e + (t + 1) * a;
+      return { answer: t, swing: [[stop, "stop"], [target, "target"]], explain: `(${fmt(target, 2)} − ${fmt(e, 2)}) ÷ (${fmt(e, 2)} − ${fmt(stop, 2)}) = ${t + 1}. Break-even win rate = 1 ÷ (1 + ${t + 1}) = ${fmt(100 / (t + 2), 0)}%.` };
+    } },
+  ordertype: { mode: "choice", title: "Order type", options: ["Limit order", "Stop (stop-market) order", "Market order"],
+    make(rows, t) {
+      const c = rows.at(-1).close, s = rows.slice(-40), lo = Math.min(...s.map(r => r.low)), hi = Math.max(...s.map(r => r.high));
+      if (lo > c * 0.99 || hi < c * 1.01) return null;
+      return { answer: t, swing: t === 0 ? [[lo, "support"]] : t === 1 ? [[hi, "resistance"]] : [],
+        prompt: ["You want to buy a pullback to the marked support, below the current price. Which order?",
+          "You want to buy only if price breaks above the marked resistance. Which order?",
+          "Your setup just triggered on this close and you must be in now, whatever the fill. Which order?"][t],
+        explain: ["A limit buy rests below price and fills only at your price or better (maker fee).",
+          "A buy stop sits above price and becomes a market order when the level breaks — it catches the breakout but can slip.",
+          "A market order fills now at the best available price: certain fill, uncertain price, taker fee."][t] };
+    } },
+  liq: { mode: "price", title: "Liquidation", entryLine: true,
+    make(rows) {
+      const e = rows.at(-1).close, room = e - Math.min(...rows.map(r => r.low));
+      const opts = [5, 10, 20, 25, 50].filter(n => e / n < room * 0.9 && e / n > room * 0.15); if (!opts.length) return null;
+      const n = pick(opts), want = e * (1 - 1 / n);
+      return { prompt: `Long at the last close (${fmt(e, 2)}) with ${n}× isolated leverage. Click roughly where it gets liquidated (ignore maintenance margin and fees).`,
+        check: p => ({ ok: Math.abs(p - want) <= 0.12 * (e / n), msg: `Liquidation ≈ ${fmt(e, 2)} × (1 − 1/${n}) = ${fmt(want, 2)} — a ${fmt(100 / n, 1)}% drop wipes the margin. Real exchanges liquidate a bit earlier because of maintenance margin, so your stop must sit well above this. You clicked ${fmt(p, 2)}.` }),
+        lines: [[want, "#ef4444", "liquidation"]] }; } },
+  meanrev: { mode: "price", title: "Range trade", zoom: 62,
+    make(rows) {
+      const s = rows.slice(-60), a = atr(rows), net = (s.at(-1).close - s[0].close) / a;
+      const path = s.slice(1).reduce((x, r, i) => x + Math.abs(r.close - s[i].close), 0), er = Math.abs(s.at(-1).close - s[0].close) / path;
+      if (Math.abs(net) > 2 || er > 0.15) return null;
+      const lo = Math.min(...s.map(r => r.low)), hi = Math.max(...s.map(r => r.high)), top = lo + 0.25 * (hi - lo);
+      return { prompt: "This market is ranging between the marked lines. Click a sensible price for a mean-reversion long.",
+        swing: [[lo, "range low"], [hi, "range high"]],
+        check: p => ({ ok: p >= lo - 0.3 * a && p <= top, msg: p < lo - 0.3 * a ? `That's below the range — a breakdown, not a bounce. Buy near the low (${fmt(lo, 2)}–${fmt(top, 2)}), stop just under it.` : `Mean-reversion longs belong in the bottom quarter of the range (${fmt(lo, 2)}–${fmt(top, 2)}), with a stop just below the range low and the middle or top as target.${p > top ? " Buying higher gives a poor R:R." : ""} You clicked ${fmt(p, 2)}.` }),
+        lines: [[top, "#10b981", "buy zone top"]] }; } },
+  sweep: { mode: "candle", title: "Liquidity sweep", prompt: "Click a candle that swept a previous swing low: its wick went under the low, then it closed back above.",
+    make(rows) {
+      const isSweep = i => { const j = lastPivot(rows.slice(0, i), "low"); return j >= 0 && rows[i].low < rows[j].low && rows[i].close > rows[j].low && rows.slice(j + 1, i).every(r => r.low >= rows[j].low); };
+      let best = -1; for (let i = rows.length - 1; i > 10 && best < 0; i--) if (isSweep(i)) best = i;
+      if (best < 0) return null;
+      return { best, accept: isSweep, lines: [[rows[lastPivot(rows.slice(0, best), "low")].low, "#f5b942", "swept low"]], explain: "Stops sit just under obvious swing lows. A wick through them that closes back above means those stops were filled and buyers absorbed the selling — often a reversal clue, and a reason not to put your stop exactly at the low." }; } },
   stopatr: { mode: "price", title: "ATR stop", entryLine: true,
     make(rows) { const e = rows.at(-1).close, a = atr(rows), want = e - 2 * a;
       return { prompt: `Long entry at the last close (${fmt(e, 2)}). ATR(14) is ${fmt(a, 2)}. Click where a 2 × ATR stop goes.`,
@@ -170,7 +218,11 @@ export default function ChartExercise({ kind }) {
       .setData(ema(ex.rows, K.ema).map((value, i) => ({ time: ex.rows[i].time, value })));
     if (K.entryLine) series.createPriceLine({ price: ex.rows.at(-1).close, color: "#0e93fb", title: "entry" });
     (ex.swing || []).forEach(([p, t]) => series.createPriceLine({ price: p, color: "#93a4c3", lineStyle: 2, title: t }));
+    // keep every marked line on screen: price lines don't count toward autoscale by themselves
+    const marked = (ex.swing || []).map(x => x[0]);
+    if (marked.length) series.applyOptions({ autoscaleInfoProvider: orig => { const r = orig(); if (r?.priceRange) { r.priceRange.minValue = Math.min(r.priceRange.minValue, ...marked); r.priceRange.maxValue = Math.max(r.priceRange.maxValue, ...marked); } return r; } });
     chart.timeScale().fitContent();
+    if (K.zoom) chart.timeScale().setVisibleLogicalRange({ from: ex.rows.length - K.zoom, to: ex.rows.length + 3 }); // close-up so a 1-ATR stop is readable
     const picks = [];
     const mark = (price, color, title) => picks.push(series.createPriceLine({ price, color, title }));
     Object.assign(live.current, {
@@ -178,7 +230,7 @@ export default function ChartExercise({ kind }) {
       reveal: () => {
         (ex.lines || []).forEach(([p, c, t]) => series.createPriceLine({ price: p, color: c, title: t, lineStyle: 2 }));
         const at = ex.best ?? ex.pivot;
-        const below = kind === "swinglow" || ex.pivot !== undefined;
+        const below = kind === "swinglow" || kind === "sweep" || ex.pivot !== undefined;
         if (at !== undefined) series.setMarkers([{ time: ex.rows[at].time, position: below ? "belowBar" : "aboveBar", color: "#f5b942", shape: below ? "arrowUp" : "arrowDown", text: ex.pivot !== undefined ? "swing low" : "here" }]);
       },
     });

@@ -175,8 +175,12 @@ export const PRACTICE = {
 
 // Auto-checked exercises on real charts, shown in the lesson's Practice section (kinds live in ChartExercise.jsx).
 export const CHARTS = {
-  candles: ["wick", "body"], structure: ["trend", "swinglow"], levels: ["swinghigh", "swinglow"],
-  sizing: ["stopsize"], volsizing: ["stopatr"], indicators: ["emafilter"], momentum: ["rsi"],
-  fibonacci: ["fib"], volume: ["volume"], volatility: ["regime"], regimes: ["trend", "regime"],
-  trendfollow: ["emafilter"], setups: ["plan"], plan: ["plan"], manage: ["plan"],
+  ordertypes: ["ordertype"], derivatives: ["liq"], survival: ["noise"], leverage: ["liq"], expectancy: ["rr"],
+  sizing: ["stopsize"], volsizing: ["stopatr", "noise"],
+  charttypes: ["body"], candles: ["wick", "body"], mtf: ["trend", "emafilter"], structure: ["trend", "swinglow"],
+  levels: ["swinghigh", "swinglow"], trendlines: ["swinglow", "swinghigh"], patterns: ["sweep", "swinghigh"],
+  volume: ["volume"], indicators: ["emafilter"], momentum: ["rsi"], fibonacci: ["fib"], theories: ["trend", "sweep"],
+  liquidity: ["sweep"], volatility: ["regime"], orderflow: ["sweep", "volume"],
+  styles: ["trend"], setups: ["plan"], trendfollow: ["emafilter", "trend"], meanrev: ["meanrev"], regimes: ["trend", "regime"],
+  plan: ["plan"], execution: ["ordertype"], manage: ["plan"],
 };
