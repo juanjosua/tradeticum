@@ -76,7 +76,7 @@ function Tutor({ lesson }) {
   const [msgs, setMsgs] = useState([]);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => setMsgs([]), [lesson.id]);
+  useEffect(() => { setMsgs([]); }, [lesson.id]);
   const text = useMemo(() => { const d = document.createElement("div"); d.innerHTML = lesson.body; return d.textContent; }, [lesson]);
   const send = async e => {
     e.preventDefault();
@@ -120,7 +120,7 @@ export function Drills() {
   const [val, setVal] = useState("");
   const [res, setRes] = useState(null);
   const input = useRef();
-  useEffect(() => input.current?.focus(), [p]);
+  useEffect(() => { input.current?.focus(); }, [p]);
   const check = e => {
     e.preventDefault();
     if (res) return nextQ();

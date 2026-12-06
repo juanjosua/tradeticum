@@ -87,7 +87,7 @@ export default function Chart() {
   const place = () => reveal(st, (exit, why, bars) => {
     const risk = Math.abs(game.entry - st.stop), move = st.side === "long" ? exit - game.entry : game.entry - exit;
     const r = move / risk - (game.entry + exit) * FEE / risk;
-    const t = { r: +r.toFixed(3), side: st.side, plannedRR: +(Math.abs(st.target - game.entry) / risk).toFixed(2), coin: game.coin, tf: game.tf, why };
+    const t = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), r: +r.toFixed(3), side: st.side, plannedRR: +(Math.abs(st.target - game.entry) / risk).toFixed(2), coin: game.coin, tf: game.tf, why };
     setTrades([...trades, t]);
     update({ ...st, phase: "done", exit, why, bars, r });
   });

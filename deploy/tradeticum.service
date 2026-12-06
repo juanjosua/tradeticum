@@ -7,6 +7,8 @@ WorkingDirectory=/opt/tradeticum
 ExecStart=/opt/tradeticum/.venv/bin/uvicorn app:app --host 127.0.0.1 --port 8002 --proxy-headers
 # GROQ_SECRET_KEY (same key as Berlari; Tradeticum uses a different model so quotas stay separate)
 EnvironmentFile=-/etc/tradeticum.env
+StateDirectory=tradeticum
+Environment=TRADETICUM_DB=/var/lib/tradeticum/tradeticum.db
 Restart=always
 DynamicUser=yes
 

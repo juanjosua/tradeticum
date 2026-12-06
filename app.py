@@ -16,6 +16,8 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field
 
+import accounts
+
 SITE = Path(__file__).parent / "site"
 URL = "https://api.groq.com/openai/v1/chat/completions"
 MODEL = os.environ.get("TRADETICUM_MODEL", "qwen/qwen3.8-27b")  # read trades better than gpt-oss-20b in tests
@@ -32,6 +34,7 @@ SYSTEM = ("You are Tradeticum's crypto trading tutor for a beginner. Teach risk-
           "High leverage is dangerous only when people use it to size up or when liquidation sits before the stop.")
 
 app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
+app.include_router(accounts.router)
 _hits: dict = defaultdict(int)
 _day = [time.strftime("%Y-%m-%d")]
 

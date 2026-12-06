@@ -1,8 +1,46 @@
-import { useState } from "react";
+import { createContext, useContext, useState } from "react";
+
+export const Auth = createContext(null);
+export const useAuth = () => useContext(Auth);
 
 // One learner, no accounts: progress lives in localStorage.
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem("tt_" + k)) ?? d; } catch { return d; } };
-export const save = (k, v) => localStorage.setItem("tt_" + k, JSON.stringify(v));
+export const save = (k, v) => { localStorage.setItem("tt_" + k, JSON.stringify(v)); schedulePush(); };
+
+// ---- account sync: localStorage stays the working copy; when logged in the whole blob is mirrored to the server.
+const KEYS = ["quiz", "drill", "trades", "calc"];
+export const sync = { user: null };
+const snapshot = () => Object.fromEntries(KEYS.map(k => [k, read(k, null)]).filter(([, v]) => v !== null));
+export const applyProgress = p => KEYS.forEach(k => p?.[k] !== undefined && localStorage.setItem("tt_" + k, JSON.stringify(p[k])));
+const tradeKey = t => t.id ?? JSON.stringify(t);
+// Used once when a device logs in, so progress made before logging in is kept on both sides.
+export function mergeProgress(a = {}, b = {}) {
+  const quiz = { ...a.quiz };
+  Object.entries(b.quiz || {}).forEach(([k, v]) => quiz[k] = Math.max(quiz[k] ?? 0, v));
+  const seen = new Set((a.trades || []).map(tradeKey));
+  return {
+    quiz,
+    drill: (a.drill?.n ?? 0) >= (b.drill?.n ?? 0) ? a.drill : b.drill,
+    trades: [...(a.trades || []), ...(b.trades || []).filter(t => !seen.has(tradeKey(t)))],
+    calc: b.calc ?? a.calc,
+  };
+}
+let timer;
+function schedulePush() {
+  if (!sync.user) return;
+  clearTimeout(timer);
+  timer = setTimeout(pushNow, 1000);
+}
+export const pushNow = () => { timer = null; return fetch("/api/progress", { method: "PUT", keepalive: true, headers: { "Content-Type": "application/json" }, body: JSON.stringify(snapshot()) }); };
+addEventListener("pagehide", () => { if (timer) { clearTimeout(timer); pushNow(); } });
+export const clearLocal = () => KEYS.forEach(k => localStorage.removeItem("tt_" + k));
+export const localProgress = snapshot;
+export async function api(path, body) {
+  const r = await fetch("/api/" + path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : "Check the username (3–30 letters, numbers, . _ -) and password (8+ characters).");
+  return j;
+}
 export function useStore(k, d) {
   const [v, setV] = useState(() => read(k, d));
   return [v, nv => { save(k, nv); setV(nv); }];
