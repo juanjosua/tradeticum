@@ -1,10 +1,11 @@
 import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import ChartExercise from "./ChartExercise.jsx";
 import { PageHero } from "./pages.jsx";
 import { read, pick, fmt, today, streak, DAILY_GOAL } from "./util.js";
 
 // Chart gym: endless mixed chart exercises, grouped by skill, with per-skill accuracy so you can train weak spots.
-const NAMES = {
+export const NAMES = {
   trend: "Read the trend", swinglow: "Find swing lows", swinghigh: "Find swing highs", sweep: "Liquidity sweeps",
   wick: "Long wicks", body: "Strong bodies", volume: "Volume spikes",
   rsi: "Read RSI", divergence: "RSI divergence", hiddendiv: "Hidden divergence", emafilter: "EMA trend filter", regime: "Volatility regime", fib: "Fibonacci 61.8%",
@@ -16,7 +17,7 @@ const GROUPS = {
   "Indicators": ["rsi", "divergence", "hiddendiv", "emafilter", "regime", "fib"],
   "Risk & execution": ["stopatr", "stopsize", "plan", "noise", "rr", "liq", "ordertype", "meanrev"],
 };
-const ALL = Object.values(GROUPS).flat();
+export const ALL = Object.values(GROUPS).flat();
 
 export default function Gym() {
   const [group, setGroup] = useState("All");
@@ -36,7 +37,7 @@ export default function Gym() {
   const skills = ALL.map(k => [k, ...(score.k?.[k] || [0, 0])]).sort((a, b) => (a[1] ? a[2] / a[1] : 2) - (b[1] ? b[2] / b[1] : 2) || a[1] - b[1]);
   return <>
     <PageHero kicker="Daily practice" title="Chart gym" img="/brand/page-chart.svg">
-      Endless exercises on real, anonymised charts. Ten correct reps a day builds the eye faster than one long session a week.
+      Endless exercises on real, anonymised charts. (Want a fixed set? Try the <Link to="/daily">daily challenge</Link>.) Ten correct reps a day builds the eye faster than one long session a week.
     </PageHero>
     <section className="card">
       <div className="stats">

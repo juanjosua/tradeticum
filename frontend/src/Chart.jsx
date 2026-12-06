@@ -96,7 +96,7 @@ export default function Chart() {
   const toJournal = () => {
     const r2 = x => +x.toFixed(4);
     const j = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: today(), coin: `${game.coin} (practice)`, side: st.side, setup: "Chart trainer", tf: game.tf,
-      entry: String(r2(game.entry)), stop: String(r2(st.stop)), target: String(r2(st.target)), size: "", exit: String(r2(st.exit)), fees: "", emotion: 3, followed: true,
+      entry: String(r2(game.entry)), stop: String(r2(st.stop)), target: String(r2(st.target)), size: "1", exit: String(r2(st.exit)), fees: String(r2((game.entry + st.exit) * FEE)), // size 1 so the journal's R includes the same fees emotion: 3, followed: true,
       notes: `Chart trainer, ${game.date}. Exit: ${st.why}. Trainer result after fees: ${fmt(st.r)}R.`, checks: [] };
     save("journal", [j, ...read("journal", [])]);
     update({ ...st, logged: true });

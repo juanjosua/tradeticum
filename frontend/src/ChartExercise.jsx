@@ -204,6 +204,15 @@ const KINDS = {
         }, entry: e }; } },
 };
 
+// Seeded run: swap Math.random for a deterministic generator so everyone gets the same chart for the same seed.
+function seeded(seed, fn) {
+  let a = [...seed].reduce((h, c) => (Math.imul(h ^ c.charCodeAt(0), 2654435761) >>> 0), 1779033703);
+  const orig = Math.random;
+  Math.random = () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+  try { return fn(); } finally { Math.random = orig; }
+}
+export const seededPick = (seed, list) => seeded(seed, () => list[Math.floor(Math.random() * list.length)]);
+
 function makeExercise(C, kind) {
   const K = KINDS[kind], keys = Object.keys(C), target = K.options ? rnd(0, K.options.length - 1) : 0;
   for (let tries = 0; tries < 600; tries++) {
@@ -216,7 +225,7 @@ function makeExercise(C, kind) {
   return null;
 }
 
-export default function ChartExercise({ kind, onDone, keys }) {
+export default function ChartExercise({ kind, onDone, keys, seed }) {
   const K = KINDS[kind];
   const box = useRef(), live = useRef({});
   const [ex, setEx] = useState(null);
@@ -228,7 +237,7 @@ export default function ChartExercise({ kind, onDone, keys }) {
   const scoreRef = useRef(score); scoreRef.current = score;
 
   const record = r => { setRes(r); onDone?.(r); const c = scoreRef.current, mine = c.k?.[kind] || [0, 0]; setScore({ n: c.n + 1, ok: c.ok + (r.ok ? 1 : 0), k: { ...c.k, [kind]: [mine[0] + 1, mine[1] + (r.ok ? 1 : 0)] } }); live.current.reveal?.(); };
-  const next = () => loadCandles().then(C => { setEx(makeExercise(C, kind)); setRes(null); setStep({}); setSize(""); }).catch(() => setErr("Could not load chart data."));
+  const next = () => loadCandles().then(C => { setEx(seed ? seeded(seed, () => makeExercise(C, kind)) : makeExercise(C, kind)); setRes(null); setStep({}); setSize(""); }).catch(() => setErr("Could not load chart data."));
   useEffect(() => { next(); }, [kind]);
 
   useEffect(() => {
@@ -333,7 +342,7 @@ export default function ChartExercise({ kind, onDone, keys }) {
       <span className="muted">units</span><button>Check</button></form>}
     {ex && !res && K.mode === "plan" && <p className="muted">{step.stop === undefined ? "Click below the entry line for your stop." : `Stop ${fmt(step.stop, 2)} set — now click your target above the entry.`}</p>}
     {res && <p><b className={res.ok ? "good" : "bad"}>{res.ok ? "Correct." : "Not quite."}</b> {res.msg}</p>}
-    {(res || err) && <button onClick={next}>New chart</button>}
+    {(res || err) && !seed && <button onClick={next}>New chart</button>}
   </div>;
 }
 

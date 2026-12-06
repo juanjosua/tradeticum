@@ -26,6 +26,23 @@ function Heatmap({ act }) {
     <span key={k} aria-hidden="true" title={`${k}: ${n} actions`} style={{ opacity: n ? 0.35 + 0.65 * Math.min(1, n / DAILY_GOAL) : 1 }} className={n ? "on" : ""} />)}</div>;
 }
 
+// First-visit guide: how the pieces fit together. Hidden once you start or dismiss it.
+function StartHere({ fresh }) {
+  const [hide, setHide] = useState(() => localStorage.getItem("tt_hideintro") === "1");
+  if (!fresh || hide) return null;
+  return <section className="card starthere">
+    <h2 style={{ marginTop: 0 }}>New here? How to use Tradeticum</h2>
+    <ol>
+      <li><b><Link to="/learn">Learn</Link></b> — read a lesson, do its practice, pass the quiz (80%). Start at lesson 1; risk comes before charts on purpose.</li>
+      <li><b>Drill daily</b> — the <Link to="/daily">daily challenge</Link>, <Link to="/drills">risk drills</Link> and <Link to="/review">flashcards</Link>. Ten actions a day builds the habit.</li>
+      <li><b>Practise decisions</b> — the <Link to="/chart">chart trainer</Link> shows real past charts with the coin hidden. Aim for 100+ trades with positive expectancy after fees.</li>
+      <li><b>Keep a record</b> — log trades and weekly reviews in the <Link to="/journal">journal</Link>. Real money only after the numbers prove an edge.</li>
+    </ol>
+    <p className="row"><Link className="btn" to={`/lesson/${LESSONS[0].id}`}>Start lesson 1</Link><button className="ghost" onClick={() => { localStorage.setItem("tt_hideintro", "1"); setHide(true); }}>Got it, hide this</button>
+      <span className="muted">Want progress on all your devices? <Link to="/account">Create a free account</Link>.</span></p>
+  </section>;
+}
+
 const Stat = ({ label, value, cls }) => <div className="card stat"><span className="muted">{label}</span><b className={cls}>{value}</b></div>;
 
 export function Home() {
@@ -55,12 +72,13 @@ export function Home() {
       </div>
       <img src="/brand/hero.svg" alt="A long trade with entry, a stop one R below and a target two R above" width="560" height="360" />
     </section>
+    <StartHere fresh={!Object.keys(quiz).length && !Object.keys(act).length} />
     <section className="card today">
       <div>
         <h2 style={{ margin: 0 }}>Today</h2>
         <p className="muted" style={{ margin: ".2rem 0 .6rem" }}>{todayN >= DAILY_GOAL ? "Daily goal done — nice. Rest or keep going." : `${DAILY_GOAL - Math.min(todayN, DAILY_GOAL)} more actions to hit today's goal.`} Streak: <b>{st} {st === 1 ? "day" : "days"}</b></p>
         <div className="goalbar"><span style={{ width: `${Math.min(100, todayN / DAILY_GOAL * 100)}%` }} /></div>
-        <p className="row" style={{ marginTop: ".8rem" }}><Link className="btn" to="/gym">Chart gym</Link><Link className="btn ghostbtn" to="/review">Mixed review</Link><Link className="btn ghostbtn" to="/drills">Risk drills</Link></p>
+        <p className="row" style={{ marginTop: ".8rem" }}><Link className="btn" to="/daily">{read("daily", {})[today()] && Object.keys(read("daily", {})[today()]).length === 5 ? "Daily challenge ✓" : "Daily challenge"}</Link><Link className="btn ghostbtn" to="/gym">Chart gym</Link><Link className="btn ghostbtn" to="/review">Mixed review</Link><Link className="btn ghostbtn" to="/drills">Risk drills</Link></p>
       </div>
       <Heatmap act={act} />
     </section>

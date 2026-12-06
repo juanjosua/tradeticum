@@ -105,3 +105,4 @@ abbr.gl:hover::after, abbr.gl:focus::after { content:attr(data-tip); position:ab
 .badge { display:flex; gap:.7rem; align-items:center; margin:0; opacity:.55; } .badge.got { opacity:1; border-color:var(--gold); }
 .badge > span[aria-hidden] { font-size:1.6rem; color:var(--muted); } .badge.got > span[aria-hidden] { color:var(--gold); }
 .badge div { display:flex; flex-direction:column; } .sr { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); }
+.starthere { border-color:var(--blue); } .starthere li { margin:.35rem 0; }
