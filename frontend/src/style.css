@@ -11,7 +11,7 @@ main { max-width:960px; margin:0 auto; padding:1.5rem 1.2rem 3rem; }
 footer { text-align:center; color:var(--muted); font-size:.8rem; padding:1rem; border-top:1px solid var(--line); }
 h1 { font-size:1.8rem; margin:.2rem 0 1rem; } h2 { margin-top:2rem; } h3 { margin-top:1.5rem; }
 .muted { color:var(--muted); }
-.card { background:var(--panel); border:1px solid var(--line); border-radius:10px; padding:1rem 1.2rem; margin:1rem 0; }
+.card { background:rgba(21,36,74,.82); backdrop-filter:blur(6px); border:1px solid var(--line); border-radius:10px; padding:1rem 1.2rem; margin:1rem 0; }
 .grid { display:grid; grid-template-columns:repeat(auto-fill, minmax(220px, 1fr)); gap:1rem; }
 .grid .card { margin:0; }
 .stat b { display:block; font-size:1.6rem; }
@@ -42,3 +42,17 @@ input:focus, button:focus-visible, a:focus-visible { outline:2px solid var(--blu
 .msg.user { background:#0b1530; border:1px solid var(--line); }
 .msg.assistant { background:#10305e; border:1px solid #1f5fae; }
 .msg.error { color:var(--red); }
+
+/* decorative backdrop: brand glows, faint grid, candlestick skyline (brand/bg-candles.svg, from gen_art.py) */
+body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:none;
+  background:
+    radial-gradient(900px 520px at 88% -8%, rgba(14,147,251,.24), transparent 62%),
+    radial-gradient(700px 520px at -12% 35%, rgba(29,123,255,.14), transparent 60%),
+    url(/brand/bg-candles.svg) bottom center / max(100%, 1200px) auto no-repeat,
+    linear-gradient(rgba(147,164,195,.05) 1px, transparent 1px) 0 0 / 48px 48px,
+    linear-gradient(90deg, rgba(147,164,195,.05) 1px, transparent 1px) 0 0 / 48px 48px; }
+.hero { display:grid; grid-template-columns:1.05fr 1fr; gap:2rem; align-items:center; margin:1rem 0 1.5rem; }
+.hero h1 { font-size:2.4rem; line-height:1.15; margin:0 0 1rem; }
+.hero h1 span { background:linear-gradient(135deg, var(--blue), #7cc4ff); -webkit-background-clip:text; background-clip:text; color:transparent; }
+.hero img { width:100%; height:auto; filter:drop-shadow(0 20px 40px rgba(0,0,0,.45)); }
+@media (max-width:720px) { .hero { grid-template-columns:1fr; } .hero h1 { font-size:1.9rem; } }

@@ -16,17 +16,20 @@ export function Home() {
     [t.length >= 100 && totR > 0, "Positive expectancy over 100+ practice trades (fees included)"],
   ];
   return <>
-    <h1>Learn to trade crypto properly</h1>
-    <p className="muted">Risk first, charts second, proof before money. Read, pass the quiz, drill the math, then practise decisions on real (hidden) charts. Stuck? Ask the AI tutor on any lesson.</p>
+    <section className="hero">
+      <div>
+        <h1>Learn to trade crypto <span>properly</span></h1>
+        <p className="muted">Risk first, charts second, proof before money. Read, pass the quiz, drill the math, then practise decisions on real (hidden) charts. Stuck? Ask the AI tutor on any lesson.</p>
+        <Link className="btn" to={next ? `/lesson/${next.id}` : "/chart"}>{next ? (done ? "Continue the path" : "Start learning") : "Open chart trainer"}</Link>
+        <p className="muted" style={{ fontSize: ".9rem" }}>{next ? <>Next up: <b>{next.title}</b></> : "All lessons passed — now prove it: 100+ practice trades with positive expectancy after fees."}</p>
+      </div>
+      <img src="/brand/hero.svg" alt="A long trade with entry, a stop one R below and a target two R above" width="560" height="360" />
+    </section>
     <div className="grid">
       <Stat label="Lessons passed" value={`${done} / ${LESSONS.length}`} />
       <Stat label="Risk drills correct" value={`${d.ok} / ${d.n}`} />
       <Stat label="Practice trades" value={t.length} />
       <Stat label="Practice expectancy" value={t.length ? fmt(totR / t.length) + "R" : "—"} cls={totR >= 0 ? "good" : "bad"} />
-    </div>
-    <div className="card">
-      {next ? <><p>Next up: <b>{next.title}</b></p><Link className="btn" to={`/lesson/${next.id}`}>Continue the path</Link></>
-        : <><p>All lessons passed. Keep drilling and aim for 100+ practice trades with positive expectancy after fees before any real money.</p><Link className="btn" to="/chart">Open chart trainer</Link></>}
     </div>
     <h2>Milestones</h2>
     <ul className="lesson-list">
