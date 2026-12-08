@@ -1,5 +1,5 @@
 // Self-check for the chart trainer's trade simulation. Run: node tests/test_trainer.mjs
-import { simulate, randomSide, goodSkip, higherTF, FEE, MAKER, SLIP } from "../frontend/src/trainer-sim.js";
+import { simulate, randomSide, goodSkip, higherTF, htfTrend, coach, breakdown, biggestGap, FEE, MAKER, SLIP } from "../frontend/src/trainer-sim.js";
 const c = (o, h, l, cl) => ({ open: o, high: h, low: l, close: cl });
 const near = (a, b, msg) => { if (Math.abs(a - b) > 1e-9) throw new Error(`${msg}: ${a} != ${b}`); };
 const atr = 1;
@@ -37,4 +37,23 @@ if (goodSkip(trend.concat(Array(5).fill(c(109, 112, 108, 111))), atr, 100)) thro
 const raw = Array.from({ length: 30 }, (_, i) => [i * 3600, 100 + i, 101 + i, 99 + i, 100.5 + i, 1]);
 const h = higherTF(raw, 25, "1h", 1);
 if (h.name !== "4h" || h.rows.at(-1).close !== 125.5 || h.rows.at(-1).high !== 126) throw new Error("htf " + JSON.stringify(h.rows.at(-1)));
+// higher-timeframe trend
+const up = Array.from({ length: 60 }, (_, i) => ({ close: 100 + i })), down = up.map(x => ({ close: 200 - x.close }));
+if (htfTrend(up) !== "up" || htfTrend(down) !== "down" || htfTrend(up.slice(0, 20)) !== null) throw new Error("htfTrend");
+
+// coach: judges decisions only, max 3 notes, nothing for a clean trade
+const bad = coach({ side: "long", stopAtr: 0.5, plannedRR: 1.2, feeR: 0.3, withHtf: false, htfName: "4h" });
+if (bad.length !== 3 || bad[0].lesson !== "indicators" || !/45%/.test(bad[1].msg)) throw new Error("coach " + JSON.stringify(bad));
+if (coach({ side: "short", stopAtr: 1.5, plannedRR: 2.5, feeR: 0.05, withHtf: true, htfName: "1d" }).length) throw new Error("clean trade got notes");
+if (coach({ side: "long", stopAtr: 1.5, plannedRR: null, feeR: 0.05, withHtf: null, htfName: "" }).length) throw new Error("trail/no-htf got notes");
+
+// breakdown: groups under 10 hidden, old trades (no type/manage) count as market + fixed, missing stopAtr skipped
+const mk = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+const tr = [...mk(12, i => ({ r: i % 2 ? 1 : -1, side: "long", stopAtr: 1.5, withHtf: true, why: i % 2 ? "target" : "stop" })),
+            ...mk(12, () => ({ r: -1, side: "short", type: "limit", manage: "trail", why: "trailing stop" })),
+            ...mk(3, () => ({ r: 2, side: "long", withHtf: false }))];
+const bd = breakdown(tr), dir = bd.find(d => d.dim === "Direction");
+if (dir.rows.find(r => r.label === "Long").n !== 15 || bd.find(d => d.dim === "Entry").rows.find(r => r.label === "Market").n !== 15) throw new Error("breakdown " + JSON.stringify(bd));
+if (bd.find(d => d.dim === "Higher timeframe").rows.length !== 1) throw new Error("small groups must be hidden");
+const gap = biggestGap(bd); if (!gap || gap.gap <= 0 || gap.dim === "Exit") throw new Error("gap " + JSON.stringify(gap));
 console.log("ok");

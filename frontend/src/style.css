@@ -108,3 +108,9 @@ abbr.gl:hover::after, abbr.gl:focus::after { content:attr(data-tip); position:ab
 .starthere { border-color:var(--blue); } .starthere li { margin:.35rem 0; }
 
 .htfchart { height:240px; margin-bottom:.8rem; }
+
+.coach { border-left:3px solid var(--line); padding:.2rem 0 .2rem .8rem; margin:.6rem 0; }
+.coach p { margin:.3rem 0; }
+.breakdown { margin:.8rem 0; }
+.breakdown summary { cursor:pointer; font-weight:600; }
+.jtable tr.muted td { color:var(--muted); }

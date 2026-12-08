@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from "react";
 import { createChart } from "lightweight-charts";
+import { Link } from "react-router-dom";
 import { useStore, fmt, pick, rnd, askAI, loadCandles, read, save, today, edgeStats } from "./util.js";
 import { PageHero, EdgeGate } from "./pages.jsx";
-import { simulate, randomSide, goodSkip, higherTF, FEE, MAKER, FILLWAIT, SLIP } from "./trainer-sim.js";
+import { simulate, randomSide, goodSkip, higherTF, htfTrend, coach, breakdown, biggestGap, FEE, MAKER, FILLWAIT, SLIP } from "./trainer-sim.js";
 
 const SHOW = 150, MAXHOLD = 60;
 const MANAGE = { fixed: "Fixed stop", be: "Move stop to break-even at +1R", trail: "Trail the stop 2 × ATR behind price" };
@@ -114,12 +115,14 @@ export default function Chart() {
   const place = () => {
     const gm = game, s = st, res = simulate(gm.future, gm.atr, s);
     if (res.unfilled) return reveal(s, gm.future.length, null, () => update({ ...s, phase: "done", unfilled: true }));
-    const risk = Math.abs(s.entry - s.stop);
+    const risk = Math.abs(s.entry - s.stop), trend = htfTrend(gm.htf?.rows);
     reveal(s, res.bars, res.path, () => {
       const t = { id: newId(), r: +res.r.toFixed(3), side: s.side, type: s.type, manage: s.manage, plannedRR: s.target == null ? null : +(Math.abs(s.target - s.entry) / risk).toFixed(2),
-        rand: +randomSide(gm.future, gm.atr, gm.entry, s).toFixed(3), coin: gm.coin, tf: gm.tf, why: res.why };
+        rand: +randomSide(gm.future, gm.atr, gm.entry, s).toFixed(3), coin: gm.coin, tf: gm.tf, why: res.why,
+        stopAtr: +(risk / gm.atr).toFixed(2), withHtf: trend && (trend === "up") === (s.side === "long") };
       setTrades(cur => [...cur, t]);
-      update({ ...s, phase: "done", exit: res.exit, why: res.why, bars: res.bars, r: res.r, rand: t.rand });
+      const notes = coach({ ...t, feeR: s.entry * FEE * 2 / risk, htfName: gm.htf?.name });
+      update({ ...s, phase: "done", exit: res.exit, why: res.why, bars: res.bars, r: res.r, rand: t.rand, notes });
     });
   };
   const skip = () => {
@@ -195,34 +198,60 @@ export default function Chart() {
           {st.skipped ? <p>Skipped. {st.good ? <span className="good">Good skip — a standard 2R trade either way would not have worked.</span> : <span className="muted">A standard 2R trade (1.5 ATR stop) would have worked one way here. Skipping is still fine if it wasn't your setup.</span>}</p>
             : st.unfilled ? <p>Your limit was not filled within {FILLWAIT} candles — no trade, no loss. Missed trades are the price of better entries; that's fine.</p>
             : <p>Exit: <b>{st.why}</b> at {fmt(st.exit, 3)} → <b className={st.r >= 0 ? "good" : "bad"}>{st.r >= 0 ? "+" : ""}{fmt(st.r)}R</b> (after fees) <span className="muted">· coin-flip direction with your stops: {fmt(st.rand)}R</span></p>}
+          {st.notes && <div className="coach">{st.notes.length ? st.notes.map(c => <p key={c.lesson}>{c.msg} <Link to={`/lesson/${c.lesson}`}>{c.title} →</Link></p>)
+            : <p className="good">Decision checks passed: stop beyond normal noise, room to the target, not against the bigger trend. Judge this trade by its process, not this one result.</p>}</div>}
           <p className="muted">It was <b>{game.coin}/USDT {game.tf}</b>, {game.date}.</p>
-          <div className="row"><button onClick={start}>Next chart</button>{!st.skipped && !st.unfilled && !review && <button className="ghost" onClick={askReview}>AI review of my decision</button>}
+          <div className="row"><button onClick={start}>Next chart</button>{!st.skipped && !st.unfilled && !review && <button className="ghost" onClick={askReview}>Ask the AI for more</button>}
             {!st.skipped && !st.unfilled && <button className="ghost" onClick={toJournal} disabled={st.logged}>{st.logged ? "In your journal ✓" : "Log to journal"}</button>}</div>
           {review && <div className="msg assistant" style={{ marginTop: "1rem" }}>{review}</div>}
         </>}
       </>}
     </div>
-    <Stats t={trades} skips={skips} reset={() => { if (confirm("Delete all practice trades and skips?")) { setTrades([]); setSkips([]); } }} />
+    <Stats all={trades} skips={skips.filter(x => !x.arch)} reset={() => {
+      if (!confirm("Start a new sample? Your current trades are archived, not deleted, and stay visible as an earlier sample.")) return;
+      const nextArch = cur => Math.max(0, ...cur.map(x => x.arch || 0)) + 1;
+      setTrades(cur => { const a = nextArch(cur); return cur.map(x => (x.arch ? x : { ...x, arch: a })); });
+      setSkips(cur => { const a = nextArch(cur); return cur.map(x => (x.arch ? x : { ...x, arch: a })); });
+    }} />
   </>;
 }
 
-function Stats({ t, skips, reset }) {
-  if (!t.length && !skips.length) return null;
+function Stats({ all, skips, reset }) {
+  const t = all.filter(x => !x.arch), old = all.filter(x => x.arch);
+  if (!all.length && !skips.length) return null;
   const S = ({ l, v, c }) => <div className="card stat"><span className="muted">{l}</span><b className={c}>{v}</b></div>;
   const e = edgeStats(t.map(x => x.r)), b = t.filter(x => x.rand != null), planned = t.filter(x => x.plannedRR != null);
-  const mine = b.reduce((s, x) => s + x.r, 0) / (b.length || 1), rand = b.reduce((s, x) => s + x.rand, 0) / (b.length || 1);
+  const vs = edgeStats(b.map(x => x.r - x.rand)); // paired: your R minus the coin flip's on the same chart
+  const best3 = t.length >= 10 ? [...t].sort((x, y) => y.r - x.r).slice(3) : null, without = best3 && best3.reduce((s, x) => s + x.r, 0) / best3.length;
+  const samples = new Set(old.map(x => x.arch)).size, oldMean = old.length ? old.reduce((s, x) => s + x.r, 0) / old.length : 0;
+  const groups = breakdown(t), gap = biggestGap(groups);
   const good = skips.filter(x => x.good).length;
   return <>
     <h2>Your practice stats</h2>
+    {!t.length && <p className="muted">New sample started — play a trade to begin.</p>}
     {t.length > 0 && <><div className="grid">
       <S l="Trades" v={t.length} /><S l="Win rate" v={fmt(t.filter(x => x.r > 0).length / t.length * 100, 1) + "%"} />
       <S l="Expectancy" v={fmt(e.mean) + "R"} c={e.mean >= 0 ? "good" : "bad"} /><S l="Total" v={fmt(e.mean * e.n) + "R"} />
       <S l="Max drawdown" v={fmt(e.maxDD) + "R"} /><S l="Avg planned R:R" v={planned.length ? fmt(planned.reduce((s, x) => s + x.plannedRR, 0) / planned.length) : "—"} />
     </div>
     <EdgeGate e={e} />
-    {b.length > 0 && <p>Benchmark: a coin-flip direction with <i>your</i> stops and targets made <b>{fmt(rand)}R</b> per trade on the same {b.length} charts; you made <b className={mine > rand ? "good" : "bad"}>{fmt(mine)}R</b>.
-      {" "}<span className="muted">{mine > rand ? "Your direction calls add value — check it holds over 100+ trades." : "Your direction calls aren't beating a coin flip yet; your results come from risk management (or luck)."}</span></p>}</>}
+    {vs && <p>Vs a coin flip <span className="muted">(random direction, your stops and targets, same charts)</span>: <b className={vs.mean > 0 ? "good" : "bad"}>{vs.mean > 0 ? "+" : ""}{fmt(vs.mean)}R</b> per trade{vs.n > 1 && <> ± {fmt(2 * vs.se)}R</>} over {vs.n} trades —{" "}
+      {vs.n < 2 ? <span className="muted">too few trades to judge.</span>
+        : vs.low > 0 ? <span className="good">your direction calls beat a coin flip on this sample.</span>
+        : vs.mean + 2 * vs.se < 0 ? <span className="bad">worse than a coin flip: your direction calls cost you.</span>
+        : <span className="muted">not proven yet: the band still includes 0, so your results may come from risk management or luck.</span>}</p>}
+    {best3 && e.mean > 0 && without <= 0 && <p className="bad">Without your best 3 trades: {fmt(without)}R per trade. Your result depends on a few big winners — more trades will show whether they repeat.</p>}
+    <details className="breakdown"><summary>Where your R comes from <span className="muted">(hints, not proof)</span></summary>
+      {groups.length ? <>
+        {gap && <p>Biggest difference — {gap.dim.toLowerCase()}: <b>{gap.hi.label}</b> {fmt(gap.hi.exp)}R ({gap.hi.n}) vs <b>{gap.lo.label}</b> {fmt(gap.lo.exp)}R ({gap.lo.n}).</p>}
+        <table className="jtable"><thead><tr><th>Group</th><th>Trades</th><th>Win</th><th>Expectancy</th><th>Total</th></tr></thead>
+          <tbody>{groups.flatMap(g => [<tr key={g.dim}><th colSpan="5" style={{ textAlign: "left" }}>{g.dim}</th></tr>,
+            ...g.rows.map(r => <tr key={g.dim + r.label} className={r.n < 30 ? "muted" : ""}><td>{r.label}</td><td>{r.n}</td><td>{fmt(r.win * 100, 0)}%</td><td className={r.n < 30 ? "" : r.exp > 0 ? "good" : "bad"}>{fmt(r.exp)}R</td><td>{fmt(r.total, 1)}R</td></tr>)])}</tbody></table>
+        <p className="muted">Groups under 10 trades are hidden; greyed groups (under 30) are mostly noise. Stop size and trend are recorded from this version on.</p>
+      </> : <p className="muted">Play 10+ trades of one kind (for example 10 longs) to see a breakdown.</p>}
+    </details></>}
     {skips.length > 0 && <p>Skipped <b>{skips.length}</b> {skips.length === 1 ? "chart" : "charts"} · <b>{fmt(good / skips.length * 100, 0)}%</b> good skips <span className="muted">(a standard 1.5 ATR stop / 2R trade would have failed both ways)</span>.</p>}
-    <p className="muted">{t.length < 100 ? "Under 100 trades: these numbers are still mostly noise." : "Compare: are your losses from setups, or from stops too tight for ATR?"} <button className="ghost" onClick={reset}>Reset stats</button></p>
+    {samples > 0 && <p className="muted">Earlier samples: {samples} · {old.length} trades · {fmt(oldMean)}R per trade. A good run that starts after a reset can still be luck — your whole history counts.</p>}
+    <p className="muted">{t.length < 100 ? "Under 100 trades: these numbers are still mostly noise." : "Compare: are your losses from setups, or from stops too tight for ATR?"} {t.length > 0 && <button className="ghost" onClick={reset}>Start a new sample</button>}</p>
   </>;
 }

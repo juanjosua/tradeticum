@@ -60,3 +60,48 @@ export function higherTF(raw, i0, tf, k) {
   }
   return { name, rows: out.slice(-90) };
 }
+
+// Higher-timeframe trend at the entry: last close vs its EMA50. null when there is too little history to say.
+export function htfTrend(rows) {
+  if (!rows || rows.length < 50) return null;
+  const k = 2 / 51; let e = rows[0].close;
+  for (const r of rows) e = r.close * k + e * (1 - k);
+  return rows.at(-1).close > e ? "up" : "down";
+}
+
+// Rule-based coach: judges the decision (stop, room, fees, trend), never the outcome. At most 3 notes, each tied to a lesson.
+export function coach({ side, stopAtr, plannedRR, feeR, withHtf, htfName }) {
+  const n = (x, d = 1) => +x.toFixed(d), notes = [];
+  if (stopAtr < 1) notes.push({ msg: `Your stop was ${n(stopAtr)} ATR from entry — inside normal noise, so ordinary wicks can hit it.`, lesson: "indicators", title: "Indicators: ATR" });
+  if (plannedRR != null && plannedRR < 2) notes.push({ msg: `Your target was ${n(plannedRR)}R away. At that reward you must win over ${Math.round(100 / (1 + plannedRR))}% of trades just to break even.`, lesson: "expectancy", title: "Expectancy" });
+  if (withHtf === false) notes.push({ msg: `You went ${side} against the ${htfName} trend (its price was ${side === "long" ? "below" : "above"} its EMA50).`, lesson: "mtf", title: "Multiple timeframes" });
+  if (feeR > 0.15) notes.push({ msg: `Fees cost about ${n(feeR, 2)}R — with a tight stop, fees take a big share of the risk.`, lesson: "execution", title: "Execution" });
+  return notes.slice(0, 3);
+}
+
+// Results grouped by one property at a time. Only groups of 10+ trades are returned; under 30 is still mostly noise.
+const EXIT = t => !t.why || t.why === "time limit" ? "Time limit" : t.why === "target" ? "Target" : /trailing|break-even/.test(t.why) ? "Moved stop" : "Stop";
+const DIMS = [
+  ["Direction", t => (t.side === "short" ? "Short" : "Long")],
+  ["Entry", t => (t.type === "limit" ? "Limit" : "Market")], // trades from before limit orders existed were all market
+  ["Stop management", t => ({ be: "Break-even", trail: "Trailing" })[t.manage] || "Fixed stop"],
+  ["Stop size", t => (t.stopAtr == null ? null : t.stopAtr < 1 ? "Under 1 ATR" : t.stopAtr <= 2 ? "1–2 ATR" : "Over 2 ATR")],
+  ["Higher timeframe", t => (t.withHtf == null ? null : t.withHtf ? "With its trend" : "Against its trend")],
+  ["Exit", EXIT],
+];
+export function breakdown(trades, min = 10) {
+  return DIMS.map(([dim, key]) => {
+    const g = {};
+    for (const t of trades) { const k = key(t); if (k != null) (g[k] ||= []).push(t.r); }
+    const rows = Object.entries(g).filter(([, rs]) => rs.length >= min)
+      .map(([label, rs]) => ({ label, n: rs.length, win: rs.filter(r => r > 0).length / rs.length, exp: rs.reduce((a, b) => a + b, 0) / rs.length, total: rs.reduce((a, b) => a + b, 0) }));
+    return { dim, rows };
+  }).filter(d => d.rows.length);
+}
+// The biggest gap in expectancy between two groups of the same kind (both 10+ trades), for one plain-language line.
+// Exit reason is skipped: targets always beat stops, so that gap says nothing about decisions.
+export function biggestGap(groups) {
+  let best = null;
+  for (const d of groups) if (d.dim !== "Exit") for (const a of d.rows) for (const b of d.rows) if (a.exp - b.exp > (best?.gap ?? 0)) best = { dim: d.dim, hi: a, lo: b, gap: a.exp - b.exp };
+  return best;
+}

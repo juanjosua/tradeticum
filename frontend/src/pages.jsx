@@ -46,7 +46,7 @@ function StartHere({ fresh }) {
 const Stat = ({ label, value, cls }) => <div className="card stat"><span className="muted">{label}</span><b className={cls}>{value}</b></div>;
 
 export function Home() {
-  const quiz = read("quiz", {}), d = read("drill", { n: 0, ok: 0 }), t = read("trades", []);
+  const quiz = read("quiz", {}), d = read("drill", { n: 0, ok: 0 }), t = read("trades", []).filter(x => !x.arch);
   const done = LESSONS.filter(l => lessonDone(quiz, l.id)).length, next = LESSONS.find(l => !lessonDone(quiz, l.id));
   const totR = t.reduce((s, x) => s + x.r, 0);
   const cx = read("chartex", { n: 0, ok: 0 }), exam = read("exam", null), jn = read("journal", []).length;

@@ -17,7 +17,7 @@ function longestStreak(act) {
 }
 
 export function achievements() {
-  const quiz = read("quiz", {}), drill = read("drill", { n: 0, ok: 0 }), cx = read("chartex", { n: 0, ok: 0 }), trades = read("trades", []);
+  const quiz = read("quiz", {}), drill = read("drill", { n: 0, ok: 0 }), cx = read("chartex", { n: 0, ok: 0 }), trades = read("trades", []).filter(x => !x.arch);
   const journal = read("journal", []), exam = read("exam", null), cards = read("cards", {}), notes = read("notes", {}), act = read("activity", {}), reviews = read("reviews", {});
   const passed = LESSONS.filter(l => lessonDone(quiz, l.id)).length;
   const learned = Object.values(cards).filter(c => c.box >= 3).length, ls = longestStreak(act), goals = Object.values(act).filter(n => n >= DAILY_GOAL).length;
