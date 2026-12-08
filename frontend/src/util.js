@@ -7,7 +7,7 @@ export const useAuth = () => useContext(Auth);
 const read = (k, d) => { try { return JSON.parse(localStorage.getItem("tt_" + k)) ?? d; } catch { return d; } };
 export const save = (k, v) => { localStorage.setItem("tt_" + k, JSON.stringify(v)); if (ACTIVE.has(k)) bumpToday(); schedulePush(); };
 // ---- daily activity: any learning action counts toward today's goal and the streak
-const ACTIVE = new Set(["quiz", "drill", "trades", "practice", "chartex", "journal", "exam", "cards", "daily"]);
+const ACTIVE = new Set(["quiz", "drill", "trades", "skips", "practice", "chartex", "journal", "exam", "cards", "daily"]);
 export const today = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 function bumpToday() { const a = read("activity", {}), d = today(); a[d] = (a[d] || 0) + 1; localStorage.setItem("tt_activity", JSON.stringify(a)); }
 // consecutive active days ending today (or yesterday, so the streak survives until you've had the chance to practise today)
@@ -21,7 +21,7 @@ export function streak(a) {
 export const DAILY_GOAL = 10;
 
 // ---- account sync: localStorage stays the working copy; when logged in the whole blob is mirrored to the server.
-const KEYS = ["quiz", "drill", "trades", "calc", "practice", "chartex", "journal", "activity", "exam", "notes", "missed", "cards", "reviews", "daily"];
+const KEYS = ["quiz", "drill", "trades", "skips", "calc", "practice", "chartex", "journal", "activity", "exam", "notes", "missed", "cards", "reviews", "daily"];
 export const sync = { user: null };
 const snapshot = () => Object.fromEntries(KEYS.map(k => [k, read(k, null)]).filter(([, v]) => v !== null));
 export const applyProgress = p => KEYS.forEach(k => p?.[k] !== undefined && localStorage.setItem("tt_" + k, JSON.stringify(p[k])));
@@ -35,6 +35,7 @@ export function mergeProgress(a = {}, b = {}) {
     quiz,
     drill: (a.drill?.n ?? 0) >= (b.drill?.n ?? 0) ? a.drill : b.drill,
     trades: [...(a.trades || []), ...(b.trades || []).filter(t => !seen.has(tradeKey(t)))],
+    skips: [...(a.skips || []), ...(b.skips || []).filter(s => !(a.skips || []).some(x => x.id === s.id))],
     calc: b.calc ?? a.calc,
     activity: Object.fromEntries([...new Set([...Object.keys(a.activity || {}), ...Object.keys(b.activity || {})])].map(k => [k, Math.max(a.activity?.[k] || 0, b.activity?.[k] || 0)])),
     notes: Object.fromEntries([...new Set([...Object.keys(a.notes || {}), ...Object.keys(b.notes || {})])].map(k => [k, (a.notes?.[k] || "").length >= (b.notes?.[k] || "").length ? a.notes?.[k] || "" : b.notes[k]])),

@@ -49,7 +49,8 @@ export const PRACTICE = {
     "Find 3 that appeared in the middle of nowhere (no level). Compare what happened next." ] },
   mtf: { tasks: [
     "Pick a coin. Write a one-line bias from the daily chart, a setup from the 4H, and what trigger you'd wait for on the 1H.",
-    "Play 5 Chart trainer rounds and, before each decision, write whether the bigger picture visible on screen supports your trade." ] },
+    "Play 5 Chart trainer rounds and, before each decision, write whether the bigger picture visible on screen supports your trade.",
+    "Turn on \"Show higher timeframe\" in the Chart trainer for 10 rounds. Only trade in the direction of the higher-timeframe trend; skip the rest. Compare your R with your earlier rounds." ] },
   structure: { tasks: [
     "On BTC's daily chart, label the last 6 swing highs and lows as HH/HL/LH/LL. Is it trending up, down or ranging?",
     "Mark the level whose break would end the current trend. That is where a trend-following stop would go." ] },
@@ -134,7 +135,8 @@ export const PRACTICE = {
     "Find your exchange's fee tiers. What monthly volume would cut your taker fee?" ] },
   manage: { calc: ["rmult"], tasks: [
     "Write your management rules: when you move to break-even, when you take partials, and your time stop.",
-    "Replay 5 Chart trainer trades and write after each whether you would have been tempted to move the stop." ] },
+    "Replay 5 Chart trainer trades and write after each whether you would have been tempted to move the stop.",
+    "Play 20 Chart trainer trades: 10 with a fixed stop and target, 10 with \"No target\" and the trailing stop. Compare win rate and average R — which suits your setups?" ] },
   psychology: { tasks: [
     "Write your three most likely emotional mistakes and the rule that blocks each one.",
     "After your next 5 trades (practice or real), rate your emotional state 1–5 before entry. Compare with results." ] },

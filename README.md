@@ -6,7 +6,7 @@ A self-paced site to learn crypto trading properly: risk first, charts second, p
 - **Chart gym** — endless mixed chart exercises (structure, candles, indicators, divergence, risk/execution) with per-skill accuracy, a daily goal and a streak.
 - **Review** — mixed review (missed questions come back first), "What would you do?" decision scenarios, and a 40-question final exam.
 - **Risk drills** — endless generated questions on position size, break-even win rate, expectancy, liquidation, R-multiples.
-- **Chart trainer** — real historical Binance charts with coin, date and price hidden; go long/short/skip, set stop and target on the chart, see what happened. Stats in R after fees.
+- **Chart trainer** — real historical Binance charts with coin, date and price hidden; go long/short/skip, set stop and target on the chart, see what happened. Stats in R after fees. Limit or market entries, fixed / break-even / trailing stops (or no target), stop slippage and maker/taker fees, volume, an optional higher-timeframe view, graded skips and a coin-flip benchmark.
 - **Calculator** — position size, margin, liquidation, fees, R:R, plus a Monte Carlo equity simulator.
 - **Journal** — log real or paper trades with the pre-trade checklist; R after fees, stats by setup, CSV export.
 - **Glossary** and a printable **cheat sheet**. Optional accounts sync all progress; Account page has backup/import. Installable and works offline (service worker).

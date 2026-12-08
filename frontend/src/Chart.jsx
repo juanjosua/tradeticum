@@ -2,62 +2,91 @@ import { useEffect, useRef, useState } from "react";
 import { createChart } from "lightweight-charts";
 import { useStore, fmt, pick, rnd, askAI, loadCandles, read, save, today, edgeStats } from "./util.js";
 import { PageHero, EdgeGate } from "./pages.jsx";
+import { simulate, randomSide, goodSkip, higherTF, FEE, MAKER, FILLWAIT, SLIP } from "./trainer-sim.js";
 
-const SHOW = 150, MAXHOLD = 60, FEE = 0.0005; // taker fee per side
+const SHOW = 150, MAXHOLD = 60;
+const MANAGE = { fixed: "Fixed stop", be: "Move stop to break-even at +1R", trail: "Trail the stop 2 × ATR behind price" };
 let CANDLES = null; // fetched once per visit
 
 const ema = (rows, n) => { const k = 2 / (n + 1); let e = rows[0].close; return rows.map(r => ({ time: r.time, value: (e = r.close * k + e * (1 - k)) })); };
 const atr = (rows, n = 14) => rows.slice(-n).reduce((a, r, i, s) => { const pc = i ? s[i - 1].close : r.open; return a + Math.max(r.high - r.low, Math.abs(r.high - pc), Math.abs(r.low - pc)); }, 0) / n;
+const vol = r => ({ time: r.time, value: r.value, color: r.close >= r.open ? "#10b98155" : "#ef444455" });
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 function newGame() {
   const key = pick(Object.keys(CANDLES)), raw = CANDLES[key];
   const i0 = rnd(SHOW, raw.length - MAXHOLD - 1), k = 100 / raw[i0 - SHOW][4]; // rescale so price gives nothing away
-  const rows = raw.slice(i0 - SHOW, i0 + MAXHOLD + 1).map(([t, o, h, l, c]) => ({ time: t, open: o * k, high: h * k, low: l * k, close: c * k }));
+  const rows = raw.slice(i0 - SHOW, i0 + MAXHOLD + 1).map(([t, o, h, l, c, v = 0]) => ({ time: t, open: o * k, high: h * k, low: l * k, close: c * k, value: v }));
   const past = rows.slice(0, SHOW + 1);
   const [coin, tf] = key.split("_");
-  return { rows, past, future: rows.slice(SHOW + 1), entry: past[SHOW].close, atr: atr(past), coin, tf, date: new Date(past[SHOW].time * 1000).toISOString().slice(0, 10) };
+  return { rows, past, future: rows.slice(SHOW + 1), entry: past[SHOW].close, atr: atr(past), coin, tf, htf: higherTF(raw, i0, tf, k),
+    date: new Date(past[SHOW].time * 1000).toISOString().slice(0, 10) };
+}
+
+// Small read-only chart of the next timeframe up, ending at the entry candle.
+function HigherTF({ htf }) {
+  const box = useRef();
+  useEffect(() => {
+    if (!htf) return;
+    const chart = createChart(box.current, { autoSize: true, layout: { background: { color: "#0f1b35" }, textColor: "#93a4c3" },
+      grid: { vertLines: { color: "#1a2b52" }, horzLines: { color: "#1a2b52" } }, handleScroll: false, handleScale: false,
+      timeScale: { tickMarkFormatter: () => "" }, localization: { timeFormatter: () => "" } });
+    chart.addCandlestickSeries({ upColor: "#10b981", downColor: "#ef4444", wickUpColor: "#10b981", wickDownColor: "#ef4444", borderVisible: false }).setData(htf.rows);
+    chart.addLineSeries({ color: "#60a5fa", lineWidth: 1, priceLineVisible: false, lastValueVisible: false }).setData(ema(htf.rows, 50));
+    chart.timeScale().fitContent();
+    return () => chart.remove();
+  }, [htf]);
+  return <div ref={box} className="htfchart" />;
 }
 
 export default function Chart() {
   const box = useRef(), g = useRef({}); // g: chart objects + current game, read inside chart callbacks
   const [game, setGame] = useState(null);
-  const [st, setSt] = useState({ phase: "side" }); // side → stop → target → ready → reveal → done
+  const [st, setSt] = useState({ phase: "side" }); // side → order → (entry) → stop → target → ready → reveal → done
   const [msg, setMsg] = useState("");
   const [trades, setTrades] = useStore("trades", []);
+  const [skips, setSkips] = useStore("skips", []);
+  const [showHtf, setShowHtf] = useState(() => localStorage.getItem("tt_htf") === "1");
   const [review, setReview] = useState(null);
   const [err, setErr] = useState("");
 
   const start = () => {
     const gm = newGame(), c = g.current;
-    c.series.setData(gm.past);
+    c.series.setData(gm.past); c.vol.setData(gm.past.map(vol));
     c.e20.setData(ema(gm.past, 20)); c.e50.setData(ema(gm.past, 50));
     (c.lines || []).forEach(l => c.series.removePriceLine(l)); c.lines = [];
     c.chart.timeScale().fitContent();
     c.game = gm; c.st = { phase: "side" };
     setGame(gm); setSt(c.st); setMsg(""); setReview(null);
   };
-  const update = s => {
-    const c = g.current; c.st = s; setSt(s); setMsg("");
+  const lines = (s, stop = s.stop) => {
+    const c = g.current;
     c.lines.forEach(l => c.series.removePriceLine(l)); c.lines = [];
-    if (s.stop) c.lines.push(c.series.createPriceLine({ price: s.stop, color: "#ef4444", title: "stop" }));
+    if (s.type === "limit" && s.entry) c.lines.push(c.series.createPriceLine({ price: s.entry, color: "#60a5fa", title: "limit" }));
+    if (stop) c.lines.push(c.series.createPriceLine({ price: stop, color: "#ef4444", title: stop !== s.stop ? "moved stop" : "stop" }));
     if (s.target) c.lines.push(c.series.createPriceLine({ price: s.target, color: "#10b981", title: "target" }));
   };
+  const update = s => { g.current.st = s; setSt(s); setMsg(""); lines(s); };
 
   useEffect(() => {
     const chart = createChart(box.current, { autoSize: true, layout: { background: { color: "#0f1b35" }, textColor: "#93a4c3" },
       grid: { vertLines: { color: "#1a2b52" }, horzLines: { color: "#1a2b52" } },
       timeScale: { tickMarkFormatter: () => "", rightOffset: 20 }, localization: { timeFormatter: () => "" } });
     const series = chart.addCandlestickSeries({ upColor: "#10b981", downColor: "#ef4444", wickUpColor: "#10b981", wickDownColor: "#ef4444", borderVisible: false });
+    series.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: 0.22 } });
+    const v = chart.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false });
+    chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
     const line = color => chart.addLineSeries({ color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
-    Object.assign(g.current, { chart, series, e20: line("#f5b942"), e50: line("#60a5fa"), lines: [] });
+    Object.assign(g.current, { chart, series, vol: v, e20: line("#f5b942"), e50: line("#60a5fa"), lines: [] });
     chart.subscribeClick(p => {
       const { st: s, game: gm } = g.current;
-      if (!p.point || !gm || !["stop", "target"].includes(s.phase)) return;
+      if (!p.point || !gm || !["entry", "stop", "target"].includes(s.phase)) return;
       const price = series.coordinateToPrice(p.point.y);
       if (price == null) return;
-      const losingSide = (price < gm.entry) === (s.side === "long");
-      if (s.phase === "stop") losingSide ? update({ ...s, phase: "target", stop: price }) : setMsg("Stop must be on the losing side of entry.");
-      else !losingSide ? update({ ...s, phase: "ready", target: price }) : setMsg("Target must be on the winning side of entry.");
+      const below = e => price < e, L = s.side === "long";
+      if (s.phase === "entry") below(gm.entry) === L ? update({ ...s, phase: "stop", entry: price }) : setMsg(`A ${L ? "buy" : "sell"} limit must be ${L ? "below" : "above"} the last close (otherwise it is just a market order).`);
+      else if (s.phase === "stop") below(s.entry) === L ? update({ ...s, phase: "target", stop: price }) : setMsg("Stop must be on the losing side of entry.");
+      else below(s.entry) !== L ? update({ ...s, phase: "ready", target: price }) : setMsg("Target must be on the winning side of entry.");
     });
     let alive = true;
     (async () => {
@@ -67,107 +96,133 @@ export default function Chart() {
     return () => { alive = false; clearInterval(g.current.tick); chart.remove(); };
   }, []);
 
-  const reveal = (s, onDone) => {
+  // animate the future candles; path (optional) is the stop in force after each candle
+  const reveal = (s, bars, path, onDone) => {
     const c = g.current, gm = c.game;
-    let j = 0, exit = null, why = "time limit";
+    let j = 0;
     update({ ...s, phase: "reveal" });
     c.tick = setInterval(() => {
       const k = gm.future[j];
-      c.series.update(k);
+      c.series.update(k); c.vol.update(vol(k));
       const sofar = gm.rows.slice(0, SHOW + 2 + j); c.e20.update(ema(sofar, 20).at(-1)); c.e50.update(ema(sofar, 50).at(-1));
-      if (s.side) {
-        const L = s.side === "long", hitS = L ? k.low <= s.stop : k.high >= s.stop, hitT = L ? k.high >= s.target : k.low <= s.target;
-        if (hitS) { exit = s.stop; why = hitT ? "stop (both hit in one candle — counted as stop)" : "stop"; }
-        else if (hitT) { exit = s.target; why = "target"; }
-      }
+      if (path?.[j] != null && path[j] !== path[j - 1]) lines(s, path[j]);
       j++;
-      if (exit !== null || j >= gm.future.length) { clearInterval(c.tick); onDone(exit ?? gm.future[j - 1].close, why, j); }
+      if (j >= bars) { clearInterval(c.tick); onDone(); }
     }, 40);
   };
 
-  const place = () => reveal(st, (exit, why, bars) => {
-    const risk = Math.abs(game.entry - st.stop), move = st.side === "long" ? exit - game.entry : game.entry - exit;
-    const r = move / risk - (game.entry + exit) * FEE / risk;
-    const t = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), r: +r.toFixed(3), side: st.side, plannedRR: +(Math.abs(st.target - game.entry) / risk).toFixed(2), coin: game.coin, tf: game.tf, why };
-    setTrades([...trades, t]);
-    update({ ...st, phase: "done", exit, why, bars, r });
-  });
+  const place = () => {
+    const gm = game, s = st, res = simulate(gm.future, gm.atr, s);
+    if (res.unfilled) return reveal(s, gm.future.length, null, () => update({ ...s, phase: "done", unfilled: true }));
+    const risk = Math.abs(s.entry - s.stop);
+    reveal(s, res.bars, res.path, () => {
+      const t = { id: newId(), r: +res.r.toFixed(3), side: s.side, type: s.type, manage: s.manage, plannedRR: s.target == null ? null : +(Math.abs(s.target - s.entry) / risk).toFixed(2),
+        rand: +randomSide(gm.future, gm.atr, gm.entry, s).toFixed(3), coin: gm.coin, tf: gm.tf, why: res.why };
+      setTrades(cur => [...cur, t]);
+      update({ ...s, phase: "done", exit: res.exit, why: res.why, bars: res.bars, r: res.r, rand: t.rand });
+    });
+  };
+  const skip = () => {
+    const gm = game, good = goodSkip(gm.future, gm.atr, gm.entry);
+    reveal({ phase: "reveal" }, gm.future.length, null, () => {
+      setSkips(cur => [...cur, { id: newId(), good, coin: gm.coin, tf: gm.tf }]);
+      update({ phase: "done", skipped: true, good });
+    });
+  };
   // copy the finished practice trade into the journal, so practice and real trades are reviewed the same way
   const toJournal = () => {
-    const r2 = x => +x.toFixed(4);
-    const j = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: today(), coin: `${game.coin} (practice)`, side: st.side, setup: "Chart trainer", tf: game.tf, mode: "practice",
-      entry: String(r2(game.entry)), stop: String(r2(st.stop)), target: String(r2(st.target)), size: "1", exit: String(r2(st.exit)), fees: String(r2((game.entry + st.exit) * FEE)), // size 1 so the journal's R includes the same fees
-      emotion: 3, followed: true,
-      notes: `Chart trainer, ${game.date}. Exit: ${st.why}. Trainer result after fees: ${fmt(st.r)}R.`, checks: [] };
+    const r2 = x => +x.toFixed(4), fees = st.entry * (st.type === "limit" ? MAKER : FEE) + st.exit * (st.why === "target" ? MAKER : FEE);
+    const j = { id: newId(), date: today(), coin: `${game.coin} (practice)`, side: st.side, setup: "Chart trainer", tf: game.tf, mode: "practice",
+      entry: String(r2(st.entry)), stop: String(r2(st.stop)), target: st.target == null ? "" : String(r2(st.target)), size: "1", exit: String(r2(st.exit)), fees: String(r2(fees)), // size 1 so the journal's R includes the same fees
+      emotion: 3, followed: true, checks: [],
+      notes: `Chart trainer, ${game.date}. ${st.type === "limit" ? "Limit" : "Market"} entry, ${MANAGE[st.manage][0].toLowerCase() + MANAGE[st.manage].slice(1)}. Exit: ${st.why}. Trainer result after fees: ${fmt(st.r)}R.` };
     save("journal", [j, ...read("journal", [])]);
     update({ ...st, logged: true });
   };
-  const skip = () => reveal({ phase: "reveal" }, () => update({ phase: "done", skipped: true }));
 
   const askReview = async () => {
     setReview("Thinking…");
-    const s = g.current.st, gm = game, risk = Math.abs(gm.entry - s.stop);
+    const s = g.current.st, gm = game, risk = Math.abs(s.entry - s.stop);
     const r2 = x => +x.toFixed(2);
     const last20 = gm.past.slice(-20), e20 = ema(gm.past, 20).at(-1).value, e50 = ema(gm.past, 50).at(-1).value;
     const hi = Math.max(...last20.map(x => x.high)), lo = Math.min(...last20.map(x => x.low));
     try {
       setReview(await askAI("review", {
-        side: s.side, entry: r2(gm.entry), stop: r2(s.stop), target: r2(s.target),
-        stop_distance_in_atr: r2(risk / gm.atr), planned_reward_to_risk: r2(Math.abs(s.target - gm.entry) / risk),
-        fees_in_r: r2(gm.entry * FEE * 2 / risk), atr14: r2(gm.atr), ema20: r2(e20), ema50: r2(e50),
-        entry_vs_ema50: gm.entry > e50 ? "above" : "below", ema20_vs_ema50: e20 > e50 ? "above" : "below",
+        side: s.side, order_type: s.type, last_close: r2(gm.entry), entry: r2(s.entry), stop: r2(s.stop), target: s.target == null ? "none (trailing stop)" : r2(s.target),
+        stop_management: MANAGE[s.manage], stop_distance_in_atr: r2(risk / gm.atr), planned_reward_to_risk: s.target == null ? null : r2(Math.abs(s.target - s.entry) / risk),
+        fees_in_r: r2(s.entry * FEE * 2 / risk), atr14: r2(gm.atr), ema20: r2(e20), ema50: r2(e50),
+        entry_vs_ema50: s.entry > e50 ? "above" : "below", ema20_vs_ema50: e20 > e50 ? "above" : "below",
         last_20_candles_high: r2(hi), last_20_candles_low: r2(lo),
         last_40_candles_ohlc: gm.past.slice(-40).map(x => [r2(x.open), r2(x.high), r2(x.low), r2(x.close)]),
-        outcome: { exit_reason: s.why, result_r_after_fees: r2(s.r), candles_held: s.bars },
+        outcome: { exit_reason: s.why, result_r_after_fees: r2(s.r), candles_held: s.bars, random_direction_benchmark_r: r2(s.rand) },
       }));
     } catch (e) { setReview(e.message); }
   };
 
-  const t = trades, risk = st.stop && game && Math.abs(game.entry - st.stop), rr = risk && st.target && Math.abs(st.target - game.entry) / risk;
+  const risk = st.stop && st.entry && Math.abs(st.entry - st.stop), rr = risk && st.target && Math.abs(st.target - st.entry) / risk;
+  const toggleHtf = () => { localStorage.setItem("tt_htf", showHtf ? "0" : "1"); setShowHtf(!showHtf); };
   return <>
     <PageHero kicker="Practice" title="Chart trainer" img="/brand/page-chart.svg">
-      <p className="muted">A real historical chart, coin and date hidden, prices rescaled. Decide: long, short or skip. Click the chart to set stop, then target. Entry is the last close (market order, fees {FEE * 100}% per side). Up to {MAXHOLD} candles are revealed.</p>
+      <p className="muted">A real historical chart, coin and date hidden, prices rescaled. Decide: long, short or skip. Enter at market (the last close) or with a limit order at a better price; then click your stop and target, and choose how to manage the stop. Fees {FEE * 100}% taker / {MAKER * 100}% maker per side; stops fill {SLIP} ATR worse (slippage). Up to {MAXHOLD} candles are revealed.</p>
     </PageHero>
     <div id="chart" ref={box} />
+    {game?.htf && <p className="row" style={{ margin: ".5rem 0" }}><button className="ghost" onClick={toggleHtf}>{showHtf ? "Hide" : "Show"} higher timeframe ({game.htf.name})</button>
+      {showHtf && <span className="muted">Same moment on the {game.htf.name} chart, blue = EMA50. Its last candle is still forming.</span>}</p>}
+    {game?.htf && showHtf && <HigherTF htf={game.htf} />}
     <div className="card">
       {err ? <p className="bad">{err}</p> : !game ? "Loading data…" : <>
-        <p>Entry <b>{fmt(game.entry, 3)}</b> · ATR(14) <b>{fmt(game.atr, 3)}</b> · <span className="muted">gold = EMA20, blue = EMA50</span></p>
-        {st.phase === "side" && <div className="row"><button onClick={() => update({ phase: "stop", side: "long" })}>Long</button><button className="red" onClick={() => update({ phase: "stop", side: "short" })}>Short</button><button className="ghost" onClick={skip}>Skip (no trade)</button></div>}
-        {["stop", "target", "ready"].includes(st.phase) && <>
-          <p><span className="pill">{st.side.toUpperCase()}</span>{" "}
-            {st.phase === "stop" ? <>Click the chart where your <b>stop</b> goes.</>
-              : <>Stop {fmt(st.stop, 3)} ({fmt(risk / game.atr, 1)} ATR) · {st.phase === "target" ? <>Now click your <b>target</b>.</>
-                : <>Target {fmt(st.target, 3)} · <b className={rr >= 2 ? "good" : "bad"}>{fmt(rr)}R</b> · fees ≈ {fmt(game.entry * FEE * 2 / risk)}R</>}</>}
+        <p>Last close <b>{fmt(game.entry, 3)}</b> · ATR(14) <b>{fmt(game.atr, 3)}</b> · <span className="muted">gold = EMA20, blue = EMA50, bars = volume</span></p>
+        {st.phase === "side" && <div className="row"><button onClick={() => update({ phase: "order", side: "long" })}>Long</button><button className="red" onClick={() => update({ phase: "order", side: "short" })}>Short</button><button className="ghost" onClick={skip}>Skip (no trade)</button></div>}
+        {st.phase === "order" && <><p><span className="pill">{st.side.toUpperCase()}</span> How do you enter?</p>
+          <div className="row"><button onClick={() => update({ ...st, phase: "stop", type: "market", entry: game.entry, manage: "fixed" })}>Market — now at {fmt(game.entry, 3)}</button>
+            <button className="ghost" onClick={() => update({ ...st, phase: "entry", type: "limit", manage: "fixed" })}>Limit — at a better price</button>
+            <button className="ghost" onClick={() => update({ phase: "side" })}>Back</button></div></>}
+        {["entry", "stop", "target", "ready"].includes(st.phase) && <>
+          <p><span className="pill">{st.side.toUpperCase()} · {st.type}</span>{" "}
+            {st.phase === "entry" ? <>Click the chart where your <b>limit {st.side === "long" ? "buy" : "sell"}</b> goes. It must fill within {FILLWAIT} candles or there is no trade.</>
+              : st.phase === "stop" ? <>{st.type === "limit" && <>Limit {fmt(st.entry, 3)} · </>}Click the chart where your <b>stop</b> goes.</>
+              : <>{st.type === "limit" && <>Limit {fmt(st.entry, 3)} · </>}Stop {fmt(st.stop, 3)} ({fmt(risk / game.atr, 1)} ATR) · {st.phase === "target" ? <>Now click your <b>target</b>.</>
+                : <>{st.target == null ? "No target" : <>Target {fmt(st.target, 3)} · <b className={rr >= 2 ? "good" : "bad"}>{fmt(rr)}R</b></>} · fees ≈ {fmt(st.entry * FEE * 2 / risk)}R</>}</>}
             {msg && <span className="bad"> {msg}</span>}</p>
+          {st.phase === "target" && <p><button className="ghost" onClick={() => update({ ...st, phase: "ready", target: null, manage: "trail" })}>No target — exit only by trailing stop</button></p>}
+          {st.phase === "ready" && <p><label htmlFor="mg" style={{ display: "inline", margin: 0 }}>Stop management </label>
+            <select id="mg" value={st.manage} onChange={e => update({ ...st, manage: e.target.value })} style={{ maxWidth: 320, display: "inline-block" }}>
+              {Object.entries(MANAGE).filter(([k]) => st.target != null || k === "trail").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></p>}
           <div className="row">{st.phase === "ready" && <button onClick={place}>Place trade</button>}<button className="ghost" onClick={() => update({ phase: "side" })}>Reset</button></div>
         </>}
         {st.phase === "reveal" && <p>Revealing…</p>}
         {st.phase === "done" && <>
-          {st.skipped ? <p>Skipped. Here is what happened next.</p>
-            : <p>Exit: <b>{st.why}</b> at {fmt(st.exit, 3)} → <b className={st.r >= 0 ? "good" : "bad"}>{st.r >= 0 ? "+" : ""}{fmt(st.r)}R</b> (after fees)</p>}
+          {st.skipped ? <p>Skipped. {st.good ? <span className="good">Good skip — a standard 2R trade either way would not have worked.</span> : <span className="muted">A standard 2R trade (1.5 ATR stop) would have worked one way here. Skipping is still fine if it wasn't your setup.</span>}</p>
+            : st.unfilled ? <p>Your limit was not filled within {FILLWAIT} candles — no trade, no loss. Missed trades are the price of better entries; that's fine.</p>
+            : <p>Exit: <b>{st.why}</b> at {fmt(st.exit, 3)} → <b className={st.r >= 0 ? "good" : "bad"}>{st.r >= 0 ? "+" : ""}{fmt(st.r)}R</b> (after fees) <span className="muted">· coin-flip direction with your stops: {fmt(st.rand)}R</span></p>}
           <p className="muted">It was <b>{game.coin}/USDT {game.tf}</b>, {game.date}.</p>
-          <div className="row"><button onClick={start}>Next chart</button>{!st.skipped && !review && <button className="ghost" onClick={askReview}>AI review of my decision</button>}
-            {!st.skipped && <button className="ghost" onClick={toJournal} disabled={st.logged}>{st.logged ? "In your journal ✓" : "Log to journal"}</button>}</div>
+          <div className="row"><button onClick={start}>Next chart</button>{!st.skipped && !st.unfilled && !review && <button className="ghost" onClick={askReview}>AI review of my decision</button>}
+            {!st.skipped && !st.unfilled && <button className="ghost" onClick={toJournal} disabled={st.logged}>{st.logged ? "In your journal ✓" : "Log to journal"}</button>}</div>
           {review && <div className="msg assistant" style={{ marginTop: "1rem" }}>{review}</div>}
         </>}
       </>}
     </div>
-    <Stats t={t} reset={() => confirm("Delete all practice trades?") && setTrades([])} />
+    <Stats t={trades} skips={skips} reset={() => { if (confirm("Delete all practice trades and skips?")) { setTrades([]); setSkips([]); } }} />
   </>;
 }
 
-function Stats({ t, reset }) {
-  if (!t.length) return null;
-  const wins = t.filter(x => x.r > 0).length, tot = t.reduce((s, x) => s + x.r, 0), e = edgeStats(t.map(x => x.r)), dd = e.maxDD;
+function Stats({ t, skips, reset }) {
+  if (!t.length && !skips.length) return null;
   const S = ({ l, v, c }) => <div className="card stat"><span className="muted">{l}</span><b className={c}>{v}</b></div>;
+  const e = edgeStats(t.map(x => x.r)), b = t.filter(x => x.rand != null), planned = t.filter(x => x.plannedRR != null);
+  const mine = b.reduce((s, x) => s + x.r, 0) / (b.length || 1), rand = b.reduce((s, x) => s + x.rand, 0) / (b.length || 1);
+  const good = skips.filter(x => x.good).length;
   return <>
     <h2>Your practice stats</h2>
-    <div className="grid">
-      <S l="Trades" v={t.length} /><S l="Win rate" v={fmt(wins / t.length * 100, 1) + "%"} />
-      <S l="Expectancy" v={fmt(tot / t.length) + "R"} c={tot >= 0 ? "good" : "bad"} /><S l="Total" v={fmt(tot) + "R"} />
-      <S l="Max drawdown" v={fmt(dd) + "R"} /><S l="Avg planned R:R" v={fmt(t.reduce((s, x) => s + x.plannedRR, 0) / t.length)} />
+    {t.length > 0 && <><div className="grid">
+      <S l="Trades" v={t.length} /><S l="Win rate" v={fmt(t.filter(x => x.r > 0).length / t.length * 100, 1) + "%"} />
+      <S l="Expectancy" v={fmt(e.mean) + "R"} c={e.mean >= 0 ? "good" : "bad"} /><S l="Total" v={fmt(e.mean * e.n) + "R"} />
+      <S l="Max drawdown" v={fmt(e.maxDD) + "R"} /><S l="Avg planned R:R" v={planned.length ? fmt(planned.reduce((s, x) => s + x.plannedRR, 0) / planned.length) : "—"} />
     </div>
     <EdgeGate e={e} />
+    {b.length > 0 && <p>Benchmark: a coin-flip direction with <i>your</i> stops and targets made <b>{fmt(rand)}R</b> per trade on the same {b.length} charts; you made <b className={mine > rand ? "good" : "bad"}>{fmt(mine)}R</b>.
+      {" "}<span className="muted">{mine > rand ? "Your direction calls add value — check it holds over 100+ trades." : "Your direction calls aren't beating a coin flip yet; your results come from risk management (or luck)."}</span></p>}</>}
+    {skips.length > 0 && <p>Skipped <b>{skips.length}</b> {skips.length === 1 ? "chart" : "charts"} · <b>{fmt(good / skips.length * 100, 0)}%</b> good skips <span className="muted">(a standard 1.5 ATR stop / 2R trade would have failed both ways)</span>.</p>}
     <p className="muted">{t.length < 100 ? "Under 100 trades: these numbers are still mostly noise." : "Compare: are your losses from setups, or from stops too tight for ATR?"} <button className="ghost" onClick={reset}>Reset stats</button></p>
   </>;
 }
