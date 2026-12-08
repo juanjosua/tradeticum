@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createChart } from "lightweight-charts";
 import { Link } from "react-router-dom";
-import { useStore, fmt, pick, rnd, askAI, loadCandles, read, save, today, edgeStats } from "./util.js";
+import { useStore, fmt, pick, rnd, askAI, loadCandles, read, save, today, edgeStats, num } from "./util.js";
 import { PageHero, EdgeGate } from "./pages.jsx";
 import { simulate, randomSide, goodSkip, higherTF, htfTrend, coach, breakdown, biggestGap, FEE, MAKER, FILLWAIT, SLIP } from "./trainer-sim.js";
 
@@ -12,6 +12,9 @@ let CANDLES = null; // fetched once per visit
 const ema = (rows, n) => { const k = 2 / (n + 1); let e = rows[0].close; return rows.map(r => ({ time: r.time, value: (e = r.close * k + e * (1 - k)) })); };
 const atr = (rows, n = 14) => rows.slice(-n).reduce((a, r, i, s) => { const pc = i ? s[i - 1].close : r.open; return a + Math.max(r.high - r.low, Math.abs(r.high - pc), Math.abs(r.low - pc)); }, 0) / n;
 const vol = r => ({ time: r.time, value: r.value, color: r.close >= r.open ? "#10b98155" : "#ef444455" });
+// Money risk per trade from the position calculator, so practice is sized like a real account.
+const moneyRisk = c => { const acc = num(c?.acc), pct = num(c?.risk), ok = acc > 0 && pct > 0 && pct <= 100;
+  return ok ? { acc, pct, usd: acc * pct / 100 } : { acc: 1000, pct: 1, usd: 10 }; };
 const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 function newGame() {
@@ -119,10 +122,10 @@ export default function Chart() {
     reveal(s, res.bars, res.path, () => {
       const t = { id: newId(), r: +res.r.toFixed(3), side: s.side, type: s.type, manage: s.manage, plannedRR: s.target == null ? null : +(Math.abs(s.target - s.entry) / risk).toFixed(2),
         rand: +randomSide(gm.future, gm.atr, gm.entry, s).toFixed(3), coin: gm.coin, tf: gm.tf, why: res.why,
-        stopAtr: +(risk / gm.atr).toFixed(2), withHtf: trend && (trend === "up") === (s.side === "long") };
+        stopAtr: +(risk / gm.atr).toFixed(2), withHtf: trend && (trend === "up") === (s.side === "long"), riskUsd: +money.usd.toFixed(2) };
       setTrades(cur => [...cur, t]);
       const notes = coach({ ...t, feeR: s.entry * FEE * 2 / risk, htfName: gm.htf?.name });
-      update({ ...s, phase: "done", exit: res.exit, why: res.why, bars: res.bars, r: res.r, rand: t.rand, notes });
+      update({ ...s, phase: "done", exit: res.exit, why: res.why, bars: res.bars, r: res.r, rand: t.rand, notes, riskUsd: t.riskUsd });
     });
   };
   const skip = () => {
@@ -134,9 +137,10 @@ export default function Chart() {
   };
   // copy the finished practice trade into the journal, so practice and real trades are reviewed the same way
   const toJournal = () => {
-    const r2 = x => +x.toFixed(4), fees = st.entry * (st.type === "limit" ? MAKER : FEE) + st.exit * (st.why === "target" ? MAKER : FEE);
+    const r2 = x => +x.toFixed(4), size = st.riskUsd ? st.riskUsd / Math.abs(st.entry - st.stop) : 1; // the size your calculator risk gives
+    const fees = size * (st.entry * (st.type === "limit" ? MAKER : FEE) + st.exit * (st.why === "target" ? MAKER : FEE));
     const j = { id: newId(), date: today(), coin: `${game.coin} (practice)`, side: st.side, setup: "Chart trainer", tf: game.tf, mode: "practice",
-      entry: String(r2(st.entry)), stop: String(r2(st.stop)), target: st.target == null ? "" : String(r2(st.target)), size: "1", exit: String(r2(st.exit)), fees: String(r2(fees)), // size 1 so the journal's R includes the same fees
+      entry: String(r2(st.entry)), stop: String(r2(st.stop)), target: st.target == null ? "" : String(r2(st.target)), size: String(+size.toPrecision(6)), exit: String(r2(st.exit)), fees: String(r2(fees)), // fees for that size, so the journal's R matches the trainer's
       emotion: 3, followed: true, checks: [],
       notes: `Chart trainer, ${game.date}. ${st.type === "limit" ? "Limit" : "Market"} entry, ${MANAGE[st.manage][0].toLowerCase() + MANAGE[st.manage].slice(1)}. Exit: ${st.why}. Trainer result after fees: ${fmt(st.r)}R.` };
     save("journal", [j, ...read("journal", [])]);
@@ -162,6 +166,7 @@ export default function Chart() {
     } catch (e) { setReview(e.message); }
   };
 
+  const money = moneyRisk(read("calc", null)), coins = st.stop && st.entry ? money.usd / Math.abs(st.entry - st.stop) : 0;
   const risk = st.stop && st.entry && Math.abs(st.entry - st.stop), rr = risk && st.target && Math.abs(st.target - st.entry) / risk;
   const toggleHtf = () => { localStorage.setItem("tt_htf", showHtf ? "0" : "1"); setShowHtf(!showHtf); };
   return <>
@@ -174,7 +179,8 @@ export default function Chart() {
     {game?.htf && showHtf && <HigherTF htf={game.htf} />}
     <div className="card">
       {err ? <p className="bad">{err}</p> : !game ? "Loading data…" : <>
-        <p>Last close <b>{fmt(game.entry, 3)}</b> · ATR(14) <b>{fmt(game.atr, 3)}</b> · <span className="muted">gold = EMA20, blue = EMA50, bars = volume</span></p>
+        <p>Last close <b>{fmt(game.entry, 3)}</b> · ATR(14) <b>{fmt(game.atr, 3)}</b> · <span className="muted">gold = EMA20, blue = EMA50, bars = volume</span><br />
+          <span className="muted">Account ${fmt(money.acc)}, risk {money.pct}% = <b>${fmt(money.usd)}</b> per trade (from your <Link to="/calc">calculator</Link>)</span></p>
         {st.phase === "side" && <div className="row"><button onClick={() => update({ phase: "order", side: "long" })}>Long</button><button className="red" onClick={() => update({ phase: "order", side: "short" })}>Short</button><button className="ghost" onClick={skip}>Skip (no trade)</button></div>}
         {st.phase === "order" && <><p><span className="pill">{st.side.toUpperCase()}</span> How do you enter?</p>
           <div className="row"><button onClick={() => update({ ...st, phase: "stop", type: "market", entry: game.entry, manage: "fixed" })}>Market — now at {fmt(game.entry, 3)}</button>
@@ -185,7 +191,7 @@ export default function Chart() {
             {st.phase === "entry" ? <>Click the chart where your <b>limit {st.side === "long" ? "buy" : "sell"}</b> goes. It must fill within {FILLWAIT} candles or there is no trade.</>
               : st.phase === "stop" ? <>{st.type === "limit" && <>Limit {fmt(st.entry, 3)} · </>}Click the chart where your <b>stop</b> goes.</>
               : <>{st.type === "limit" && <>Limit {fmt(st.entry, 3)} · </>}Stop {fmt(st.stop, 3)} ({fmt(risk / game.atr, 1)} ATR) · {st.phase === "target" ? <>Now click your <b>target</b>.</>
-                : <>{st.target == null ? "No target" : <>Target {fmt(st.target, 3)} · <b className={rr >= 2 ? "good" : "bad"}>{fmt(rr)}R</b></>} · fees ≈ {fmt(st.entry * FEE * 2 / risk)}R</>}</>}
+                : <>{st.target == null ? "No target" : <>Target {fmt(st.target, 3)} · <b className={rr >= 2 ? "good" : "bad"}>{fmt(rr)}R</b></>} · fees ≈ {fmt(st.entry * FEE * 2 / risk)}R<br />Size for ${fmt(money.usd)} risk: <b>{fmt(coins, 4)}</b> units = <b>${fmt(coins * st.entry)}</b> position{coins * st.entry > money.acc && <span className="bad"> — bigger than your account: this needs leverage. A wider stop or a smaller risk keeps it spot.</span>}</>}</>}
             {msg && <span className="bad"> {msg}</span>}</p>
           {st.phase === "target" && <p><button className="ghost" onClick={() => update({ ...st, phase: "ready", target: null, manage: "trail" })}>No target — exit only by trailing stop</button></p>}
           {st.phase === "ready" && <p><label htmlFor="mg" style={{ display: "inline", margin: 0 }}>Stop management </label>
@@ -197,7 +203,7 @@ export default function Chart() {
         {st.phase === "done" && <>
           {st.skipped ? <p>Skipped. {st.good ? <span className="good">Good skip — a standard 2R trade either way would not have worked.</span> : <span className="muted">A standard 2R trade (1.5 ATR stop) would have worked one way here. Skipping is still fine if it wasn't your setup.</span>}</p>
             : st.unfilled ? <p>Your limit was not filled within {FILLWAIT} candles — no trade, no loss. Missed trades are the price of better entries; that's fine.</p>
-            : <p>Exit: <b>{st.why}</b> at {fmt(st.exit, 3)} → <b className={st.r >= 0 ? "good" : "bad"}>{st.r >= 0 ? "+" : ""}{fmt(st.r)}R</b> (after fees) <span className="muted">· coin-flip direction with your stops: {fmt(st.rand)}R</span></p>}
+            : <p>Exit: <b>{st.why}</b> at {fmt(st.exit, 3)} → <b className={st.r >= 0 ? "good" : "bad"}>{st.r >= 0 ? "+" : ""}{fmt(st.r)}R</b> (after fees){st.riskUsd != null && <> = <b className={st.r >= 0 ? "good" : "bad"}>{st.r >= 0 ? "+" : "−"}${fmt(Math.abs(st.r * st.riskUsd))}</b></>} <span className="muted">· coin-flip direction with your stops: {fmt(st.rand)}R</span></p>}
           {st.notes && <div className="coach">{st.notes.length ? st.notes.map(c => <p key={c.lesson}>{c.msg} <Link to={`/lesson/${c.lesson}`}>{c.title} →</Link></p>)
             : <p className="good">Decision checks passed: stop beyond normal noise, room to the target, not against the bigger trend. Judge this trade by its process, not this one result.</p>}</div>}
           <p className="muted">It was <b>{game.coin}/USDT {game.tf}</b>, {game.date}.</p>
@@ -225,13 +231,14 @@ function Stats({ all, skips, reset }) {
   const best3 = t.length >= 10 ? [...t].sort((x, y) => y.r - x.r).slice(3) : null, without = best3 && best3.reduce((s, x) => s + x.r, 0) / best3.length;
   const samples = new Set(old.map(x => x.arch)).size, oldMean = old.length ? old.reduce((s, x) => s + x.r, 0) / old.length : 0;
   const groups = breakdown(t), gap = biggestGap(groups);
+  const usd = t.filter(x => x.riskUsd != null), usdSum = usd.reduce((s, x) => s + x.r * x.riskUsd, 0);
   const good = skips.filter(x => x.good).length;
   return <>
     <h2>Your practice stats</h2>
     {!t.length && <p className="muted">New sample started — play a trade to begin.</p>}
     {t.length > 0 && <><div className="grid">
       <S l="Trades" v={t.length} /><S l="Win rate" v={fmt(t.filter(x => x.r > 0).length / t.length * 100, 1) + "%"} />
-      <S l="Expectancy" v={fmt(e.mean) + "R"} c={e.mean >= 0 ? "good" : "bad"} /><S l="Total" v={fmt(e.mean * e.n) + "R"} />
+      <S l="Expectancy" v={fmt(e.mean) + "R"} c={e.mean >= 0 ? "good" : "bad"} /><S l="Total" v={fmt(e.mean * e.n) + "R"} />{usd.length > 0 && <S l="Total in $" v={(usdSum < 0 ? "−$" : "$") + fmt(Math.abs(usdSum))} c={usdSum >= 0 ? "good" : "bad"} />}
       <S l="Max drawdown" v={fmt(e.maxDD) + "R"} /><S l="Avg planned R:R" v={planned.length ? fmt(planned.reduce((s, x) => s + x.plannedRR, 0) / planned.length) : "—"} />
     </div>
     <EdgeGate e={e} />
