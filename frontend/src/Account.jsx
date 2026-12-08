@@ -93,6 +93,7 @@ export default function Account() {
   const out = async () => {
     const r = await pushNow();
     if (!r?.ok && r?.status !== 401) return setErr("Couldn't save your progress to the server — check your connection and try again.");
+    if (r?.status === 401) return logout(); // session already ended: the server never got the latest changes, so keep them here; logging in again merges them
     await api("logout", {}).catch(() => {});
     clearLocal(); // progress is safe on the server; don't leave it on a shared device
     logout();

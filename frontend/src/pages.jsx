@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState, useRef, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
-import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF } from "./util.js";
+import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF, shuffle, liveClosed } from "./util.js";
 import { PRACTICE, CHARTS } from "./practice.js";
 import { TERMS } from "./glossary-terms.js";
 const ChartExercise = lazy(() => import("./ChartExercise.jsx")); // pulls in the charting library only when a chart is shown
@@ -49,7 +49,7 @@ export function Home() {
   const quiz = read("quiz", {}), d = read("drill", { n: 0, ok: 0 }), t = read("trades", []).filter(x => !x.arch);
   const done = LESSONS.filter(l => lessonDone(quiz, l.id)).length, next = LESSONS.find(l => !lessonDone(quiz, l.id));
   const totR = t.reduce((s, x) => s + x.r, 0);
-  const cx = read("chartex", { n: 0, ok: 0 }), exam = read("exam", null), jn = read("journal", []).length;
+  const cx = read("chartex", { n: 0, ok: 0 }), exam = read("exam", null), jn = liveClosed(read("journal", []));
   const act = read("activity", {}), todayN = act[today()] || 0, st = streak(act);
   const last = LESSONS.find(l => l.id === localStorage.getItem("tt_last"));
   const ms = [
@@ -59,7 +59,7 @@ export function Home() {
     [!!edgeStats(t.map(x => x.r))?.proven, `Edge proven in practice: ${PROOF} (fees included)`],
     [cx.n >= 200 && cx.ok / cx.n >= 0.8, "200 chart exercises at 80%+ accuracy"],
     [exam?.best >= PASS, `Pass the final exam (${PASS * 100}%+)`],
-    [jn >= 30, "30 trades logged in your journal"],
+    [jn >= 30, "30 closed paper or real trades in your journal"],
   ];
   return <>
     <section className="hero">
@@ -89,7 +89,7 @@ export function Home() {
       <Stat label="Practice expectancy" value={t.length ? fmt(totR / t.length) + "R" : "—"} cls={totR >= 0 ? "good" : "bad"} />
       <Stat label="Chart exercises" value={cx.n ? `${fmt(cx.ok / cx.n * 100, 0)}% of ${cx.n}` : "—"} />
       <Stat label="Final exam best" value={exam ? fmt(exam.best * 100, 0) + "%" : "—"} cls={exam ? (exam.best >= PASS ? "good" : "bad") : ""} />
-      <Stat label="Journal trades" value={jn} />
+      <Stat label="Paper + real trades" value={jn} />
     </div>
     <h2 className="row">Milestones <span style={{ flex: 1 }} /><Link to="/achievements" style={{ fontSize: ".95rem", fontWeight: 400 }}>All achievements →</Link></h2>
     <ul className="lesson-list">
@@ -127,7 +127,7 @@ export function Learn() {
       return <section key={u.name}>
         <h2 className="unit-head"><span>Unit {ui + 1}</span> {u.name} <small className="muted">{ls.filter(l => lessonDone(quiz, l.id)).length} / {ls.length}</small></h2>
         <ul className="lesson-list">{ls.map(l =>
-          <li key={l.id} className={lessonDone(quiz, l.id) ? "done" : ""}><Link to={`/lesson/${l.id}`}>{l.title}</Link></li>)}</ul>
+          <li key={l.id} className={lessonDone(quiz, l.id) ? "done" : ""}><Link to={`/lesson/${l.id}`}>{l.title}</Link>{quiz[l.id] != null && <small className="muted"> · quiz {Math.round(quiz[l.id] * 100)}%</small>}</li>)}</ul>
       </section>;
     })}
   </>;
@@ -138,7 +138,7 @@ function Quiz({ lesson }) {
   const [attempt, setAttempt] = useState(0);
   const [quiz, setQuiz] = useStore("quiz", {});
   // shuffle option order per visit so the right answer isn't always in the same slot
-  const orders = useMemo(() => lesson.quiz.map(q => q.o.map((_, i) => i).sort(() => Math.random() - 0.5)), [lesson, attempt]);
+  const orders = useMemo(() => lesson.quiz.map(q => shuffle(q.o.map((_, i) => i))), [lesson, attempt]);
   const n = lesson.quiz.length, answered = Object.keys(picks).length;
   const right = lesson.quiz.filter((q, i) => picks[i] === q.a).length;
   const choose = (qi, oi) => {

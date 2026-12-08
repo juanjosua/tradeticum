@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useStore, fmt, today, num, edgeStats } from "./util.js";
+import { useStore, fmt, today, num, edgeStats, modeOf, tradeR } from "./util.js";
+export { modeOf, tradeR };
 import { PageHero, EdgeGate } from "./pages.jsx";
 
 // Trade journal: real or paper trades, synced with the rest of the progress (store "journal").
@@ -8,16 +9,7 @@ const CHECKS = ["Higher-timeframe bias clear", "One of my setups", "Entry and or
   "Target ≥ 2R before the next level", "Size from the formula, liquidation far away", "No news / funding / event risk", "Calm — no revenge, under daily limit"];
 const blank = () => ({ date: today(), coin: "", side: "long", setup: "", tf: "4h", mode: "paper", entry: "", stop: "", target: "", size: "", exit: "", fees: "", emotion: 3, followed: true, notes: "", checks: [] });
 
-// practice = chart trainer, paper = live market without money, real = real money. Old entries have no mode.
 const MODES = { practice: "Practice (trainer)", paper: "Paper (live, no money)", real: "Real money" };
-export const modeOf = t => t.mode || (/\(practice\)/.test(t.coin) ? "practice" : "paper");
-// R multiple after fees; null while the trade is open or the numbers are incomplete
-export function tradeR(t) {
-  const e = num(t.entry), s = num(t.stop), x = num(t.exit), dir = t.side === "short" ? -1 : 1;
-  if (!e || !s || t.exit === "" || isNaN(x) || (e - s) * dir <= 0) return null;
-  const risk = (e - s) * dir, feeR = t.size ? (num(t.fees) || 0) / (risk * num(t.size)) : 0;
-  return (x - e) * dir / risk - feeR;
-}
 const pnl = t => { const dir = t.side === "short" ? -1 : 1; return t.exit === "" || !t.size ? null : (num(t.exit) - num(t.entry)) * dir * num(t.size) - (num(t.fees) || 0); };
 
 function stats(list) {
@@ -39,6 +31,7 @@ function exportCSV(list) {
 }
 
 function Stats({ list }) {
+  list = [...list].sort((a, b) => (a.date + a.id).localeCompare(b.date + b.id)); // oldest first, so drawdown runs forward in time
   const all = stats(list);
   if (!all) return <p className="muted">Close a trade (fill in the exit) to see your stats.</p>;
   const by = f => Object.entries(list.reduce((m, t) => ((m[f(t)] ||= []).push(t), m), {})).map(([k, v]) => [k, stats(v)]).filter(([, s]) => s);

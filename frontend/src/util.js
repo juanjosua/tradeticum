@@ -21,7 +21,7 @@ export function streak(a) {
 export const DAILY_GOAL = 10;
 
 // ---- account sync: localStorage stays the working copy; when logged in the whole blob is mirrored to the server.
-const KEYS = ["quiz", "drill", "trades", "skips", "calc", "practice", "chartex", "journal", "activity", "exam", "notes", "missed", "cards", "reviews", "daily"];
+const KEYS = ["quiz", "drill", "trades", "skips", "calc", "practice", "chartex", "journal", "activity", "exam", "notes", "missed", "cards", "reviews", "daily", "sim"];
 export const sync = { user: null };
 const snapshot = () => Object.fromEntries(KEYS.map(k => [k, read(k, null)]).filter(([, v]) => v !== null));
 export const applyProgress = p => KEYS.forEach(k => p?.[k] !== undefined && localStorage.setItem("tt_" + k, JSON.stringify(p[k])));
@@ -37,6 +37,7 @@ export function mergeProgress(a = {}, b = {}) {
     trades: [...(a.trades || []), ...(b.trades || []).filter(t => !seen.has(tradeKey(t)))],
     skips: [...(a.skips || []), ...(b.skips || []).filter(s => !(a.skips || []).some(x => x.id === s.id))],
     calc: b.calc ?? a.calc,
+    sim: b.sim ?? a.sim,
     activity: Object.fromEntries([...new Set([...Object.keys(a.activity || {}), ...Object.keys(b.activity || {})])].map(k => [k, Math.max(a.activity?.[k] || 0, b.activity?.[k] || 0)])),
     notes: Object.fromEntries([...new Set([...Object.keys(a.notes || {}), ...Object.keys(b.notes || {})])].map(k => [k, (a.notes?.[k] || "").length >= (b.notes?.[k] || "").length ? a.notes?.[k] || "" : b.notes[k]])),
     cards: { ...b.cards, ...Object.fromEntries(Object.entries(a.cards || {}).filter(([k, v]) => !b.cards?.[k] || v.box >= b.cards[k].box)) },
@@ -162,3 +163,18 @@ export const GENS = {
   annvol: () => { const d = pick([1.5, 2, 2.5, 3, 4, 5]); const ans = d * Math.sqrt(365);
     return { q: `Daily returns have a standard deviation of ${d}%. Annualised volatility in % (crypto trades 365 days)?`, ans, unit: "%", how: `${d}% × √365 ≈ ${fmt(ans, 1)}%.` }; },
 };
+
+// Unbiased shuffle (sort(() => Math.random() - 0.5) is not: items tend to stay near where they started).
+export const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
+
+// Journal: practice = chart trainer, paper = live market without money, real = real money. Old entries have no mode.
+export const modeOf = t => t.mode || (/\(practice\)/.test(t.coin) ? "practice" : "paper");
+// R multiple after fees; null while the trade is open or the numbers are incomplete
+export function tradeR(t) {
+  const e = num(t.entry), s = num(t.stop), x = num(t.exit), dir = t.side === "short" ? -1 : 1;
+  if (!e || !s || t.exit === "" || isNaN(x) || (e - s) * dir <= 0) return null;
+  const risk = (e - s) * dir, feeR = t.size ? (num(t.fees) || 0) / (risk * num(t.size)) : 0;
+  return (x - e) * dir / risk - feeR;
+}
+// Journal trades that count toward milestones: closed, and paper or real (not trainer copies)
+export const liveClosed = j => j.filter(t => modeOf(t) !== "practice" && tradeR(t) !== null).length;

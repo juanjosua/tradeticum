@@ -4,10 +4,9 @@ import { LESSONS } from "./lessons.js";
 import { PageHero } from "./pages.jsx";
 import { SCENARIOS } from "./scenarios.js";
 import { TERMS } from "./glossary-terms.js";
-import { useStore, read, save, PASS, fmt, today } from "./util.js";
+import { useStore, read, save, PASS, fmt, today, shuffle } from "./util.js";
 
 // Spaced review of quiz questions from lessons you've started, and a final exam across the whole curriculum.
-const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map(p => p[1]);
 const deal = (lessons, n) => shuffle(lessons.flatMap(l => l.quiz.map((q, qi) => ({ ...q, lesson: l, key: `${l.id}:${qi}` })))).slice(0, n)
   .map(q => ({ ...q, order: shuffle(q.o.map((_, i) => i)) }));
 const EXAM = 40;
@@ -108,6 +107,7 @@ function Exam() {
     const right = qs.filter((q, i) => picks[i] === q.a).length, score = right / qs.length;
     setResult({ right, score });
     if (!exam || score > exam.best) setExam({ best: score, date: today() });
+    save("missed", [...new Set([...read("missed", []), ...qs.filter((q, i) => picks[i] !== q.a).map(q => q.key)])]); // wrong exam answers come back in Mixed review
     window.scrollTo(0, 0);
   };
   if (!qs) return <div className="card">

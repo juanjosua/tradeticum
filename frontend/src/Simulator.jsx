@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { useStore, fmt, num } from "./util.js";
+import { useStore, fmt, num, read } from "./util.js";
 
 // Monte Carlo equity curves: the same edge played many times shows how much luck and risk-per-trade matter.
 const RUNS = 60;
@@ -22,6 +22,10 @@ export function simulate({ win, rr, risk, trades, fee }, runs = RUNS) {
 export default function Simulator() {
   const [v, setV] = useStore("sim", { win: 45, rr: 2, risk: 1, trades: 200, fee: 0.05 });
   const [seed, setSeed] = useState(0);
+  const mine = read("trades", []).filter(x => !x.arch), wins = mine.filter(x => x.r > 0).length;
+  // Trainer R already includes fees. rr is chosen so win rate × rr − losses equals your real expectancy (losses aren't exactly −1R).
+  const useMine = () => { const w = wins / mine.length, mean = mine.reduce((s, x) => s + x.r, 0) / mine.length;
+    setV(cur => ({ ...cur, win: +(w * 100).toFixed(1), rr: +((mean + 1 - w) / w).toFixed(2), fee: 0 })); };
   const p = { win: num(v.win) / 100, rr: num(v.rr), risk: num(v.risk) / 100, trades: Math.min(1000, Math.round(num(v.trades))), fee: num(v.fee) };
   const valid = p.win > 0 && p.win < 1 && p.rr > 0 && p.risk > 0 && p.risk <= 1 && p.trades >= 10 && p.fee >= 0;
   const sim = useMemo(() => (valid ? simulate(p) : null), [valid, p.win, p.rr, p.risk, p.trades, p.fee, seed]);
@@ -48,6 +52,7 @@ export default function Simulator() {
     <p className="muted">{RUNS} traders with the exact same edge, each taking {p.trades || "…"} trades. The spread between them is pure luck. Blue = the median trader; log scale.</p>
     <div className="form">{fields.map(([k, t]) =>
       <div key={k}><label htmlFor={"s_" + k}>{t}</label><input id={"s_" + k} inputMode="decimal" value={v[k]} onChange={e => setV({ ...v, [k]: e.target.value })} /></div>)}</div>
+    {mine.length >= 10 && wins > 0 && wins < mine.length && <p><button className="ghost" onClick={useMine}>Use my trainer stats</button> <span className="muted">Fills win rate and average win from your {mine.length} current chart-trainer trades (fees already included), so you can see how much luck that edge leaves.</span></p>}
     {!valid ? <p>Win rate 1–99%, risk up to 100%, at least 10 trades.</p> : <>
       <p>Expectancy: <b className={exp > 0 ? "good" : "bad"}>{fmt(exp, 3)}R</b> per trade after fees {exp <= 0 && "— no edge: more trades only make it worse."}</p>
       {chart}

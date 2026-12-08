@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { LESSONS } from "./lessons.js";
 import { PageHero } from "./pages.jsx";
 import { TERMS } from "./glossary-terms.js";
-import { read, lessonDone, PASS, DAILY_GOAL, edgeStats, PROOF } from "./util.js";
+import { read, lessonDone, PASS, DAILY_GOAL, edgeStats, PROOF, liveClosed } from "./util.js";
 
 // Badges derived from progress that already exists — nothing new is stored.
 function longestStreak(act) {
@@ -43,7 +43,7 @@ export function achievements() {
       ["First trade", "Place a practice trade in the chart trainer", trades.length >= 1],
       ["Sample size", "100 practice trades", trades.length >= 100],
       ["Edge?", `Practice edge proven: ${PROOF}`, !!edgeStats(trades.map(t => t.r))?.proven],
-      ["Record keeper", "30 trades in your journal", journal.length >= 30],
+      ["Record keeper", "30 closed paper or real trades in your journal", liveClosed(journal) >= 30],
       ["Honest review", "Write 4 weekly reviews", Object.values(reviews).filter(t => t.trim()).length >= 4],
     ]],
     ["Habit", [
