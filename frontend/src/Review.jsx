@@ -4,16 +4,16 @@ import { LESSONS } from "./lessons.js";
 import { PageHero } from "./pages.jsx";
 import { SCENARIOS } from "./scenarios.js";
 import { TERMS } from "./glossary-terms.js";
-import { useStore, read, save, PASS, fmt, today, shuffle } from "./util.js";
+import { useStore, read, save, PASS, fmt, today, shuffle, GENS } from "./util.js";
+import { buildExam, MIX } from "./exam.js";
 
 // Spaced review of quiz questions from lessons you've started, and a final exam across the whole curriculum.
 const deal = (lessons, n) => shuffle(lessons.flatMap(l => l.quiz.map((q, qi) => ({ ...q, lesson: l, key: `${l.id}:${qi}` })))).slice(0, n)
   .map(q => ({ ...q, order: shuffle(q.o.map((_, i) => i)) }));
-const EXAM = 40;
 
 function Question({ q, i, pick, onPick, reveal }) {
   return <div className="card">
-    <p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>{q.lesson.unit} · {q.lesson.title}</p>
+    <p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>{q.kind && <span className="pill">{q.kind}</span>} {q.lesson.unit} · {q.lesson.title}</p>
     <p><b>{i + 1}. {q.q}</b></p>
     {q.order.map(oi => <button key={oi} className={"opt" + (pick === undefined ? "" : !reveal ? (oi === pick ? " chosen" : "") : oi === q.a ? " right" : oi === pick ? " wrong" : "")}
       onClick={() => onPick(oi)} disabled={reveal && pick !== undefined}>{q.o[oi]}</button>)}
@@ -102,16 +102,16 @@ function Exam() {
   const [qs, setQs] = useState(null);
   const [picks, setPicks] = useState({});
   const [result, setResult] = useState(null);
-  const start = () => { setQs(deal(LESSONS, EXAM)); setPicks({}); setResult(null); window.scrollTo(0, 0); };
+  const start = () => { setQs(buildExam({ lessons: LESSONS, scenarios: SCENARIOS, gens: GENS, shuffle })); setPicks({}); setResult(null); window.scrollTo(0, 0); };
   const finish = () => {
     const right = qs.filter((q, i) => picks[i] === q.a).length, score = right / qs.length;
     setResult({ right, score });
     if (!exam || score > exam.best) setExam({ best: score, date: today() });
-    save("missed", [...new Set([...read("missed", []), ...qs.filter((q, i) => picks[i] !== q.a).map(q => q.key)])]); // wrong exam answers come back in Mixed review
+    save("missed", [...new Set([...read("missed", []), ...qs.filter((q, i) => q.key && picks[i] !== q.a).map(q => q.key)])]); // wrong lesson-quiz answers come back in Mixed review
     window.scrollTo(0, 0);
   };
   if (!qs) return <div className="card">
-    <p>{EXAM} questions drawn from all {LESSONS.length} lessons. No hints until you hand it in. Pass mark: {PASS * 100}%.</p>
+    <p>{MIX.lesson + MIX.drill + MIX.scenario} questions: {MIX.lesson} from the lesson quizzes, {MIX.drill} freshly generated calculations and {MIX.scenario} "what would you do?" decisions — so remembering quiz answers isn't enough. No hints until you hand it in. Pass mark: {PASS * 100}%.</p>
     {exam && <p>Your best: <b className={exam.best >= PASS ? "good" : "bad"}>{fmt(exam.best * 100, 0)}%</b> <span className="muted">({exam.date})</span>{exam.best >= PASS && " — passed."}</p>}
     <button onClick={start}>Start the exam</button>
   </div>;
