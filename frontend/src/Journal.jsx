@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useStore, fmt, today, num, edgeStats, modeOf, tradeR } from "./util.js";
+import { useStore, fmt, today, num, edgeStats, modeOf, tradeR, journalRows } from "./util.js";
+import { honesty } from "./gates.js";
 export { modeOf, tradeR };
 import { PageHero, EdgeGate } from "./pages.jsx";
 
@@ -123,10 +124,14 @@ export default function Journal() {
   const save = t => { setList(t.id ? list.map(x => (x.id === t.id ? t : x)) : [{ ...t, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }, ...list]); setEdit(null); };
   const del = t => { if (confirm(`Delete the ${t.coin} trade from ${t.date}? This cannot be undone.`)) setList(list.filter(x => x.id !== t.id)); };
   const sorted = [...list].sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+  const warn = honesty(journalRows(list), today());
   return <>
     <PageHero kicker="Your record" title="Trade journal" img="/brand/unit-5.svg">
       Log every trade — paper or real — with the plan written before entry. Your expectancy by setup tells you what to keep. <Link to="/lesson/journal">How to journal →</Link>
     </PageHero>
+    {warn.length > 0 && <section className="card honesty"><h2>Honesty checks</h2>
+      {warn.map(w => <p key={w.id}>⚠ {w.msg}{w.ids && <> <button className="ghost" onClick={() => setList(list.map(t => (w.ids.includes(t.id) ? { ...t, mode: "practice" } : t)))}>Mark {w.ids.length === 1 ? "it" : "them"} as practice</button></>}</p>)}
+      <p className="muted">The paper and real gates on the home page stay closed until these are fixed.</p></section>}
     <section className="card"><h2>Stats</h2><Stats list={list} /></section>
     <Weekly list={list} />
     {edit ? <Form key={edit.id || "new"} start={edit} onSave={save} onCancel={() => setEdit(null)} />

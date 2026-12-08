@@ -1,8 +1,8 @@
 import { lazy, Suspense, useMemo, useState, useRef, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
-import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF, shuffle, liveClosed, modeOf, tradeR } from "./util.js";
-import { gates } from "./gates.js";
+import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF, shuffle, liveClosed, modeOf, tradeR, journalRows } from "./util.js";
+import { gates, honesty } from "./gates.js";
 import { PRACTICE, CHARTS } from "./practice.js";
 import { TERMS } from "./glossary-terms.js";
 const ChartExercise = lazy(() => import("./ChartExercise.jsx")); // pulls in the charting library only when a chart is shown
@@ -54,7 +54,7 @@ export function Home() {
   const act = read("activity", {}), todayN = act[today()] || 0, st = streak(act);
   const last = LESSONS.find(l => l.id === localStorage.getItem("tt_last"));
   const closed = m => read("journal", []).filter(x => modeOf(x) === m).map(x => ({ r: tradeR(x), date: x.date, followed: x.followed })).filter(x => x.r !== null);
-  const road = gates({ lessonsPassed: done, lessonsTotal: LESSONS.length, examBest: exam?.best ?? null, drill: d, trainerR: t.map(x => x.r), paper: closed("paper"), real: closed("real") }, edgeStats);
+  const road = gates({ lessonsPassed: done, lessonsTotal: LESSONS.length, examBest: exam?.best ?? null, drill: d, trainerR: t.map(x => x.r), paper: closed("paper"), real: closed("real"), warnings: honesty(journalRows(read("journal", [])), today()).length }, edgeStats);
   return <>
     <section className="hero">
       <div>

@@ -177,4 +177,5 @@ export function tradeR(t) {
   return (x - e) * dir / risk - feeR;
 }
 // Journal trades that count toward milestones: closed, and paper or real (not trainer copies)
+export const journalRows = j => j.map(t => ({ id: t.id, mode: modeOf(t), r: tradeR(t), coin: t.coin, setup: t.setup, date: t.date, open: t.exit === "" || t.exit == null }));
 export const liveClosed = j => j.filter(t => modeOf(t) !== "practice" && tradeR(t) !== null).length;

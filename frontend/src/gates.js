@@ -2,7 +2,8 @@
 // edgeStats is passed in from util.js. paper / real: closed journal trades as { r, date: "YYYY-MM-DD", followed }.
 const days = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5;
 
-export function gates({ lessonsPassed, lessonsTotal, examBest, drill, trainerR, paper, real }, edgeStats) {
+export function gates({ lessonsPassed, lessonsTotal, examBest, drill, trainerR, paper, real, warnings = 0 }, edgeStats) {
+  const clean = [warnings === 0, `No honesty warnings in the journal (${warnings})`, "/journal"];
   const tr = edgeStats(trainerR), pp = edgeStats(paper.map(t => t.r)), rl = edgeStats(real.map(t => t.r));
   const dates = paper.map(t => t.date).sort(), span = dates.length ? days(dates[0], dates.at(-1)) : 0;
   const followed = paper.length ? paper.filter(t => t.followed !== false).length / paper.length : 0;
@@ -23,13 +24,36 @@ export function gates({ lessonsPassed, lessonsTotal, examBest, drill, trainerR, 
       [paper.length > 0 && followed >= 0.9, `Plan followed on 90%+ (${paper.length ? pct(followed) : "—"})`, "/journal"],
       [!!pp && pp.mean > 0, `Paper expectancy above 0 (${pp ? f(pp.mean) : "—"})`, "/journal"],
       // "roughly matches the trainer": not clearly worse than the trainer's pessimistic bound
-      [!!pp && !!tr && pp.mean >= tr.low, `Not clearly worse than the trainer (${pp ? f(pp.mean) : "—"} vs trainer floor ${tr ? f(tr.low) : "—"})`, "/journal"]] },
+      [!!pp && !!tr && pp.mean >= tr.low, `Not clearly worse than the trainer (${pp ? f(pp.mean) : "—"} vs trainer floor ${tr ? f(tr.low) : "—"})`, "/journal"], clean] },
     { id: "real", name: "Real money, tiny", checks: [
       [real.length >= 100, `100 closed real trades at 0.25% risk (${real.length})`, "/journal"],
-      [!!rl && !!pp && rl.mean >= pp.low, `Within paper's error band (${rl ? f(rl.mean) : "—"} vs paper floor ${pp ? f(pp.low) : "—"})`, "/journal"]] },
+      [!!rl && !!pp && rl.mean >= pp.low, `Within paper's error band (${rl ? f(rl.mean) : "—"} vs paper floor ${pp ? f(pp.low) : "—"})`, "/journal"], clean] },
     { id: "scale", name: "Scale slowly", checks: [] },
   ].map(g => ({ ...g, done: g.checks.length > 0 && g.checks.every(c => c[0]) }));
   // you are on the first stage not yet passed; later stages can't count before earlier ones
   const at = list.findIndex(g => !g.done);
   return { list: list.map((g, i) => ({ ...g, done: i < at })), at };
+}
+
+// Ways a journal can flatter itself. rows: { id, mode, r (null = open/incomplete), coin, setup, date, open }. Returns warnings.
+const coinOf = c => (c || "").trim().toUpperCase().replace(/\s*\(PRACTICE\)$/, "").replace(/[/-]?USDT?$/, "");
+const monday = d => { const t = Date.parse(d), wd = (new Date(t).getUTCDay() + 6) % 7; return new Date(t - wd * 864e5).toISOString().slice(0, 10); };
+export function honesty(rows, today) {
+  const out = [], top = (xs, key) => Object.entries(xs.reduce((m, x) => ((m[key(x)] = (m[key(x)] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1])[0];
+  const relabelled = rows.filter(t => t.mode !== "practice" && (/\(practice\)/i.test(t.coin) || t.setup === "Chart trainer"));
+  if (relabelled.length) out.push({ id: "relabelled", ids: relabelled.map(t => t.id),
+    msg: `${relabelled.length} chart-trainer ${relabelled.length === 1 ? "copy is" : "copies are"} marked paper or real. Trainer trades are practice: counting them as live trades inflates your paper and real results.` });
+  const stale = rows.filter(t => t.open && t.mode !== "practice" && (Date.parse(today) - Date.parse(t.date)) / 864e5 >= 14);
+  if (stale.length) out.push({ id: "stale",
+    msg: `${stale.length} paper or real ${stale.length === 1 ? "trade has" : "trades have"} been open for 14+ days. Open trades don't count in your stats, so a loser left open is a loser hidden — close ${stale.length === 1 ? "it" : "them"} with the real exit or today's price.` });
+  for (const mode of ["paper", "real"]) {
+    const c = rows.filter(t => t.mode === mode && t.r !== null);
+    if (c.length < 10) continue;
+    const [coin, nc] = top(c, t => coinOf(t.coin)), [wk, nw] = top(c, t => monday(t.date));
+    if (nc / c.length > 0.5) out.push({ id: mode + "-coin",
+      msg: `${Math.round(nc / c.length * 100)}% of your closed ${mode} trades are ${coin || "one coin"}. A result on one coin may just be that coin's trend — spread across 3+ coins.` });
+    if (nw / c.length > 0.5) out.push({ id: mode + "-week",
+      msg: `${nw} of your ${c.length} closed ${mode} trades fall in the week of ${wk}. One week is one market mood — spread trades over months before trusting the numbers.` });
+  }
+  return out;
 }

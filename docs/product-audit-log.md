@@ -37,4 +37,4 @@ Each `/audit-all` run appends a block here. Before proposing upgrades, check thi
 - AI quota indicator — backend change for little learner value.
 - Rate limits on PUT /progress and register, trusted client-IP header — real, but a security-hardening task, not product work.
 
-**Shipped 2026-12-08 (same day):** all 4 bugs above, and every quick win: unbiased quiz shuffle, local data kept on 401 logout, chronological journal drawdown, milestone counts closed paper/real trades, exam misses feed Mixed review, "Use my trainer stats" on the equity simulator, best quiz score in the lesson list, `sim` synced. Top 5 roadmap: item 1 (gate tracker on Home) shipped the same day; items 2–5 not started.
+**Shipped 2026-12-08 (same day):** all 4 bugs above, and every quick win: unbiased quiz shuffle, local data kept on 401 logout, chronological journal drawdown, milestone counts closed paper/real trades, exam misses feed Mixed review, "Use my trainer stats" on the equity simulator, best quiz score in the lesson list, `sim` synced. Top 5 roadmap: item 1 (gate tracker on Home) shipped the same day; item 2 (journal honesty checks) shipped 2026-12-09; items 3–5 not started.
