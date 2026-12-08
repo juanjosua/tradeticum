@@ -1,5 +1,34 @@
 // New lessons for units 1–3 (foundations, risk, charts). Units and order are set in lessons.js.
 export const A = [
+{ id:"path", title:"Your path: from zero to real money, with gates",
+body:`
+<p>This course is long on purpose. Before lesson 2, here is the whole road and — more important — the <b>gates</b>: measurable tests you must pass before moving on. Most people who lose money skip straight to step 5.</p>
+<h3>The road</h3>
+<ol>
+<li><b>Learn</b> — pass every lesson quiz and the final exam (80%+). Gate: the milestones on the home page.</li>
+<li><b>Drill the math</b> — 50 risk drills correct at 90%+. Sizing must be automatic before any chart work matters.</li>
+<li><b>Practise decisions</b> in the chart trainer. Gate: <b>100+ trades and expectancy − 2 standard errors above 0</b>, fees included. Lesson "Statistics" explains why "positive" alone isn't enough.</li>
+<li><b>Paper trade live markets</b> for at least 2 months / 50+ trades, journaled as "paper". Gate: you followed your plan on 90%+ of trades, and paper expectancy is above zero and roughly matches the trainer.</li>
+<li><b>Real money, tiny</b>: spot only, no leverage, risk <b>0.25%</b> per trade, for 100 trades, journaled as "real". Gate: real results stay within the paper results' error band.</li>
+<li><b>Scale slowly</b>: 0.25% → 0.5% → 0.75% → 1%, each step only after another 100 trades that hold up. If you fall 10% from your equity peak, drop back one step.</li>
+</ol>
+<h3>What it looks like in rupiah</h3>
+<p>Say your trading capital is <b>Rp 5,000,000</b> — money you could lose entirely without changing your life (not rent, not emergency savings, not borrowed). At 0.25% risk, each trade risks <b>Rp 12,500</b>. With a stop 2% below entry, the position is Rp 12,500 ÷ 0.02 = <b>Rp 625,000</b>. That feels small. It is supposed to: at this stage you are paying tuition to learn how you behave with real money, not trying to get rich.</p>
+<h3>Getting set up (when you reach step 5)</h3>
+<ul>
+<li>Use an exchange that is <b>licensed for Indonesian users</b> (crypto is supervised by OJK since January 2025, earlier by Bappebti). Check the regulator's list yourself — never a link from a chat group.</li>
+<li>Expect KYC (ID card and selfie), IDR deposit by bank transfer, and a minimum order size — check it fits your position sizes.</li>
+<li>Turn on 2FA with an authenticator app, never SMS alone. Withdraw long-term holdings to your own wallet (lesson: Custody).</li>
+<li>Stay on <b>spot</b> until your real-money gate is passed. Perpetual futures add funding, liquidation and the temptation to size up.</li>
+</ul>
+<h3>Why gates and not dates</h3>
+<p>Nobody can promise how long this takes. Some people pass the trainer gate in a few months; many never do — and finding that out on practice charts is the cheapest lesson in trading. A gate failed is information, not a disaster.</p>
+<div class="key">Takeaway: learn → drill → prove it in practice → paper → tiny real → scale. Move forward only when the numbers say so.</div>`,
+quiz:[
+{q:"When are you ready to move from the chart trainer to paper trading?", o:["After 20 winning trades","After 100+ trades with expectancy − 2 standard errors above 0","When you feel confident","After one month"], a:1, why:"Feelings and short streaks are mostly luck. The gate is statistical: enough trades that even the pessimistic end of the error band is profitable."},
+{q:"Capital Rp 5,000,000, risk 0.25%, stop 2% below entry. Position size?", o:["Rp 12,500","Rp 100,000","Rp 625,000","Rp 5,000,000"], a:2, why:"Risk = Rp 5,000,000 × 0.25% = Rp 12,500. Position = risk ÷ stop distance = 12,500 ÷ 0.02 = Rp 625,000."},
+{q:"Your first real-money trades should be…", o:["Perps with 10× to make it worthwhile","Spot, no leverage, 0.25% risk","All capital in one coin","Whatever your friends trade"], a:1, why:"The first real stage tests your behaviour with real money. Spot and tiny risk keep mistakes cheap; leverage adds liquidation risk you don't need yet."},
+{q:"You are down 10% from your equity peak after scaling to 0.75% risk. Your plan says…", o:["Double risk to win it back","Drop back one step to 0.5%","Stop journaling","Switch to a new strategy today"], a:1, why:"A drawdown at a new size is a sign the size or the edge hasn't held up. Stepping back protects the account while you check your journal."}]},
 { id:"landscape", title:"The crypto market landscape",
 body:`
 <p>Before trading anything, know what you are trading and how this market differs from stocks or forex.</p>
@@ -136,10 +165,10 @@ quiz:[
 { id:"volsizing", title:"Volatility-based sizing, Kelly and scaling",
 body:`
 <h3>Size to volatility</h3>
-<p>Volatile coins need wider stops; wider stops mean smaller size (from the sizing formula). Using <b>ATR</b> makes this automatic: stop = entry − k × ATR (often k = 1.5–3), then size = risk $ ÷ (k × ATR). Every trade then carries the same dollar risk whatever the coin's volatility.</p>
+<p>Volatile coins need wider stops; wider stops mean smaller size (from the sizing formula). Using <b>ATR</b> (Average True Range: the average full range of the last ~14 candles — how far price typically moves per bar) makes this automatic: stop = entry − k × ATR (often k = 1.5–3), then size = risk $ ÷ (k × ATR). Every trade then carries the same dollar risk whatever the coin's volatility.</p>
 <h3>Kelly criterion</h3>
 <p>Kelly gives the bet fraction that maximises long-run growth: <code>f* = W − (1 − W) ÷ R</code>, where W = win rate, R = average win ÷ average loss.</p>
-<p>Example: W = 45%, R = 2 → f* = 0.45 − 0.55 ÷ 2 = <b>17.5%</b> risk per trade. That is extremely aggressive: drawdowns of 50%+ are normal at full Kelly, and your W and R are only estimates. Professionals use <b>quarter-Kelly or less</b>, which in practice lands near the 0.5–2% rule.</p>
+<p>Example: W = 45%, R = 2 → f* = 0.45 − 0.55 ÷ 2 = <b>17.5%</b> risk per trade. That is extremely aggressive: drawdowns of 50%+ are normal at full Kelly, and your W and R are only estimates. Even <b>quarter-Kelly</b> here is 4.4% — still far above the 0.5–2% most professionals risk, because W and R are noisy estimates and real drawdowns hurt more than the math says. Treat Kelly as an <b>upper bound</b>, never a target.</p>
 <h3>Scaling in and out</h3>
 <ul>
 <li><b>Scaling in</b>: enter in parts (e.g. half at the level, half on confirmation). Total risk across all parts must still be ≤ your 1R.</li>

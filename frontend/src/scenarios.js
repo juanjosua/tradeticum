@@ -27,7 +27,7 @@ export const SCENARIOS = [
     why: "Scheduled news causes spikes and slippage that blow through stops. Waiting costs a little; being caught by the spike can cost a lot." },
   { lesson: "journal", q: "You've had 6 losses in a row following your rules. What's the right first step?",
     o: ["Change the strategy immediately", "Check whether the streak is normal for your win rate and whether you followed the rules", "Increase size to win it back", "Stop journaling — it's depressing"], a: 1,
-    why: "At a 40% win rate, 6 losses in a row will happen regularly over a few hundred trades. Check rule-following first; judge the system on 30+ trades, not a streak." },
+    why: "At a 40% win rate, 6 losses in a row will happen regularly over a few hundred trades. Check rule-following first; judge the system on 100+ trades, not a streak." },
   { lesson: "scams", q: "A Telegram group promises 5% daily returns and shows screenshots of big wins. A member DMs you to join a 'VIP' signal service. What do you do?",
     o: ["Try with a small amount", "Ignore and block — guaranteed returns are a scam", "Ask for more screenshots", "Pay for one month to test"], a: 1,
     why: "Nobody sustains 5% a day. Screenshots are easy to fake, and unsolicited DMs are the classic hook." },

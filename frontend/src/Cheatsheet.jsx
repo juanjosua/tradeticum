@@ -25,7 +25,7 @@ export default function Cheatsheet() {
           <li>R multiple = result ÷ initial risk</li>
           <li>Expectancy = win% × avg win − loss% × avg loss</li>
           <li>Break-even win rate = 1 ÷ (1 + R:R)</li>
-          <li>Liquidation (isolated, approx.) ≈ entry × (1 − 1/leverage) for a long, × (1 + 1/leverage) for a short</li>
+          <li>Liquidation (isolated, approx.) ≈ entry × (1 − 1/leverage + MMR) for a long, × (1 + 1/leverage − MMR) for a short (MMR = maintenance margin, ~0.5%)</li>
           <li>Recovery needed = loss ÷ (1 − loss)</li>
           <li>Profit factor = gross profit ÷ gross loss</li>
         </ul>
@@ -57,8 +57,8 @@ export default function Cheatsheet() {
       <S title="Your process">
         <ul>
           <li>Journal every trade: setup, plan, R, emotion, rule followed?</li>
-          <li>Judge a system on 30+ trades, not a streak.</li>
-          <li>Path: lessons → drills → chart practice → 100+ practice trades positive after fees → paper trade live → small real size.</li>
+          <li>Judge a system on 100+ trades, not a streak — and trust it only when expectancy − 2 × standard error is above 0.</li>
+          <li>Path: lessons → drills → chart practice → 100+ practice trades with expectancy − 2 SE above 0 → paper trade live → small real size.</li>
           <li>Keep only trading money on exchanges.</li>
         </ul>
       </S>

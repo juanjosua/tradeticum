@@ -2,7 +2,7 @@ import { Link } from "react-router-dom";
 import { LESSONS } from "./lessons.js";
 import { PageHero } from "./pages.jsx";
 import { TERMS } from "./glossary-terms.js";
-import { read, lessonDone, PASS, DAILY_GOAL } from "./util.js";
+import { read, lessonDone, PASS, DAILY_GOAL, edgeStats, PROOF } from "./util.js";
 
 // Badges derived from progress that already exists — nothing new is stored.
 function longestStreak(act) {
@@ -19,7 +19,7 @@ function longestStreak(act) {
 export function achievements() {
   const quiz = read("quiz", {}), drill = read("drill", { n: 0, ok: 0 }), cx = read("chartex", { n: 0, ok: 0 }), trades = read("trades", []);
   const journal = read("journal", []), exam = read("exam", null), cards = read("cards", {}), notes = read("notes", {}), act = read("activity", {}), reviews = read("reviews", {});
-  const passed = LESSONS.filter(l => lessonDone(quiz, l.id)).length, totR = trades.reduce((s, t) => s + t.r, 0);
+  const passed = LESSONS.filter(l => lessonDone(quiz, l.id)).length;
   const learned = Object.values(cards).filter(c => c.box >= 3).length, ls = longestStreak(act), goals = Object.values(act).filter(n => n >= DAILY_GOAL).length;
   const noted = Object.values(notes).filter(t => t.trim().length > 20).length;
   return [
@@ -42,7 +42,7 @@ export function achievements() {
     ["Proof", [
       ["First trade", "Place a practice trade in the chart trainer", trades.length >= 1],
       ["Sample size", "100 practice trades", trades.length >= 100],
-      ["Edge?", "Positive expectancy over 100+ practice trades", trades.length >= 100 && totR > 0],
+      ["Edge?", `Practice edge proven: ${PROOF}`, !!edgeStats(trades.map(t => t.r))?.proven],
       ["Record keeper", "30 trades in your journal", journal.length >= 30],
       ["Honest review", "Write 4 weekly reviews", Object.values(reviews).filter(t => t.trim()).length >= 4],
     ]],

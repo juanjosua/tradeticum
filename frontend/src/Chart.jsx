@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createChart } from "lightweight-charts";
-import { useStore, fmt, pick, rnd, askAI, loadCandles, read, save, today } from "./util.js";
-import { PageHero } from "./pages.jsx";
+import { useStore, fmt, pick, rnd, askAI, loadCandles, read, save, today, edgeStats } from "./util.js";
+import { PageHero, EdgeGate } from "./pages.jsx";
 
 const SHOW = 150, MAXHOLD = 60, FEE = 0.0005; // taker fee per side
 let CANDLES = null; // fetched once per visit
@@ -95,7 +95,7 @@ export default function Chart() {
   // copy the finished practice trade into the journal, so practice and real trades are reviewed the same way
   const toJournal = () => {
     const r2 = x => +x.toFixed(4);
-    const j = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: today(), coin: `${game.coin} (practice)`, side: st.side, setup: "Chart trainer", tf: game.tf,
+    const j = { id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), date: today(), coin: `${game.coin} (practice)`, side: st.side, setup: "Chart trainer", tf: game.tf, mode: "practice",
       entry: String(r2(game.entry)), stop: String(r2(st.stop)), target: String(r2(st.target)), size: "1", exit: String(r2(st.exit)), fees: String(r2((game.entry + st.exit) * FEE)), // size 1 so the journal's R includes the same fees
       emotion: 3, followed: true,
       notes: `Chart trainer, ${game.date}. Exit: ${st.why}. Trainer result after fees: ${fmt(st.r)}R.`, checks: [] };
@@ -158,8 +158,7 @@ export default function Chart() {
 
 function Stats({ t, reset }) {
   if (!t.length) return null;
-  const wins = t.filter(x => x.r > 0).length, tot = t.reduce((s, x) => s + x.r, 0);
-  let peak = 0, eq = 0, dd = 0; t.forEach(x => { eq += x.r; peak = Math.max(peak, eq); dd = Math.max(dd, peak - eq); });
+  const wins = t.filter(x => x.r > 0).length, tot = t.reduce((s, x) => s + x.r, 0), e = edgeStats(t.map(x => x.r)), dd = e.maxDD;
   const S = ({ l, v, c }) => <div className="card stat"><span className="muted">{l}</span><b className={c}>{v}</b></div>;
   return <>
     <h2>Your practice stats</h2>
@@ -168,6 +167,7 @@ function Stats({ t, reset }) {
       <S l="Expectancy" v={fmt(tot / t.length) + "R"} c={tot >= 0 ? "good" : "bad"} /><S l="Total" v={fmt(tot) + "R"} />
       <S l="Max drawdown" v={fmt(dd) + "R"} /><S l="Avg planned R:R" v={fmt(t.reduce((s, x) => s + x.plannedRR, 0) / t.length)} />
     </div>
-    <p className="muted">{t.length < 50 ? "Under 50 trades: these numbers are still mostly noise." : "Compare: are your losses from setups, or from stops too tight for ATR?"} <button className="ghost" onClick={reset}>Reset stats</button></p>
+    <EdgeGate e={e} />
+    <p className="muted">{t.length < 100 ? "Under 100 trades: these numbers are still mostly noise." : "Compare: are your losses from setups, or from stops too tight for ATR?"} <button className="ghost" onClick={reset}>Reset stats</button></p>
   </>;
 }

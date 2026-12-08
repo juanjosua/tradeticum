@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState, useRef, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
-import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num } from "./util.js";
+import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF } from "./util.js";
 import { PRACTICE, CHARTS } from "./practice.js";
 import { TERMS } from "./glossary-terms.js";
 const ChartExercise = lazy(() => import("./ChartExercise.jsx")); // pulls in the charting library only when a chart is shown
@@ -35,7 +35,7 @@ function StartHere({ fresh }) {
     <ol>
       <li><b><Link to="/learn">Learn</Link></b> — read a lesson, do its practice, pass the quiz (80%). Start at lesson 1; risk comes before charts on purpose.</li>
       <li><b>Drill daily</b> — the <Link to="/daily">daily challenge</Link>, <Link to="/drills">risk drills</Link> and <Link to="/review">flashcards</Link>. Ten actions a day builds the habit.</li>
-      <li><b>Practise decisions</b> — the <Link to="/chart">chart trainer</Link> shows real past charts with the coin hidden. Aim for 100+ trades with positive expectancy after fees.</li>
+      <li><b>Practise decisions</b> — the <Link to="/chart">chart trainer</Link> shows real past charts with the coin hidden. Aim for 100+ trades whose expectancy stays above zero after subtracting 2 standard errors.</li>
       <li><b>Keep a record</b> — log trades and weekly reviews in the <Link to="/journal">journal</Link>. Real money only after the numbers prove an edge.</li>
     </ol>
     <p className="row"><Link className="btn" to={`/lesson/${LESSONS[0].id}`}>Start lesson 1</Link><button className="ghost" onClick={() => { localStorage.setItem("tt_hideintro", "1"); setHide(true); }}>Got it, hide this</button>
@@ -56,7 +56,7 @@ export function Home() {
     [done === LESSONS.length, "Pass every lesson quiz"],
     [d.ok >= 50 && d.ok / d.n >= 0.9, "50 risk drills correct at 90%+ accuracy"],
     [t.length >= 100, "100 practice trades in the chart trainer"],
-    [t.length >= 100 && totR > 0, "Positive expectancy over 100+ practice trades (fees included)"],
+    [!!edgeStats(t.map(x => x.r))?.proven, `Edge proven in practice: ${PROOF} (fees included)`],
     [cx.n >= 200 && cx.ok / cx.n >= 0.8, "200 chart exercises at 80%+ accuracy"],
     [exam?.best >= PASS, `Pass the final exam (${PASS * 100}%+)`],
     [jn >= 30, "30 trades logged in your journal"],
@@ -68,7 +68,7 @@ export function Home() {
         <p className="muted">Risk first, charts second, proof before money. Read, pass the quiz, drill the math, then practise decisions on real (hidden) charts. Stuck? Ask the AI tutor on any lesson.</p>
         <Link className="btn" to={next ? `/lesson/${next.id}` : "/chart"}>{next ? (done ? "Continue the path" : "Start learning") : "Open chart trainer"}</Link>
         {last && last.id !== next?.id && <p style={{ fontSize: ".9rem", margin: ".2rem 0" }}>Last opened: <Link to={`/lesson/${last.id}`}>{last.title}</Link></p>}
-        <p className="muted" style={{ fontSize: ".9rem" }}>{next ? <>Next up: <b>{next.title}</b></> : "All lessons passed — now prove it: 100+ practice trades with positive expectancy after fees."}</p>
+        <p className="muted" style={{ fontSize: ".9rem" }}>{next ? <>Next up: <b>{next.title}</b></> : `All lessons passed — now prove it in the chart trainer: ${PROOF}.`}</p>
       </div>
       <img src="/brand/hero.svg" alt="A long trade with entry, a stop one R below and a target two R above" width="560" height="360" />
     </section>
@@ -308,6 +308,16 @@ const DRILL_NAMES = { size: "Position size", posval: "Position value", breakeven
   atrsize: "ATR sizing", fees: "Fee drag", feeshare: "Fees vs risk", rr: "Reward : risk", profitfactor: "Profit factor", stderr: "Standard error",
   fdv: "Locked supply", mcap: "Market cap", annvol: "Annualised volatility" };
 
+// Verdict on a series of R results: expectancy ± 2 standard errors, the same test as the lessons and milestones.
+export function EdgeGate({ e, label = "" }) {
+  if (!e) return null;
+  const [c, msg] = e.proven ? ["good", "Edge proven on this sample — the whole error band is above zero."]
+    : e.n > 1 && e.mean + 2 * e.se < 0 ? ["bad", "Losing so far — the whole error band is below zero. Rework or drop the setup."]
+    : e.n < 100 ? ["", `Too early to judge: ${100 - e.n} more trades to reach 100.`]
+    : ["", "Not proven yet: the error band still includes zero."];
+  return <p className="edgegate">{label}Expectancy <b>{fmt(e.mean)}R ± {e.n > 1 ? fmt(2 * e.se) : "?"}R</b> <span className="muted">(2 standard errors, {e.n} trades)</span> — <span className={c}>{msg}</span> <Link to="/lesson/stats">Why this test?</Link></p>;
+}
+
 export function Drills() {
   const [d, setD] = useStore("drill", { n: 0, ok: 0 });
   const [focus, setFocus] = useState("mix");
@@ -368,7 +378,7 @@ export function Calc() {
       <p>Risk: <b>${fmt(riskUsd)}</b> · Size: <b>{fmt(size, 6)}</b> coins · Position value: <b>${fmt(value)}</b></p>
       <p>Margin at {lev}×: <b>${fmt(margin)}</b> {margin > acc && <span className="bad">— more than your account; raise leverage or skip</span>}</p>
       <p>Liquidation ≈ <b>${fmt(liq, 4)}</b> {liqFirst ? <span className="bad">— hit BEFORE your stop. Lower the leverage.</span> : <span className="good">— beyond your stop ✓</span>}</p>
-      <p>Round-trip taker fees ≈ ${fmt(fees)} ({fmt(fees / riskUsd * 100, 1)}% of your risk)</p>
+      <p>Round-trip taker fees (0.05% per side, futures; spot is often 0.1% per side) ≈ ${fmt(fees)} ({fmt(fees / riskUsd * 100, 1)}% of your risk)</p>
       {rr !== null && <p>Reward : risk = <b className={rr >= 2 ? "good" : "bad"}>{fmt(rr)} : 1</b> {rr < 2 && "— below 2R, check your setup"}</p>}
     </>;
   }

@@ -1,13 +1,16 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useStore, fmt, today, num } from "./util.js";
-import { PageHero } from "./pages.jsx";
+import { useStore, fmt, today, num, edgeStats } from "./util.js";
+import { PageHero, EdgeGate } from "./pages.jsx";
 
 // Trade journal: real or paper trades, synced with the rest of the progress (store "journal").
 const CHECKS = ["Higher-timeframe bias clear", "One of my setups", "Entry and order type planned", "Stop where the idea is wrong (≥ ~1 ATR)",
   "Target ≥ 2R before the next level", "Size from the formula, liquidation far away", "No news / funding / event risk", "Calm — no revenge, under daily limit"];
-const blank = () => ({ date: today(), coin: "", side: "long", setup: "", tf: "4h", entry: "", stop: "", target: "", size: "", exit: "", fees: "", emotion: 3, followed: true, notes: "", checks: [] });
+const blank = () => ({ date: today(), coin: "", side: "long", setup: "", tf: "4h", mode: "paper", entry: "", stop: "", target: "", size: "", exit: "", fees: "", emotion: 3, followed: true, notes: "", checks: [] });
 
+// practice = chart trainer, paper = live market without money, real = real money. Old entries have no mode.
+const MODES = { practice: "Practice (trainer)", paper: "Paper (live, no money)", real: "Real money" };
+export const modeOf = t => t.mode || (/\(practice\)/.test(t.coin) ? "practice" : "paper");
 // R multiple after fees; null while the trade is open or the numbers are incomplete
 export function tradeR(t) {
   const e = num(t.entry), s = num(t.stop), x = num(t.exit), dir = t.side === "short" ? -1 : 1;
@@ -21,13 +24,13 @@ function stats(list) {
   const rs = list.map(tradeR).filter(r => r !== null);
   if (!rs.length) return null;
   const wins = rs.filter(r => r > 0), sum = a => a.reduce((x, y) => x + y, 0), gl = -sum(rs.filter(r => r < 0));
-  return { n: rs.length, win: wins.length / rs.length, exp: sum(rs) / rs.length, total: sum(rs), pf: gl > 0 ? sum(wins) / gl : sum(wins) > 0 ? Infinity : 0 };
+  return { rs, n: rs.length, win: wins.length / rs.length, exp: sum(rs) / rs.length, total: sum(rs), pf: gl > 0 ? sum(wins) / gl : sum(wins) > 0 ? Infinity : 0 };
 }
 
 function exportCSV(list) {
-  const cols = ["date", "coin", "side", "setup", "tf", "entry", "stop", "target", "size", "exit", "fees", "emotion", "followed", "notes"];
+  const cols = ["date", "mode", "coin", "side", "setup", "tf", "entry", "stop", "target", "size", "exit", "fees", "emotion", "followed", "notes"];
   const q = v => `"${String(v ?? "").replace(/"/g, '""')}"`;
-  const rows = [[...cols, "R", "pnl", "checklist"].join(","), ...list.map(t => [...cols.map(c => q(t[c])), q(tradeR(t)?.toFixed(2)), q(pnl(t)?.toFixed(2)), q(`${t.checks?.length || 0}/8`)].join(","))];
+  const rows = [[...cols, "R", "pnl", "checklist"].join(","), ...list.map(t => [...cols.map(c => q(c === "mode" ? modeOf(t) : t[c])), q(tradeR(t)?.toFixed(2)), q(pnl(t)?.toFixed(2)), q(`${t.checks?.length || 0}/8`)].join(","))];
   const a = document.createElement("a");
   a.href = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" }));
   a.download = `tradeticum-journal-${today()}.csv`;
@@ -48,9 +51,10 @@ function Stats({ list }) {
       <div><b>{fmt(all.total, 1)}R</b><span>total</span></div>
       <div><b>{all.pf === Infinity ? "∞" : fmt(all.pf, 2)}</b><span>profit factor</span></div>
     </div>
-    {all.n < 30 && <p className="muted">Under 30 trades these numbers are mostly noise — keep logging.</p>}
+    {Object.keys(MODES).map(m => { const rs = list.filter(t => modeOf(t) === m).map(tradeR).filter(r => r !== null); return rs.length > 0 && <EdgeGate key={m} e={edgeStats(rs)} label={MODES[m] + ": "} />; })}
+    <p className="muted">Judge each mode separately: real money should only grow once paper results match practice. <Link to="/lesson/path">The go-live gates →</Link></p>
     <table className="jtable"><thead><tr><th>Group</th><th>Trades</th><th>Win</th><th>Expectancy</th><th>Total</th></tr></thead>
-      <tbody>{by(t => "Setup: " + (t.setup || "none")).map(Row)}{by(t => t.followed ? "Plan followed" : "Plan broken").map(Row)}</tbody></table>
+      <tbody>{by(t => "Setup: " + (t.setup || "none")).map(Row)}{by(t => MODES[modeOf(t)]).map(Row)}{by(t => t.followed ? "Plan followed" : "Plan broken").map(Row)}</tbody></table>
   </>;
 }
 
@@ -95,6 +99,7 @@ function Form({ start, onSave, onCancel }) {
       {F("coin", "Coin", { placeholder: "BTC", required: true })}
       <label>Side<select value={t.side} onChange={set("side")}><option value="long">Long</option><option value="short">Short</option></select></label>
       {F("setup", "Setup", { placeholder: "e.g. pullback to EMA" })}
+      <label>Mode<select value={modeOf(t)} onChange={set("mode")}>{Object.entries(MODES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       <label>Timeframe<select value={t.tf} onChange={set("tf")}>{["5m", "15m", "1h", "4h", "1d", "1w"].map(x => <option key={x}>{x}</option>)}</select></label>
       {F("entry", "Entry", { inputMode: "decimal", required: true })}
       {F("stop", "Stop", { inputMode: "decimal", required: true })}
@@ -137,7 +142,7 @@ export default function Journal() {
     {sorted.length > 0 && <div className="card" style={{ overflowX: "auto" }}><table className="jtable">
       <thead><tr><th>Date</th><th>Coin</th><th>Side</th><th>Setup</th><th>Entry</th><th>Stop</th><th>Exit</th><th>R</th><th>Plan</th><th /></tr></thead>
       <tbody>{sorted.map(t => { const r = tradeR(t); return <tr key={t.id}>
-        <td>{t.date}</td><td>{t.coin}</td><td>{t.side}</td><td>{t.setup}</td><td>{t.entry}</td><td>{t.stop}</td>
+        <td>{t.date}</td><td>{t.coin} {modeOf(t) === "real" && <span className="pill">real</span>}</td><td>{t.side}</td><td>{t.setup}</td><td>{t.entry}</td><td>{t.stop}</td>
         <td>{t.exit === "" ? <span className="pill">open</span> : t.exit}</td>
         <td className={r === null ? "" : r > 0 ? "good" : "bad"}>{r === null ? "—" : fmt(r, 2) + "R"}</td>
         <td>{t.followed ? "✓" : "✗"} {t.checks?.length || 0}/8</td>

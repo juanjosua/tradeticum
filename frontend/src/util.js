@@ -86,6 +86,15 @@ export function num(x) {
   else s = s.replace(",", ".");
   return s === "" ? NaN : Number(s);
 }
+// The one "is my edge real?" test used everywhere: mean R, its standard error, and proven = 100+ trades with mean − 2·SE > 0.
+export function edgeStats(rs) {
+  const n = rs.length; if (!n) return null;
+  const mean = rs.reduce((a, b) => a + b, 0) / n;
+  const sd = n > 1 ? Math.sqrt(rs.reduce((a, r) => a + (r - mean) ** 2, 0) / (n - 1)) : 0, se = n > 1 ? sd / Math.sqrt(n) : Infinity;
+  let peak = 0, eq = 0, maxDD = 0; for (const r of rs) { eq += r; peak = Math.max(peak, eq); maxDD = Math.max(maxDD, peak - eq); }
+  return { n, mean, sd, se, low: mean - 2 * se, maxDD, proven: n >= 100 && mean - 2 * se > 0 };
+}
+export const PROOF = "100+ trades and expectancy − 2 standard errors above 0";
 export { read };
 
 export const PASS = 0.8;
@@ -135,7 +144,7 @@ export const GENS = {
   atrsize: () => { const risk = pick([10, 20, 25, 50, 100]), atr = pick([0.8, 1.5, 2, 3.2, 4.5, 120, 250]), k = pick([1.5, 2, 3]); const ans = risk / (k * atr);
     return { q: `Risk $${risk}, stop = ${k} × ATR, ATR = ${atr}. Position size in coins?`, ans, unit: "coins", how: `$${risk} ÷ (${k} × ${atr}) = ${fmt(ans, 4)} coins.` }; },
   fees: () => { const fee = pick([0.02, 0.04, 0.05, 0.075, 0.1]), n = pick([20, 50, 100, 200]); const ans = fee * 2 * n;
-    return { q: `Fee ${fee}% per side, ${n} round trips. Total fees as % of the notional traded per trade?`, ans, unit: "%", how: `${fee}% × 2 × ${n} = ${fmt(ans, 2)}%.` }; },
+    return { q: `Fee ${fee}% per side, ${n} round trips. Total fees as % of one position's size?`, ans, unit: "%", how: `${fee}% × 2 × ${n} = ${fmt(ans, 2)}%.` }; },
   feeshare: () => { const sp = pick([0.3, 0.5, 0.8, 1, 2, 3]), fee = pick([0.05, 0.1]); const ans = fee * 2 / sp * 100;
     return { q: `Stop is ${sp}% from entry; fees are ${fee}% per side (market in and out). Fees as % of your risk?`, ans, unit: "%", how: `${fee * 2}% ÷ ${sp}% = ${fmt(ans, 1)}% of the risk.` }; },
   rr: () => { const e = rnd(20, 300), d = rnd(2, 10), m = pick([1, 1.5, 2, 2.5, 3, 4]), side = pick(["long", "short"]);

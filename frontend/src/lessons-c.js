@@ -10,7 +10,7 @@ body:`
 <li>Avoid entering in the first seconds after news or during a spike — spreads are widest then.</li>
 </ul>
 <h3>Fees add up</h3>
-<p>At 0.05% taker per side, 100 round trips cost 10% of the notional traded. Reduce with maker orders, exchange fee tiers, and fee-discount programs. Track fees in your journal as their own line.</p>
+<p>At 0.05% taker per side, 100 round trips cost 10% of one position's size (0.05% × 2 sides × 100). Reduce with maker orders, exchange fee tiers, and fee-discount programs. Track fees in your journal as their own line.</p>
 <h3>Avoiding costly mistakes</h3>
 <ul>
 <li>Check side, size, leverage and margin mode <b>before</b> confirming. Fat-finger errors happen to everyone.</li>
@@ -77,7 +77,7 @@ body:`
 quiz:[
 {q:"Best use of price alerts?", o:["Replace stops","Let you step away until price reaches a planned level","Signal random entries","Nothing"], a:1},
 {q:"When should a trade be journaled?", o:["At month end","When you enter it","Only if it wins","Never"], a:1},
-{q:"It's 2 a.m., you're exhausted, and CPI just dropped. Best action?", o:["Trade it big","Skip it — fatigue hurts decisions","Remove stops","Double leverage"], a:1}]},
+{q:"It's 2 a.m. WIB, you're exhausted, and the FOMC rate decision just dropped. Best action?", o:["Trade it big","Skip it — fatigue hurts decisions","Remove stops","Double leverage"], a:1}]},
 
 { id:"backtest", title:"Backtesting properly",
 body:`

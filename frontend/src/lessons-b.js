@@ -39,7 +39,7 @@ body:`
 <h3>How volatility behaves</h3>
 <ul>
 <li><b>Clustering</b>: volatile days follow volatile days; quiet follows quiet.</li>
-<li><b>Compression → expansion</b>: long quiet ranges (narrow Bollinger Bands, low ATR) tend to end in big moves. Direction is unknown — the size of the move is the signal.</li>
+<li><b>Compression → expansion</b>: long quiet ranges (narrow Bollinger Bands — lines 2 standard deviations around a 20-period average that pinch together when price is quiet — and low ATR) tend to end in big moves. Direction is unknown — the size of the move is the signal.</li>
 <li>Volatility spikes on sell-offs more than on rallies (fear is faster than greed).</li>
 </ul>
 <h3>Using it</h3>
@@ -275,7 +275,7 @@ body:`
 <div class="key">Takeaway: your style must fit your life; most part-time traders do best swing trading.</div>`,
 quiz:[
 {q:"Why are fees more damaging for scalpers?", o:["Higher fee rates","Small targets make fees a large share of each trade","They pay funding","They can't use limits"], a:1},
-{q:"Best style for someone with a full-time job?", o:["Scalping","Day trading","Swing trading","None"], a:2},
+{q:"Usually the most practical style for someone with a full-time job?", o:["Scalping","Day trading","Swing trading","None"], a:2},
 {q:"A scalp goes against you and you decide to 'hold it long term'. This is…", o:["Good flexibility","A style-mixing mistake","Professional practice","Required by exchanges"], a:1}]},
 
 { id:"trendfollow", title:"Trend-following strategies",
@@ -285,7 +285,7 @@ body:`
 <ul>
 <li><b>Filter</b>: only long when price is above a rising long MA (e.g. 100–200 day), only short below a falling one.</li>
 <li><b>Entry</b>: breakout of an N-day high (the "Turtle" rules used 20 and 55 days) or pullback to a shorter MA.</li>
-<li><b>Exit</b>: trailing stop (e.g. N-day low, a moving average, or a multiple of ATR). No fixed target — let winners run.</li>
+<li><b>Exit</b>: trailing stop (e.g. N-day low, a moving average, or a multiple of ATR). No fixed target — let winners run. (The checklist's "target ≥ 2R" rule then reads as "room to run ≥ 2R before the next major level".)</li>
 </ul>
 <h3>What to expect</h3>
 <ul>
@@ -337,7 +337,7 @@ body:`
 <tr><td><b>Ranging</b></td><td>Quiet range: mean reversion, wait for breakout</td><td>Choppy: hardest — trade less or not at all</td></tr></table>
 <h3>Measuring the regime</h3>
 <ul>
-<li><b>Trend</b>: slope of the 50/200 MA, higher highs/lows, ADX above ~25.</li>
+<li><b>Trend</b>: slope of the 50/200 MA, higher highs/lows, ADX above ~25 (ADX, the Average Directional Index, is a 0–100 line that measures trend <i>strength</i>, not direction).</li>
 <li><b>Volatility</b>: ATR relative to its own average, Bollinger Band width, DVOL.</li>
 <li><b>Higher-timeframe context</b>: the daily regime matters more than the 15m one.</li>
 </ul>

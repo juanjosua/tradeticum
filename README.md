@@ -2,7 +2,7 @@
 
 A self-paced site to learn crypto trading properly: risk first, charts second, proof before money.
 
-- **Learn** — 54 lessons in 10 units, from foundations to going professional. Each has a quiz, worked calculations, hands-on tasks, auto-checked chart exercises on real anonymised charts, personal notes and glossary tooltips.
+- **Learn** — 55 lessons in 10 units (starting with the go-live path and its gates), from foundations to going professional. Each has a quiz, worked calculations, hands-on tasks, auto-checked chart exercises on real anonymised charts, personal notes and glossary tooltips.
 - **Chart gym** — endless mixed chart exercises (structure, candles, indicators, divergence, risk/execution) with per-skill accuracy, a daily goal and a streak.
 - **Review** — mixed review (missed questions come back first), "What would you do?" decision scenarios, and a 40-question final exam.
 - **Risk drills** — endless generated questions on position size, break-even win rate, expectancy, liquidation, R-multiples.

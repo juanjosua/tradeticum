@@ -15,7 +15,7 @@ export const PRACTICE = {
     "Do the same for a small-cap coin. How many times wider is its spread (in %)?",
     "Find your exchange's maker and taker fees for spot and for perps on its fee page." ] },
   ordertypes: { tasks: [
-    "On your exchange's demo or testnet, place a post-only limit order above the ask. Note what happens (it should be rejected or cancelled).",
+    "On your exchange's demo or testnet, place a post-only limit BUY order above the ask. Note what happens (it should be rejected or cancelled).",
     "On demo, open a small position with TP and SL attached at entry, set to reduce-only and triggered by mark price. Screenshot the order panel.",
     "Find where your exchange lets you choose 'mark price' vs 'last price' for stop triggers." ] },
   derivatives: { calc: ["funding", "basis"], tasks: [

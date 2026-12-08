@@ -3,6 +3,7 @@
 import { A } from "./lessons-a.js";
 import { B } from "./lessons-b.js";
 import { C } from "./lessons-c.js";
+import { WHY } from "./whys.js";
 
 const CORE = [
 { id:"markets", unit:"1 · Foundations", title:"How crypto markets actually work",
@@ -17,7 +18,7 @@ body:`
 <li><b>Stop (stop-market)</b> — becomes a market order once price touches a trigger. This is how a stop-loss works. In a fast crash it can fill well past your stop.</li>
 </ul>
 <h3>Spot vs perpetual futures</h3>
-<p><b>Spot</b>: you buy the actual coin. You can lose at most what you put in, and you can only profit when price goes up.</p>
+<p><b>Spot</b>: you buy the actual coin. You can lose at most what you put in, and in the simple case you profit only when price goes up. (Shorting on spot needs borrowing — margin trading — covered in Derivatives.)</p>
 <p><b>Perpetual futures (perps)</b>: a contract that tracks the price, with no expiry. You can go <b>long</b> or <b>short</b> and use <b>leverage</b>. To keep the perp near spot price, longs and shorts pay each other a <b>funding rate</b>, usually every 8 hours (some contracts every 1–4 hours). When everyone is long, longs pay shorts — holding a crowded position costs money.</p>
 <h3>Fees are not small</h3>
 <p>A typical taker fee is ~0.05% per side on perps, 0.1% on spot. Entering and exiting with market orders costs ~0.1% round trip. If your stop is 0.5% away, fees alone eat <b>a fifth of your risk</b> on every trade.</p>
@@ -101,14 +102,14 @@ body:`
 <h3>Expectancy</h3>
 <div class="key"><b>Expectancy (R per trade) = Win% × Avg win R − Loss% × Avg loss R</b></div>
 <p>Example: 45% wins averaging +1.8R, 55% losses averaging −1R → 0.45×1.8 − 0.55×1 = <b>+0.26R per trade</b>. Over 100 trades at 1% risk ≈ +26%.</p>
-<p>Expectancy only means something over a large sample. 10 trades tell you almost nothing; aim for 50–100+ before judging.</p>
+<p>Expectancy only means something over a large sample. 10 trades tell you almost nothing; aim for 100+ before judging, and even then check the error band (lesson: Statistics).</p>
 <div class="key">Takeaway: you do not need to be right most of the time. You need positive expectancy, measured honestly, after fees.</div>`,
 quiz:[
 {q:"You risked $25 and made $75. Result in R?", o:["+1R","+2R","+3R","+75R"], a:2},
 {q:"Break-even win rate at 2:1 reward-to-risk?", o:["25%","33%","50%","66%"], a:1, why:"1 / (1 + 2) = 33.3%."},
 {q:"Win rate 40%, average win +2R, average loss −1R. Expectancy?", o:["−0.2R","+0.2R","+0.4R","+0.8R"], a:1, why:"0.4×2 − 0.6×1 = 0.2R."},
 {q:"A strategy wins 70% of trades. Is it profitable?", o:["Yes, always","Not enough info — depends on win and loss sizes","No","Only on 1h"], a:1, why:"70% wins of +0.3R with 30% losses of −1R = −0.09R. Win rate alone means nothing."},
-{q:"Minimum sample to start trusting your stats?", o:["5 trades","10 trades","50–100+ trades","1 month regardless"], a:2}]},
+{q:"Minimum sample to start trusting your stats?", o:["5 trades","10 trades","100+ trades","1 month regardless"], a:2}]},
 
 { id:"candles", unit:"3 · Reading charts", title:"Candles and timeframes",
 body:`
@@ -136,7 +137,7 @@ body:`
 <li><b>Downtrend</b>: lower highs (LH) and lower lows (LL).</li>
 <li><b>Range</b>: highs and lows roughly flat — price bouncing between two levels.</li></ul>
 <h3>Break of structure</h3>
-<p>In an uptrend, the trend is intact while price holds above the last higher low. Losing that low is the first warning the trend may be over. Many traders place long stops just below the last HL for that reason: if it breaks, the idea is wrong.</p>
+<p>In an uptrend, the trend is intact while price holds above the last higher low. Losing that low is the first warning the trend may be over. Many traders place long stops just below the last HL for that reason: if it breaks, the idea is wrong. Put it a buffer <i>beyond</i> the wick (e.g. 0.5–1 × ATR), not exactly on it — obvious lows attract stop sweeps (see Key levels).</p>
 <h3>Trade with structure</h3>
 <ul><li>In uptrends, look to buy pullbacks toward the last HL or support — not to short tops.</li>
 <li>In downtrends, sell rallies.</li>
@@ -284,7 +285,7 @@ body:`
 <ol>
 <li><b>Learn</b> the lessons here and pass the quizzes.</li>
 <li><b>Drill</b> risk math until sizing is automatic.</li>
-<li><b>Practice</b> in the Chart trainer: 100+ trades with positive expectancy after fees.</li>
+<li><b>Practice</b> in the Chart trainer: 100+ trades whose expectancy after fees stays above zero even after subtracting 2 standard errors (the trainer shows this).</li>
 <li><b>Paper / demo trade</b> live markets for 1–2 months with full journaling. Live markets feel different from replays.</li>
 <li><b>Go live small</b>: risk 0.25–0.5% with money you can afford to lose. Compare live results to paper. Scale up slowly only if they match.</li>
 </ol>
@@ -302,7 +303,7 @@ quiz:[
 
 // Units run from the basics to professional practice. Each lesson id appears exactly once.
 export const UNITS = [
-  { name: "Foundations", art: "unit-1", ids: ["landscape", "custody", "markets", "ordertypes", "derivatives"] },
+  { name: "Foundations", art: "unit-1", ids: ["path", "landscape", "custody", "markets", "ordertypes", "derivatives"] },
   { name: "Risk first", art: "unit-2", ids: ["survival", "sizing", "leverage", "expectancy", "ruin", "volsizing"] },
   { name: "Reading charts", art: "unit-3", ids: ["charttypes", "candles", "mtf", "structure", "levels", "trendlines", "patterns", "volume", "indicators", "momentum", "fibonacci", "theories"] },
   { name: "Market internals", art: "unit-internals", ids: ["liquidity", "volatility", "derivdata", "orderflow", "options"] },
@@ -315,5 +316,7 @@ export const UNITS = [
 ];
 
 const byId = Object.fromEntries([...CORE, ...A, ...B, ...C].map(l => [l.id, l]));
-export const LESSONS = UNITS.flatMap((u, i) => u.ids.map(id => ({ ...byId[id], unit: `${i + 1} · ${u.name}`, art: u.art })));
+export const LESSONS = UNITS.flatMap((u, i) => u.ids.map(id => ({ ...byId[id], unit: `${i + 1} · ${u.name}`, art: u.art,
+  quiz: byId[id].quiz.map((q, qi) => ({ ...q, why: q.why || WHY[`${id}:${qi}`] })) })));
+if (LESSONS.some(l => l.quiz.some(q => !q.why))) throw new Error("curriculum: every quiz question needs a why (whys.js)");
 if (LESSONS.length !== Object.keys(byId).length || LESSONS.some(l => !l.title)) throw new Error("curriculum: every lesson must be placed exactly once");
