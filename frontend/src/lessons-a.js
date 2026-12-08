@@ -5,7 +5,7 @@ body:`
 <p>This course is long on purpose. Before lesson 2, here is the whole road and — more important — the <b>gates</b>: measurable tests you must pass before moving on. Most people who lose money skip straight to step 5.</p>
 <h3>The road</h3>
 <ol>
-<li><b>Learn</b> — pass every lesson quiz and the final exam (80%+). Gate: the milestones on the home page.</li>
+<li><b>Learn</b> — pass every lesson quiz and the final exam (80%+). Gate: tracked on the home page under "Your road to real money".</li>
 <li><b>Drill the math</b> — 50 risk drills correct at 90%+. Sizing must be automatic before any chart work matters.</li>
 <li><b>Practise decisions</b> in the chart trainer. Gate: <b>100+ trades and expectancy − 2 standard errors above 0</b>, fees included. Lesson "Statistics" explains why "positive" alone isn't enough.</li>
 <li><b>Paper trade live markets</b> for at least 2 months / 50+ trades, journaled as "paper". Gate: you followed your plan on 90%+ of trades, and paper expectancy is above zero and roughly matches the trainer.</li>

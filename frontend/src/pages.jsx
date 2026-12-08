@@ -1,7 +1,8 @@
 import { lazy, Suspense, useMemo, useState, useRef, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
-import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF, shuffle, liveClosed } from "./util.js";
+import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF, shuffle, liveClosed, modeOf, tradeR } from "./util.js";
+import { gates } from "./gates.js";
 import { PRACTICE, CHARTS } from "./practice.js";
 import { TERMS } from "./glossary-terms.js";
 const ChartExercise = lazy(() => import("./ChartExercise.jsx")); // pulls in the charting library only when a chart is shown
@@ -52,15 +53,8 @@ export function Home() {
   const cx = read("chartex", { n: 0, ok: 0 }), exam = read("exam", null), jn = liveClosed(read("journal", []));
   const act = read("activity", {}), todayN = act[today()] || 0, st = streak(act);
   const last = LESSONS.find(l => l.id === localStorage.getItem("tt_last"));
-  const ms = [
-    [done === LESSONS.length, "Pass every lesson quiz"],
-    [d.ok >= 50 && d.ok / d.n >= 0.9, "50 risk drills correct at 90%+ accuracy"],
-    [t.length >= 100, "100 practice trades in the chart trainer"],
-    [!!edgeStats(t.map(x => x.r))?.proven, `Edge proven in practice: ${PROOF} (fees included)`],
-    [cx.n >= 200 && cx.ok / cx.n >= 0.8, "200 chart exercises at 80%+ accuracy"],
-    [exam?.best >= PASS, `Pass the final exam (${PASS * 100}%+)`],
-    [jn >= 30, "30 closed paper or real trades in your journal"],
-  ];
+  const closed = m => read("journal", []).filter(x => modeOf(x) === m).map(x => ({ r: tradeR(x), date: x.date, followed: x.followed })).filter(x => x.r !== null);
+  const road = gates({ lessonsPassed: done, lessonsTotal: LESSONS.length, examBest: exam?.best ?? null, drill: d, trainerR: t.map(x => x.r), paper: closed("paper"), real: closed("real") }, edgeStats);
   return <>
     <section className="hero">
       <div>
@@ -91,11 +85,15 @@ export function Home() {
       <Stat label="Final exam best" value={exam ? fmt(exam.best * 100, 0) + "%" : "—"} cls={exam ? (exam.best >= PASS ? "good" : "bad") : ""} />
       <Stat label="Paper + real trades" value={jn} />
     </div>
-    <h2 className="row">Milestones <span style={{ flex: 1 }} /><Link to="/achievements" style={{ fontSize: ".95rem", fontWeight: 400 }}>All achievements →</Link></h2>
-    <ul className="lesson-list">
-      {ms.map(([ok, text]) => <li key={text} className={ok ? "done" : ""}>{text}</li>)}
-      <li>Then: 1–2 months of journaled paper trading on live markets, then live at 0.25–0.5% risk</li>
-    </ul>
+    <h2 className="row">Your road to real money <span style={{ flex: 1 }} /><Link to="/lesson/path" style={{ fontSize: ".95rem", fontWeight: 400 }}>How the gates work →</Link></h2>
+    <ol className="gates">{road.list.map((g, i) =>
+      <li key={g.id} className={g.done ? "done" : i === road.at ? "now" : "later"}>
+        <b>{i + 1} · {g.name}</b>{g.done ? <span className="good"> ✓ passed</span> : i === road.at && <span className="pill">you are here</span>}
+        {i === road.at && (g.checks.length
+          ? <ul>{g.checks.map(([ok, text, to]) => <li key={text} className={ok ? "good" : ""}>{ok ? "✓" : "○"} <Link to={to}>{text}</Link></li>)}</ul>
+          : <p className="muted">Step risk up 0.25% → 0.5% → 0.75% → 1%, each step only after another 100 real trades that hold up. Down 10% from your equity peak: drop back one step.</p>)}
+      </li>)}</ol>
+    <p><Link to="/achievements">All achievements →</Link></p>
   </>;
 }
 

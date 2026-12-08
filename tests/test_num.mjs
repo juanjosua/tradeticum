@@ -12,4 +12,12 @@ if (edgeStats(flip(60)).proven) throw new Error("60 trades must not count as pro
 if (!edgeStats(flip(120)).proven) throw new Error("120 trades at +0.5R should be proven");
 if (edgeStats(Array.from({ length: 200 }, (_, i) => (i % 2 ? 1.1 : -1))).proven) throw new Error("+0.05R over 200 trades is within noise");
 const e = edgeStats([1, -1, -1, 2]); if (e.maxDD !== 2 || e.n !== 4) throw new Error("maxDD/n wrong");
+// gates: the first unpassed stage is current; later stages never count early
+const { gates } = await import("../frontend/src/gates.js");
+const base = { lessonsPassed: 55, lessonsTotal: 55, examBest: 0.85, drill: { n: 60, ok: 56 }, trainerR: flip(120), paper: [], real: [] };
+let g = gates(base, edgeStats); if (g.at !== 3) throw new Error("should be at paper, got " + g.at);
+const pt = (i, r) => ({ r, date: new Date(Date.UTC(2026, 0, 1 + i * 2)).toISOString().slice(0, 10), followed: true });
+g = gates({ ...base, paper: Array.from({ length: 50 }, (_, i) => pt(i, i % 2 ? 2 : -1)) }, edgeStats); if (g.at !== 4) throw new Error("paper should pass " + JSON.stringify(g.list[3].checks));
+g = gates({ ...base, paper: Array.from({ length: 50 }, (_, i) => ({ ...pt(i % 5, i % 2 ? 2 : -1) })) }, edgeStats); if (g.at !== 3) throw new Error("10 days of paper must not pass");
+g = gates({ ...base, examBest: 0.5, paper: Array.from({ length: 50 }, (_, i) => pt(i, 2)) }, edgeStats); if (g.at !== 0 || g.list[3].done) throw new Error("later stages can't count before earlier ones");
 console.log("ok");

@@ -114,3 +114,11 @@ abbr.gl:hover::after, abbr.gl:focus::after { content:attr(data-tip); position:ab
 .breakdown { margin:.8rem 0; }
 .breakdown summary { cursor:pointer; font-weight:600; }
 .jtable tr.muted td { color:var(--muted); }
+
+.gates { padding-left:0; list-style:none; }
+.gates > li { border:1px solid var(--line); border-radius:10px; padding:.6rem .9rem; margin:.4rem 0; }
+.gates > li.now { border-color:var(--blue); }
+.gates > li.later { opacity:.55; }
+.gates ul { list-style:none; padding-left:.2rem; margin:.5rem 0 .2rem; }
+.gates ul li { margin:.25rem 0; }
+.gates .pill { margin-left:.5rem; }
