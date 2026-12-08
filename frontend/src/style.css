@@ -124,3 +124,5 @@ abbr.gl:hover::after, abbr.gl:focus::after { content:attr(data-tip); position:ab
 .gates .pill { margin-left:.5rem; }
 .honesty { border-color:var(--gold); }
 .honesty p { margin:.4rem 0; }
+.weak ul { margin:.3rem 0 0; padding-left:1.1rem; }
+.weak li { margin:.35rem 0; }

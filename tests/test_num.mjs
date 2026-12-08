@@ -13,7 +13,7 @@ if (!edgeStats(flip(120)).proven) throw new Error("120 trades at +0.5R should be
 if (edgeStats(Array.from({ length: 200 }, (_, i) => (i % 2 ? 1.1 : -1))).proven) throw new Error("+0.05R over 200 trades is within noise");
 const e = edgeStats([1, -1, -1, 2]); if (e.maxDD !== 2 || e.n !== 4) throw new Error("maxDD/n wrong");
 // gates: the first unpassed stage is current; later stages never count early
-const { gates, honesty } = await import("../frontend/src/gates.js");
+const { gates, honesty, weakSpots } = await import("../frontend/src/gates.js");
 const base = { lessonsPassed: 55, lessonsTotal: 55, examBest: 0.85, drill: { n: 60, ok: 56 }, trainerR: flip(120), paper: [], real: [] };
 let g = gates(base, edgeStats); if (g.at !== 3) throw new Error("should be at paper, got " + g.at);
 const pt = (i, r) => ({ r, date: new Date(Date.UTC(2026, 0, 1 + i * 2)).toISOString().slice(0, 10), followed: true });
@@ -29,4 +29,10 @@ const spread = Array.from({ length: 12 }, (_, i) => row(i, { coin: ["BTC", "ETH"
 if (honesty(spread, "2026-12-09").length) throw new Error("spread journal got warnings");
 h = honesty(Array.from({ length: 12 }, (_, i) => row(i, { coin: "btc/usdt", date: "2026-11-0" + (2 + i % 5) })), "2026-12-09");
 if (h.map(x => x.id).join() !== "paper-coin,paper-week" || !/BTC/.test(h[0].msg) || !/2026-11-02/.test(h[1].msg)) throw new Error("concentration " + JSON.stringify(h));
+// weak spots: only clear weaknesses, worst first
+const tt = (n, f) => Array.from({ length: n }, (_, i) => ({ r: 0, stopAtr: 1.5, plannedRR: 2.5, withHtf: true, ...f(i) }));
+let w = weakSpots({ missed: ["sizing:0", "sizing:2", "stats:1"], quizLen: { sizing: 4, stats: 4 }, drillK: { size: [10, 2], fees: [10, 9], kelly: [3, 0] },
+  trades: tt(20, i => ({ stopAtr: i < 12 ? 0.6 : 1.5 })) });
+if (w.map(x => x.kind + ":" + x.id).join() !== "drill:size,trainer:tight-stop,lesson:sizing" || w[1].n !== 12) throw new Error("weakSpots " + JSON.stringify(w));
+if (weakSpots({ missed: ["stats:1"], quizLen: { stats: 4 }, drillK: { size: [10, 8] }, trades: tt(20, () => ({})) }).length) throw new Error("no weak spots expected");
 console.log("ok");

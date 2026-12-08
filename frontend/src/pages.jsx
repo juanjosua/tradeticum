@@ -2,7 +2,7 @@ import { lazy, Suspense, useMemo, useState, useRef, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
 import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF, shuffle, liveClosed, modeOf, tradeR, journalRows } from "./util.js";
-import { gates, honesty } from "./gates.js";
+import { gates, honesty, weakSpots } from "./gates.js";
 import { PRACTICE, CHARTS } from "./practice.js";
 import { TERMS } from "./glossary-terms.js";
 const ChartExercise = lazy(() => import("./ChartExercise.jsx")); // pulls in the charting library only when a chart is shown
@@ -54,6 +54,7 @@ export function Home() {
   const act = read("activity", {}), todayN = act[today()] || 0, st = streak(act);
   const last = LESSONS.find(l => l.id === localStorage.getItem("tt_last"));
   const closed = m => read("journal", []).filter(x => modeOf(x) === m).map(x => ({ r: tradeR(x), date: x.date, followed: x.followed })).filter(x => x.r !== null);
+  const spots = weakSpots({ missed: read("missed", []), quizLen: Object.fromEntries(LESSONS.map(l => [l.id, l.quiz.length])), drillK: d.k, trades: t });
   const road = gates({ lessonsPassed: done, lessonsTotal: LESSONS.length, examBest: exam?.best ?? null, drill: d, trainerR: t.map(x => x.r), paper: closed("paper"), real: closed("real"), warnings: honesty(journalRows(read("journal", [])), today()).length }, edgeStats);
   return <>
     <section className="hero">
@@ -76,6 +77,8 @@ export function Home() {
       </div>
       <Heatmap act={act} />
     </section>
+    {spots.length > 0 && <section className="card weak"><h2 style={{ marginTop: 0 }}>Your weak spots</h2>
+      <ul>{spots.map(s => <li key={s.kind}><WeakSpot s={s} /></li>)}</ul></section>}
     <div className="grid">
       <Stat label="Lessons passed" value={`${done} / ${LESSONS.length}`} />
       <Stat label="Risk drills correct" value={`${d.ok} / ${d.n}`} />
@@ -95,6 +98,17 @@ export function Home() {
       </li>)}</ol>
     <p><Link to="/achievements">All achievements →</Link></p>
   </>;
+}
+
+const HABITS = { "tight-stop": ["trainer stops were under 1 ATR — inside normal noise", "Indicators: ATR"],
+  "small-target": ["trainer targets were under 2R — that needs a high win rate just to break even", "Expectancy"],
+  "against-trend": ["trainer trades went against the higher-timeframe trend", "Multi-timeframe analysis"] };
+function WeakSpot({ s }) {
+  if (s.kind === "lesson") { const l = LESSONS.find(x => x.id === s.id);
+    return <>You've missed {s.n} of {l.quiz.length} quiz questions in <b>{l.title}</b>. <Link to={`/lesson/${s.id}`}>Reread it and retake the quiz →</Link></>; }
+  if (s.kind === "drill") return <><b>{DRILL_NAMES[s.id] || s.id}</b> drills: {s.ok} of {s.n} right ({fmt(s.ok / s.n * 100, 0)}%). <Link to={`/drills?topic=${s.id}`}>Drill this topic →</Link></>;
+  const [what, title] = HABITS[s.id];
+  return <>{s.n} of your last {s.of} {what}. <Link to={`/lesson/${s.lesson}`}>{title} →</Link></>;
 }
 
 const plain = html => html.replace(/<[^>]+>/g, " ").replace(/&[a-z]+;/g, " ").replace(/\s+/g, " ");
@@ -318,8 +332,15 @@ export function EdgeGate({ e, label = "" }) {
 
 export function Drills() {
   const [d, setD] = useStore("drill", { n: 0, ok: 0 });
-  const [focus, setFocus] = useState("mix");
-  const gen = (f = focus) => { const k = f === "mix" ? pick(Object.keys(GENS)) : f; return { ...GENS[k](), key: k }; };
+  const [focus, setFocus] = useState(() => { const t = new URLSearchParams(location.search).get("topic"); return GENS[t] ? t : "mix"; });
+  // shortcut: retries live only while the page is open; store them if learners want them across visits
+  const redo = useRef([]), asked = useRef(0);
+  const gen = (f = focus) => {
+    asked.current++;
+    const i = redo.current.findIndex(r => r.due <= asked.current && (f === "mix" || r.p.key === f));
+    if (i >= 0) return { ...redo.current.splice(i, 1)[0].p, again: true };
+    const k = f === "mix" ? pick(Object.keys(GENS)) : f; return { ...GENS[k](), key: k };
+  };
   const [p, setP] = useState(() => gen());
   const [val, setVal] = useState("");
   const [res, setRes] = useState(null);
@@ -332,6 +353,7 @@ export function Drills() {
     if (isNaN(v)) return;
     const ok = Math.abs(v - p.ans) <= Math.max(Math.abs(p.ans) * (p.tol ?? 0.02), 0.01);
     setD(addDrill(p.key, ok)); setRes(ok);
+    if (!ok) redo.current.push({ p: { ...p, again: false }, due: asked.current + 3 }); // the same question comes back 3 questions later
   };
   const nextQ = (f = focus) => { setP(gen(f)); setVal(""); setRes(null); };
   const choose = f => { setFocus(f); nextQ(f); };
@@ -349,7 +371,7 @@ export function Drills() {
       </select>
       <button className="ghost" onClick={() => choose(weakest)}>Drill my weakest</button>
     </p>
-    <div className="card"><p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>{DRILL_NAMES[p.key]}</p><p><b>{p.q}</b></p>
+    <div className="card"><p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>{DRILL_NAMES[p.key]}{p.again && <span className="pill">again — you missed this one</span>}</p><p><b>{p.q}</b></p>
       <form className="row" onSubmit={check}>
         <input ref={input} value={val} onChange={e => setVal(e.target.value)} disabled={res !== null} inputMode="decimal" autoComplete="off" style={{ maxWidth: 220 }} aria-label="Answer" />
         <span className="muted">{p.unit}</span>
