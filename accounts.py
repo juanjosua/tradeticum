@@ -17,6 +17,8 @@ COOKIE, YEAR = "tt_session", 365 * 86400
 MAX_PROGRESS = 1_000_000  # bytes; ~10k practice trades
 router = APIRouter(prefix="/api")
 _fails: dict = defaultdict(list)
+_recent: dict = defaultdict(list)  # shortcut: keys never expire, fine at this traffic; prune if memory grows
+SIGNUPS, PUSHES = (5, 3600), (60, 300)  # (max, seconds): sign-ups per IP, progress saves per user
 
 
 def db():
@@ -48,7 +50,20 @@ def _sha(token: str) -> str:
 
 
 def _ip(req: Request) -> str:
-    return req.headers.get("cf-connecting-ip") or (req.client.host if req.client else "?")
+    """Client IP. cloudflared reaches us from loopback, and only then is cf-connecting-ip set by Cloudflare;
+    from anywhere else the header is the client's own claim, so use the socket peer.
+    Needs uvicorn --no-proxy-headers, else client.host is already rewritten from X-Forwarded-For."""
+    peer = req.client.host if req.client else "?"
+    return req.headers.get("cf-connecting-ip", peer) if peer in ("127.0.0.1", "::1") else peer
+
+
+def _limit(key, rule):
+    """Sliding-window limit: raise 429 once `rule[0]` hits fell inside the last `rule[1]` seconds, else record one."""
+    now, (n, window) = time.time(), rule
+    _recent[key] = [t for t in _recent[key] if now - t < window]
+    if len(_recent[key]) >= n:
+        raise HTTPException(429, "Too many requests — slow down and try again later.")
+    _recent[key].append(now)
 
 
 def _throttle(req: Request):
@@ -64,7 +79,9 @@ def _start_session(resp: Response, req: Request, user_id: int):
     with db() as c:
         c.execute("DELETE FROM sessions WHERE expires < ?", (int(time.time()),))
         c.execute("INSERT INTO sessions VALUES (?, ?, ?)", (_sha(token), user_id, int(time.time()) + YEAR))
-    resp.set_cookie(COOKIE, token, max_age=YEAR, httponly=True, samesite="lax", secure=req.url.scheme == "https")
+    resp.set_cookie(COOKIE, token, max_age=YEAR, httponly=True, samesite="lax",
+                    # x-forwarded-proto: Cloudflare's, read directly since proxy headers are off; a spoof only hides the user's own cookie
+                    secure=req.url.scheme == "https" or req.headers.get("x-forwarded-proto") == "https")
 
 
 def current_user(req: Request):
@@ -88,6 +105,7 @@ class Creds(BaseModel):
 @router.post("/register")
 def register(body: Creds, req: Request, resp: Response):
     _throttle(req)
+    _limit(("signup", _ip(req)), SIGNUPS)  # every attempt counts, checked before the scrypt hash
     try:
         with db() as c:
             uid = c.execute("INSERT INTO users (username, pw, created) VALUES (?, ?, ?)",
@@ -131,6 +149,7 @@ async def put_progress(req: Request):
     row = current_user(req)
     if not row:
         raise HTTPException(401, "Not logged in.")
+    _limit(("push", row[0]), PUSHES)  # before reading the up-to-1 MB body
     raw = await req.body()
     if len(raw) > MAX_PROGRESS:
         raise HTTPException(413, "Progress too large.")

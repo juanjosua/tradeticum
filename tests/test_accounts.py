@@ -33,4 +33,14 @@ assert a.post("/api/delete-account", json={"password": "correct horse"}).status_
 assert a.post("/api/delete-account", json={"password": "new password 1"}).status_code == 200
 assert a.get("/api/me").json() == {"username": None}
 assert b.post("/api/login", json={**creds, "password": "new password 1"}).status_code == 401
+# limits: cf-connecting-ip only trusted from the loopback peer (cloudflared); sign-ups and progress saves capped
+from starlette.requests import Request
+peer = lambda host, cf: Request({"type": "http", "client": (host, 1), "headers": [(b"cf-connecting-ip", cf.encode())]})
+assert app.accounts._ip(peer("127.0.0.1", "9.9.9.9")) == "9.9.9.9"
+assert app.accounts._ip(peer("5.5.5.5", "9.9.9.9")) == "5.5.5.5"  # spoofed header from a direct client is ignored
+app.accounts.SIGNUPS = (2, 3600); app.accounts._recent.clear()  # earlier sign-ups above count too
+c = TestClient(app.app)
+assert [c.post("/api/register", json={"username": f"cap{i}", "password": "correct horse"}).status_code for i in range(3)] == [200, 200, 429]
+app.accounts.PUSHES = (2, 300)
+assert [c.put("/api/progress", json={}).status_code for _ in range(3)] == [200, 200, 429]
 print("ok")

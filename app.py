@@ -43,7 +43,7 @@ def _allow(req: Request):
     today = time.strftime("%Y-%m-%d")
     if today != _day[0]:
         _hits.clear(); _day[0] = today
-    ip = req.headers.get("cf-connecting-ip") or (req.client.host if req.client else "?")
+    ip = accounts._ip(req)
     if _hits[ip] >= PER_IP_DAY or _hits["*"] >= GLOBAL_DAY:
         raise HTTPException(429, "AI daily limit reached — try again tomorrow.")
     _hits[ip] += 1; _hits["*"] += 1
