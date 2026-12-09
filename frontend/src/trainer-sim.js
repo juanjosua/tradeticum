@@ -87,8 +87,26 @@ const DIMS = [
   ["Stop management", t => ({ be: "Break-even", trail: "Trailing" })[t.manage] || "Fixed stop"],
   ["Stop size", t => (t.stopAtr == null ? null : t.stopAtr < 1 ? "Under 1 ATR" : t.stopAtr <= 2 ? "1–2 ATR" : "Over 2 ATR")],
   ["Higher timeframe", t => (t.withHtf == null ? null : t.withHtf ? "With its trend" : "Against its trend")],
+  ["Regime", t => t.regime ?? null],
+  ["Timeframe", t => t.tf ?? null],
+  ["Coin", t => t.coin ?? null],
   ["Exit", EXIT],
 ];
+// Market condition at entry, from the visible candles only. Trend: Kaufman efficiency ratio of the last 50 closes
+// (net move ÷ total path) at 0.2 or more (about 30% of the charts). Volatility: last 14 candles' average range vs the whole visible chart's.
+export function regime(past) {
+  if (!past || past.length < 51) return null;
+  const c = past.slice(-51).map(r => r.close), path = c.slice(1).reduce((s, x, i) => s + Math.abs(x - c[i]), 0);
+  const er = path ? Math.abs(c.at(-1) - c[0]) / path : 0;
+  const rng = rs => rs.reduce((s, r) => s + r.high - r.low, 0) / rs.length;
+  return `${er >= 0.2 ? "Trend" : "Range"} · ${rng(past.slice(-14)) >= rng(past) ? "high" : "low"} volatility`;
+}
+// The whole profit comes from one regime while every other regime with 10+ trades loses: the edge may be the market, not you.
+export function oneRegime(groups) {
+  const rows = groups.find(d => d.dim === "Regime")?.rows || [];
+  const win = rows.filter(r => r.exp > 0);
+  return rows.length >= 2 && win.length === 1 ? { hi: win[0], lo: rows.filter(r => r !== win[0]) } : null;
+}
 export function breakdown(trades, min = 10) {
   return DIMS.map(([dim, key]) => {
     const g = {};
@@ -102,6 +120,6 @@ export function breakdown(trades, min = 10) {
 // Exit reason is skipped: targets always beat stops, so that gap says nothing about decisions.
 export function biggestGap(groups) {
   let best = null;
-  for (const d of groups) if (d.dim !== "Exit") for (const a of d.rows) for (const b of d.rows) if (a.exp - b.exp > (best?.gap ?? 0)) best = { dim: d.dim, hi: a, lo: b, gap: a.exp - b.exp };
+  for (const d of groups) if (d.dim !== "Exit" && d.dim !== "Coin") for (const a of d.rows) for (const b of d.rows) if (a.exp - b.exp > (best?.gap ?? 0)) best = { dim: d.dim, hi: a, lo: b, gap: a.exp - b.exp };
   return best;
 }

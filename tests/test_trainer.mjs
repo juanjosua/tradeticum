@@ -1,5 +1,5 @@
 // Self-check for the chart trainer's trade simulation. Run: node tests/test_trainer.mjs
-import { simulate, randomSide, goodSkip, higherTF, htfTrend, coach, breakdown, biggestGap, FEE, MAKER, SLIP } from "../frontend/src/trainer-sim.js";
+import { simulate, randomSide, goodSkip, higherTF, htfTrend, coach, breakdown, biggestGap, regime, oneRegime, FEE, MAKER, SLIP } from "../frontend/src/trainer-sim.js";
 const c = (o, h, l, cl) => ({ open: o, high: h, low: l, close: cl });
 const near = (a, b, msg) => { if (Math.abs(a - b) > 1e-9) throw new Error(`${msg}: ${a} != ${b}`); };
 const atr = 1;
@@ -56,4 +56,14 @@ const bd = breakdown(tr), dir = bd.find(d => d.dim === "Direction");
 if (dir.rows.find(r => r.label === "Long").n !== 15 || bd.find(d => d.dim === "Entry").rows.find(r => r.label === "Market").n !== 15) throw new Error("breakdown " + JSON.stringify(bd));
 if (bd.find(d => d.dim === "Higher timeframe").rows.length !== 1) throw new Error("small groups must be hidden");
 const gap = biggestGap(bd); if (!gap || gap.gap <= 0 || gap.dim === "Exit") throw new Error("gap " + JSON.stringify(gap));
+// regime: straight line = trend, zig-zag = range; recent wide candles = high volatility
+const bar = (c, w) => ({ open: c, high: c + w, low: c - w, close: c });
+const upR = Array.from({ length: 151 }, (_, i) => bar(100 + i, i > 136 ? 3 : 1));
+if (regime(upR) !== "Trend · high volatility") throw new Error("regime trend " + regime(upR));
+const zz = Array.from({ length: 151 }, (_, i) => bar(100 + (i % 2) * 2, i > 136 ? 0.5 : 1));
+if (regime(zz) !== "Range · low volatility" || regime(zz.slice(0, 40)) !== null) throw new Error("regime range " + regime(zz));
+const rg = lbl => ({ label: lbl, n: 20 });
+if (!oneRegime([{ dim: "Regime", rows: [{ ...rg("Trend · high volatility"), exp: 0.5 }, { ...rg("Range · low volatility"), exp: -0.2 }] }])) throw new Error("oneRegime should fire");
+if (oneRegime([{ dim: "Regime", rows: [{ ...rg("A"), exp: 0.5 }, { ...rg("B"), exp: 0.1 }] }])) throw new Error("two winning regimes: no note");
+if (biggestGap([{ dim: "Coin", rows: [{ label: "X", exp: 2, n: 10 }, { label: "Y", exp: -2, n: 10 }] }])) throw new Error("coin gap skipped");
 console.log("ok");

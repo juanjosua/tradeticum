@@ -3,7 +3,7 @@ import { createChart } from "lightweight-charts";
 import { Link } from "react-router-dom";
 import { useStore, fmt, pick, rnd, askAI, loadCandles, read, save, today, edgeStats, num } from "./util.js";
 import { PageHero, EdgeGate } from "./pages.jsx";
-import { simulate, randomSide, goodSkip, higherTF, htfTrend, coach, breakdown, biggestGap, FEE, MAKER, FILLWAIT, SLIP } from "./trainer-sim.js";
+import { simulate, randomSide, goodSkip, higherTF, htfTrend, coach, breakdown, biggestGap, regime, oneRegime, FEE, MAKER, FILLWAIT, SLIP } from "./trainer-sim.js";
 
 const SHOW = 150, MAXHOLD = 60;
 const MANAGE = { fixed: "Fixed stop", be: "Move stop to break-even at +1R", trail: "Trail the stop 2 × ATR behind price" };
@@ -24,7 +24,7 @@ function newGame() {
   const past = rows.slice(0, SHOW + 1);
   const [coin, tf] = key.split("_");
   return { rows, past, future: rows.slice(SHOW + 1), entry: past[SHOW].close, atr: atr(past), coin, tf, htf: higherTF(raw, i0, tf, k),
-    date: new Date(past[SHOW].time * 1000).toISOString().slice(0, 10) };
+    regime: regime(past), date: new Date(past[SHOW].time * 1000).toISOString().slice(0, 10) };
 }
 
 // Small read-only chart of the next timeframe up, ending at the entry candle.
@@ -121,7 +121,7 @@ export default function Chart() {
     const risk = Math.abs(s.entry - s.stop), trend = htfTrend(gm.htf?.rows);
     reveal(s, res.bars, res.path, () => {
       const t = { id: newId(), r: +res.r.toFixed(3), side: s.side, type: s.type, manage: s.manage, plannedRR: s.target == null ? null : +(Math.abs(s.target - s.entry) / risk).toFixed(2),
-        rand: +randomSide(gm.future, gm.atr, gm.entry, s).toFixed(3), coin: gm.coin, tf: gm.tf, why: res.why,
+        rand: +randomSide(gm.future, gm.atr, gm.entry, s).toFixed(3), coin: gm.coin, tf: gm.tf, regime: gm.regime, why: res.why,
         stopAtr: +(risk / gm.atr).toFixed(2), withHtf: trend && (trend === "up") === (s.side === "long"), riskUsd: +money.usd.toFixed(2) };
       setTrades(cur => [...cur, t]);
       const notes = coach({ ...t, feeR: s.entry * FEE * 2 / risk, htfName: gm.htf?.name });
@@ -230,7 +230,7 @@ function Stats({ all, skips, reset }) {
   const vs = edgeStats(b.map(x => x.r - x.rand)); // paired: your R minus the coin flip's on the same chart
   const best3 = t.length >= 10 ? [...t].sort((x, y) => y.r - x.r).slice(3) : null, without = best3 && best3.reduce((s, x) => s + x.r, 0) / best3.length;
   const samples = new Set(old.map(x => x.arch)).size, oldMean = old.length ? old.reduce((s, x) => s + x.r, 0) / old.length : 0;
-  const groups = breakdown(t), gap = biggestGap(groups);
+  const groups = breakdown(t), gap = biggestGap(groups), only = oneRegime(groups);
   const usd = t.filter(x => x.riskUsd != null), usdSum = usd.reduce((s, x) => s + x.r * x.riskUsd, 0);
   const good = skips.filter(x => x.good).length;
   return <>
@@ -248,13 +248,14 @@ function Stats({ all, skips, reset }) {
         : vs.mean + 2 * vs.se < 0 ? <span className="bad">worse than a coin flip: your direction calls cost you.</span>
         : <span className="muted">not proven yet: the band still includes 0, so your results may come from risk management or luck.</span>}</p>}
     {best3 && e.mean > 0 && without <= 0 && <p className="bad">Without your best 3 trades: {fmt(without)}R per trade. Your result depends on a few big winners — more trades will show whether they repeat.</p>}
+    {only && e.mean > 0 && <p className="bad">All your profit comes from <b>{only.hi.label.toLowerCase()}</b> charts ({fmt(only.hi.exp)}R per trade, {only.hi.n} trades); in {only.lo.map(r => `${r.label.toLowerCase()} (${fmt(r.exp)}R, ${r.n})`).join(", ")} you lose. That may be the market, not your skill: check the condition before you trade, or practise until the others stop losing.</p>}
     <details className="breakdown"><summary>Where your R comes from <span className="muted">(hints, not proof)</span></summary>
       {groups.length ? <>
         {gap && <p>Biggest difference — {gap.dim.toLowerCase()}: <b>{gap.hi.label}</b> {fmt(gap.hi.exp)}R ({gap.hi.n}) vs <b>{gap.lo.label}</b> {fmt(gap.lo.exp)}R ({gap.lo.n}).</p>}
         <table className="jtable"><thead><tr><th>Group</th><th>Trades</th><th>Win</th><th>Expectancy</th><th>Total</th></tr></thead>
           <tbody>{groups.flatMap(g => [<tr key={g.dim}><th colSpan="5" style={{ textAlign: "left" }}>{g.dim}</th></tr>,
             ...g.rows.map(r => <tr key={g.dim + r.label} className={r.n < 30 ? "muted" : ""}><td>{r.label}</td><td>{r.n}</td><td>{fmt(r.win * 100, 0)}%</td><td className={r.n < 30 ? "" : r.exp > 0 ? "good" : "bad"}>{fmt(r.exp)}R</td><td>{fmt(r.total, 1)}R</td></tr>)])}</tbody></table>
-        <p className="muted">Groups under 10 trades are hidden; greyed groups (under 30) are mostly noise. Stop size and trend are recorded from this version on.</p>
+        <p className="muted">Groups under 10 trades are hidden; greyed groups (under 30) are mostly noise. Stop size and trend are recorded from this version on; regime (trend or range, volatility vs the visible chart) from December 2026.</p>
       </> : <p className="muted">Play 10+ trades of one kind (for example 10 longs) to see a breakdown.</p>}
     </details></>}
     {skips.length > 0 && <p>Skipped <b>{skips.length}</b> {skips.length === 1 ? "chart" : "charts"} · <b>{fmt(good / skips.length * 100, 0)}%</b> good skips <span className="muted">(a standard 1.5 ATR stop / 2R trade would have failed both ways)</span>.</p>}
