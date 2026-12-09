@@ -13,7 +13,19 @@ const Review = lazy(() => import("./Review.jsx"));
 const Cheatsheet = lazy(() => import("./Cheatsheet.jsx"));
 const Achievements = lazy(() => import("./Achievements.jsx"));
 const Daily = lazy(() => import("./Daily.jsx"));
-import { api, applyProgress, pushNow, sync, Auth, isDirty, mergeProgress, localProgress } from "./util.js";
+import { api, applyProgress, pushNow, sync, syncState, Auth, isDirty, mergeProgress, localProgress } from "./util.js";
+
+// Shown while saving progress to the account fails. Progress is always kept on this device first.
+function SyncNote({ user }) {
+  const [fail, setFail] = useState(syncState.fail);
+  useEffect(() => { const h = () => setFail(syncState.fail); addEventListener("tt-sync", h); return () => removeEventListener("tt-sync", h); }, []);
+  if (!user || !fail) return null;
+  const msg = fail === "offline" ? "You're offline. Progress is saved on this device and syncs to your account when you're back online."
+    : fail === "rate" ? "Too many saves in a short time: syncing to your account resumes in a minute. Progress is safe on this device."
+    : fail === "large" ? "Your progress is over the 1 MB account limit, so it no longer syncs. It is still on this device. Deleting old journal entries makes it smaller."
+    : `Couldn't save to your account (error ${fail}). Progress is safe on this device; the next change retries.`;
+  return <p className="syncnote" role="status">{msg} <button className="ghost" onClick={() => pushNow()}>Retry now</button></p>;
+}
 
 function ScrollTop() {
   const { pathname } = useLocation();
@@ -57,6 +69,7 @@ function App() {
             <NavLink to="/account" className="acct">{user ? "👤 " + user : "Log in"}</NavLink>
           </nav>
         </header>
+        <SyncNote user={user} />
         <main key={ver}>
           <Suspense fallback={<p className="muted">Loading…</p>}><Routes>
             <Route path="/" element={<Home />} />

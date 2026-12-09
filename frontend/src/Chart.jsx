@@ -216,8 +216,9 @@ export default function Chart() {
     <Stats all={trades} skips={skips.filter(x => !x.arch)} reset={() => {
       if (!confirm("Start a new sample? Your current trades are archived, not deleted, and stay visible as an earlier sample.")) return;
       const nextArch = cur => Math.max(0, ...cur.map(x => x.arch || 0)) + 1;
-      setTrades(cur => { const a = nextArch(cur); return cur.map(x => (x.arch ? x : { ...x, arch: a })); });
-      setSkips(cur => { const a = nextArch(cur); return cur.map(x => (x.arch ? x : { ...x, arch: a })); });
+      // archived samples only feed the 'earlier samples' line, so keep just what it needs (progress syncs under a 1 MB limit)
+      setTrades(cur => { const a = nextArch(cur); return cur.map(({ id, r, arch }) => ({ id, r, arch: arch || a })); });
+      setSkips(cur => { const a = nextArch(cur); return cur.map(({ id, good, arch }) => ({ id, good, arch: arch || a })); });
     }} />
   </>;
 }

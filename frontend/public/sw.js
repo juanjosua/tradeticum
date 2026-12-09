@@ -1,7 +1,10 @@
 // Offline support: pages fall back to the cached app shell, static files are served from cache and refreshed in the background.
 // The API is never cached (progress and AI answers must be live).
-const CACHE = "tt-v1";
-self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(["/", "/manifest.webmanifest", "/brand/logo.png"]))); self.skipWaiting(); });
+// The build (vite.config.js) fills in CACHE's version and PRECACHE: every built file plus the candle data, so the whole
+// app works offline after the first visit, and each deploy gets a fresh cache.
+const CACHE = "tt-dev";
+const PRECACHE = [];
+self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(["/", "/manifest.webmanifest", "/brand/logo.png", ...PRECACHE]))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);

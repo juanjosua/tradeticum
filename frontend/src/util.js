@@ -67,8 +67,15 @@ export const pushNow = () => { clearTimeout(timer); timer = null; localStorage.s
   const body = JSON.stringify(snapshot());
   // keepalive lets the push finish while the page closes, but browsers refuse keepalive bodies over 64 KB
   return fetch("/api/progress", { method: "PUT", keepalive: body.length < 60000, headers: { "Content-Type": "application/json" }, body })
-    .then(r => { if (r.ok) localStorage.removeItem("tt_dirty"); else if (r.status === 401) dispatchEvent(new Event("tt-logout")); return r; })
-    .catch(() => {}); };
+    .then(r => {
+      if (r.ok) localStorage.removeItem("tt_dirty"); else if (r.status === 401) dispatchEvent(new Event("tt-logout"));
+      if (r.status === 429 && !timer) timer = setTimeout(pushNow, 60000); // the server allows 60 saves per 5 minutes
+      syncFail(r.ok || r.status === 401 ? null : r.status === 413 ? "large" : r.status === 429 ? "rate" : r.status); return r; })
+    .catch(() => syncFail("offline")); };
+// Last push failure, for the banner in main.jsx: null, "offline", "large", "rate" or an HTTP status.
+export const syncState = { fail: null };
+const syncFail = f => { syncState.fail = f; dispatchEvent(new Event("tt-sync")); };
+addEventListener("online", () => { if (sync.user && isDirty()) pushNow(); });
 export const isDirty = () => localStorage.getItem("tt_dirty") === "1";
 addEventListener("pagehide", () => { if (timer) { clearTimeout(timer); pushNow(); } });
 export const clearLocal = () => { KEYS.forEach(k => localStorage.removeItem("tt_" + k)); localStorage.removeItem("tt_dirty"); };
