@@ -1,5 +1,17 @@
 // The six stages from the "Your path" lesson, measured from stored progress. Pure (no React, no storage) so tests can import it.
-// edgeStats is passed in from util.js. paper / real: closed journal trades as { r, date: "YYYY-MM-DD", followed }.
+// edgeStats is passed in from util.js. paper / real: closed journal trades as { r, date: "YYYY-MM-DD", followed, riskPct (null = no account size) }.
+export const STEPS = [0.25, 0.5, 0.75, 1];
+// Stage 6: where you are on the 0.25 → 1% ladder, judged from real trades in date order. Equity is tracked in % of the account
+// (each trade adds R × its risk %), so the drawdown is measured from the real-money peak.
+export function scaleStatus(real) {
+  const rs = real.filter(t => t.riskPct != null).sort((a, b) => a.date.localeCompare(b.date));
+  if (!rs.length) return null;
+  const stepOf = p => STEPS.find(s => Math.abs(p - s) <= 0.07) ?? null, last = rs.at(-1).riskPct, step = stepOf(last);
+  let i = rs.length; while (i > 0 && stepOf(rs[i - 1].riskPct) === step) i--;
+  const at = rs.slice(i), exp = at.reduce((s, t) => s + t.r, 0) / at.length;
+  let eq = 0, peak = 0; for (const t of rs) { eq += t.r * t.riskPct; peak = Math.max(peak, eq); }
+  return { last, step, atStep: at.length, exp, dd: peak - eq, next: step != null ? STEPS[STEPS.indexOf(step) + 1] ?? null : null };
+}
 const days = (a, b) => (Date.parse(b) - Date.parse(a)) / 864e5;
 
 export function gates({ lessonsPassed, lessonsTotal, examBest, drill, trainerR, paper, real, warnings = 0 }, edgeStats) {
@@ -7,6 +19,8 @@ export function gates({ lessonsPassed, lessonsTotal, examBest, drill, trainerR, 
   const tr = edgeStats(trainerR), pp = edgeStats(paper.map(t => t.r)), rl = edgeStats(real.map(t => t.r));
   const dates = paper.map(t => t.date).sort(), span = dates.length ? days(dates[0], dates.at(-1)) : 0;
   const followed = paper.length ? paper.filter(t => t.followed !== false).length / paper.length : 0;
+  const tiny = real.filter(t => t.riskPct != null && t.riskPct <= 0.3), noAcc = real.filter(t => t.riskPct == null).length, over = real.length - tiny.length - noAcc; // 0.3 allows for rounding
+  const sc = scaleStatus(real);
   const pct = x => `${Math.round(x * 100)}%`, f = x => (isFinite(x) ? x.toFixed(2) + "R" : "—"); // one trade = infinite error band
   const list = [
     { id: "learn", name: "Learn", checks: [
@@ -26,10 +40,14 @@ export function gates({ lessonsPassed, lessonsTotal, examBest, drill, trainerR, 
       // "roughly matches the trainer": not clearly worse than the trainer's pessimistic bound
       [!!pp && !!tr && pp.mean >= tr.low, `Not clearly worse than the trainer (${pp ? f(pp.mean) : "—"} vs trainer floor ${tr ? f(tr.low) : "—"})`, "/journal"], clean] },
     { id: "real", name: "Real money, tiny", checks: [
-      [real.length >= 100, `100 closed real trades at 0.25% risk (${real.length})`, "/journal"],
+      [tiny.length >= 100, `100 closed real trades at 0.25% risk or less (${tiny.length}${noAcc ? `; ${noAcc} without an account size` : ""}${over ? `; ${over} above 0.25%` : ""})`, "/journal"],
       [!!rl && !!pp && rl.mean >= pp.low, `Within paper's error band (${rl ? f(rl.mean) : "—"} vs paper floor ${pp ? f(pp.low) : "—"})`, "/journal"], clean] },
-    { id: "scale", name: "Scale slowly", checks: [] },
-  ].map(g => ({ ...g, done: g.checks.length > 0 && g.checks.every(c => c[0]) }));
+    { id: "scale", name: "Scale slowly", final: true, checks: sc ? [
+      [sc.step != null, `Risk per trade on a step: ${sc.last.toFixed(2)}% (steps ${STEPS.join(" / ")}%)`, "/journal"],
+      [sc.step === 1 || sc.atStep >= 100, sc.step === 1 ? "At the top step (1%)" : `${Math.min(sc.atStep, 100)} / 100 trades at this step before stepping up${sc.next ? ` to ${sc.next}%` : ""}`, "/journal"],
+      [sc.exp > 0, `Expectancy at this step above 0 (${f(sc.exp)})`, "/journal"],
+      [sc.dd < 10, `Drawdown from your real-money peak ${sc.dd.toFixed(1)}%${sc.dd >= 10 ? " — drop back one step now" : " (drop back one step at 10%)"}`, "/journal"]] : [] },
+  ].map(g => ({ ...g, done: !g.final && g.checks.length > 0 && g.checks.every(c => c[0]) }));
   // you are on the first stage not yet passed; later stages can't count before earlier ones
   const at = list.findIndex(g => !g.done);
   return { list: list.map((g, i) => ({ ...g, done: i < at })), at };

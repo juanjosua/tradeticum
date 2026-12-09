@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState, useRef, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
-import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF, shuffle, liveClosed, modeOf, tradeR, journalRows, deletedRows } from "./util.js";
+import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF, shuffle, liveClosed, modeOf, tradeR, journalRows, deletedRows, riskPct } from "./util.js";
 import { gates, honesty, weakSpots } from "./gates.js";
 import { NAMES as SKILLS, SKILL_LESSON } from "./skills.js";
 import { PRACTICE, CHARTS } from "./practice.js";
@@ -54,7 +54,7 @@ export function Home() {
   const cx = read("chartex", { n: 0, ok: 0 }), exam = read("exam", null), jn = liveClosed(read("journal", []));
   const act = read("activity", {}), todayN = act[today()] || 0, st = streak(act);
   const last = LESSONS.find(l => l.id === localStorage.getItem("tt_last"));
-  const closed = m => read("journal", []).filter(x => modeOf(x) === m).map(x => ({ r: tradeR(x), date: x.date, followed: x.followed })).filter(x => x.r !== null);
+  const closed = m => read("journal", []).filter(x => modeOf(x) === m).map(x => ({ r: tradeR(x), date: x.date, followed: x.followed, riskPct: riskPct(x) })).filter(x => x.r !== null);
   const spots = weakSpots({ missed: read("missed", []), quizLen: Object.fromEntries(LESSONS.map(l => [l.id, l.quiz.length])), drillK: d.k, chartK: cx.k, trades: t });
   const road = gates({ lessonsPassed: done, lessonsTotal: LESSONS.length, examBest: exam?.best ?? null, drill: d, trainerR: t.map(x => x.r), paper: closed("paper"), real: closed("real"), warnings: honesty(journalRows(read("journal", [])), today(), deletedRows(read("deleted", []))).length }, edgeStats);
   return <>
@@ -93,9 +93,8 @@ export function Home() {
     <ol className="gates">{road.list.map((g, i) =>
       <li key={g.id} className={g.done ? "done" : i === road.at ? "now" : "later"}>
         <b>{i + 1} · {g.name}</b>{g.done ? <span className="good"> ✓ passed</span> : i === road.at && <span className="pill">you are here</span>}
-        {i === road.at && (g.checks.length
-          ? <ul>{g.checks.map(([ok, text, to]) => <li key={text} className={ok ? "good" : ""}>{ok ? "✓" : "○"} <Link to={to}>{text}</Link></li>)}</ul>
-          : <p className="muted">Step risk up 0.25% → 0.5% → 0.75% → 1%, each step only after another 100 real trades that hold up. Down 10% from your equity peak: drop back one step.</p>)}
+        {i === road.at && <>{g.checks.length > 0 && <ul>{g.checks.map(([ok, text, to]) => <li key={text} className={ok ? "good" : ""}>{ok ? "✓" : "○"} <Link to={to}>{text}</Link></li>)}</ul>}
+          {g.final && <p className="muted">Step risk up 0.25% → 0.5% → 0.75% → 1%, each step only after another 100 real trades that hold up. Down 10% from your equity peak: drop back one step.</p>}</>}
       </li>)}</ol>
     <p><Link to="/achievements">All achievements →</Link></p>
   </>;

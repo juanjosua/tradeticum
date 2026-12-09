@@ -9,7 +9,7 @@ body:`
 <li><b>Drill the math</b> — 50 risk drills correct at 90%+. Sizing must be automatic before any chart work matters.</li>
 <li><b>Practise decisions</b> in the chart trainer. Gate: <b>100+ trades and expectancy − 2 standard errors above 0</b>, fees included. Lesson "Statistics" explains why "positive" alone isn't enough.</li>
 <li><b>Paper trade live markets</b> for at least 2 months / 50+ trades, journaled as "paper". Gate: you followed your plan on 90%+ of trades, and paper expectancy is above zero and roughly matches the trainer.</li>
-<li><b>Real money, tiny</b>: spot only, no leverage, risk <b>0.25%</b> per trade, for 100 trades, journaled as "real". Gate: real results stay within the paper results' error band.</li>
+<li><b>Real money, tiny</b>: spot only, no leverage, risk <b>0.25%</b> per trade, for 100 trades, journaled as "real" with size and account size filled in, so the site can check the risk. Gate: real results stay within the paper results' error band.</li>
 <li><b>Scale slowly</b>: 0.25% → 0.5% → 0.75% → 1%, each step only after another 100 trades that hold up. If you fall 10% from your equity peak, drop back one step.</li>
 </ol>
 <h3>What it looks like in rupiah</h3>

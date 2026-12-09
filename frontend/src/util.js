@@ -178,6 +178,11 @@ export function tradeR(t) {
   const risk = (e - s) * dir, feeR = t.size ? (num(t.fees) || 0) / (risk * num(t.size)) : 0;
   return (x - e) * dir / risk - feeR;
 }
+// Risk as % of the account, from the initial stop. null without size and account size (can't be checked).
+export function riskPct(t) {
+  const e = num(t.entry), s = num(t.stop0 ?? t.stop), q = num(t.size), a = num(t.account);
+  return e && s && q > 0 && a > 0 ? Math.abs(e - s) * q / a * 100 : null;
+}
 // Journal trades that count toward milestones: closed, and paper or real (not trainer copies)
 export const journalRows = j => j.map(t => ({ id: t.id, mode: modeOf(t), r: tradeR(t), coin: t.coin, setup: t.setup, date: t.date, open: t.exit === "" || t.exit == null, exitEdited: exitEdited(t) }));
 export const deletedRows = d => d.map(t => ({ id: t.id, mode: modeOf(t), r: tradeR(t), dup: !!t.dup }));

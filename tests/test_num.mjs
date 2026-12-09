@@ -13,7 +13,7 @@ if (!edgeStats(flip(120)).proven) throw new Error("120 trades at +0.5R should be
 if (edgeStats(Array.from({ length: 200 }, (_, i) => (i % 2 ? 1.1 : -1))).proven) throw new Error("+0.05R over 200 trades is within noise");
 const e = edgeStats([1, -1, -1, 2]); if (e.maxDD !== 2 || e.n !== 4) throw new Error("maxDD/n wrong");
 // gates: the first unpassed stage is current; later stages never count early
-const { gates, honesty, weakSpots, exitKept, stamp, exitEdited } = await import("../frontend/src/gates.js");
+const { gates, honesty, weakSpots, exitKept, stamp, exitEdited, scaleStatus } = await import("../frontend/src/gates.js");
 const base = { lessonsPassed: 55, lessonsTotal: 55, examBest: 0.85, drill: { n: 60, ok: 56 }, trainerR: flip(120), paper: [], real: [] };
 let g = gates(base, edgeStats); if (g.at !== 3) throw new Error("should be at paper, got " + g.at);
 const pt = (i, r) => ({ r, date: new Date(Date.UTC(2026, 0, 1 + i * 2)).toISOString().slice(0, 10), followed: true });
@@ -54,4 +54,15 @@ const legacy = stamp({ stop: "90", exit: "120", date: "2026-11-01" }, { stop: "9
 if (legacy.exit0 !== "120" || !exitEdited(legacy)) throw new Error("legacy closed trade " + JSON.stringify(legacy));
 h = honesty([row(1, { exitEdited: true })], "2026-12-09", [{ id: "d1", mode: "paper", r: -1 }, { id: "d2", mode: "paper", r: -1, dup: true }, { id: "d3", mode: "paper", r: 2 }]);
 if (h.map(x => x.id).join() !== "exit-edited,deleted" || h[1].ids.join() !== "d1") throw new Error("edit/delete honesty " + JSON.stringify(h));
+// risk-checked real gate and the scaling stage
+const day = i => new Date(Date.UTC(2026, 0, 1 + i)).toISOString().slice(0, 10);
+const paperOk = Array.from({ length: 50 }, (_, i) => pt(i, i % 2 ? 2 : -1));
+const realT = (n, risk, off = 0) => Array.from({ length: n }, (_, i) => ({ r: i % 2 ? 2 : -1, date: day(off + i), followed: true, riskPct: risk }));
+g = gates({ ...base, paper: paperOk, real: realT(100, 0.5) }, edgeStats); if (g.at !== 4) throw new Error("0.5% real trades must not pass the 0.25% gate");
+g = gates({ ...base, paper: paperOk, real: realT(100, null) }, edgeStats); if (g.at !== 4 || !/100 without an account size/.test(g.list[4].checks[0][1])) throw new Error("missing account size " + g.list[4].checks[0][1]);
+g = gates({ ...base, paper: paperOk, real: [...realT(100, 0.25), ...realT(30, 0.5, 100)] }, edgeStats);
+if (g.at !== 5 || g.list[5].done || !/30 \/ 100 trades at this step before stepping up to 0.75%/.test(g.list[5].checks[1][1])) throw new Error("scale " + JSON.stringify(g.list[5].checks));
+const sc = scaleStatus([...realT(10, 1), { r: -1, date: day(20), riskPct: 1 }, ...Array.from({ length: 12 }, (_, i) => ({ r: -1, date: day(21 + i), riskPct: 1 }))]);
+if (sc.step !== 1 || sc.next !== null || Math.abs(sc.dd - 13) > 1e-9) throw new Error("drawdown " + JSON.stringify(sc));
+if (scaleStatus([{ r: 1, date: day(1), riskPct: 0.4 }]).step !== null) throw new Error("0.4% is between steps");
 console.log("ok");
