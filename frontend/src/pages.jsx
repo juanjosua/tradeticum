@@ -146,6 +146,9 @@ function LessonSearch({ q }) {
 export function Learn() {
   const quiz = read("quiz", {}), first = read("mastery", {}).first || {};
   const [q, setQ] = useState("");
+  const next = LESSONS.find(l => !lessonDone(quiz, l.id)); // "you are here": the first lesson not yet passed
+  // bring it into view on arrival, unless the page came back to a remembered scroll spot
+  useEffect(() => { const t = setTimeout(() => scrollY < 50 && document.querySelector(".lesson-list li.here")?.scrollIntoView({ block: "center" }), 150); return () => clearTimeout(t); }, []);
   return <>
     <PageHero kicker="Curriculum" title="The path" img="/brand/page-learn.svg">
       <p className="muted">{LESSONS.length} lessons in {UNITS.length} units, from the basics to professional practice. Pass each quiz with {PASS * 100}% to tick the lesson.</p>
@@ -153,12 +156,12 @@ export function Learn() {
     </PageHero>
     <input type="search" placeholder="Search all lessons…" value={q} onChange={e => setQ(e.target.value)} aria-label="Search all lessons" style={{ marginBottom: "1rem" }} />
     {q.trim().length >= 2 ? <LessonSearch q={q} /> : UNITS.map((u, ui) => {
-      const ls = LESSONS.filter(l => l.unit === `${ui + 1} · ${u.name}`);
-      return <section key={u.name}>
-        <h2 className="unit-head"><span>Unit {ui + 1}</span> {u.name} <small className="muted">{ls.filter(l => lessonDone(quiz, l.id)).length} / {ls.length}</small></h2>
-        <ul className="lesson-list">{ls.map(l =>
-          <li key={l.id} className={lessonDone(quiz, l.id) ? "done" : ""}><Link to={`/lesson/${l.id}`}>{l.title}</Link>{quiz[l.id] != null && <small className="muted"> · quiz {Math.round(quiz[l.id] * 100)}%{first[l.id] != null && first[l.id] !== quiz[l.id] && ` (first try ${Math.round(first[l.id] * 100)}%)`}</small>}</li>)}</ul>
-      </section>;
+      const ls = LESSONS.filter(l => l.unit === `${ui + 1} · ${u.name}`), passed = ls.filter(l => lessonDone(quiz, l.id)).length;
+      const head = <h2 className="unit-head"><span>Unit {ui + 1}</span> {u.name} <small className="muted">{passed === ls.length ? "✓ " : ""}{passed} / {ls.length}</small></h2>;
+      const list = <ul className="lesson-list">{ls.map(l =>
+          <li key={l.id} className={lessonDone(quiz, l.id) ? "done" : l === next ? "here" : ""}><Link to={`/lesson/${l.id}`}>{l.title}</Link>{l === next && <span className="pill">You are here</span>}{quiz[l.id] != null && <small className="muted"> · quiz {Math.round(quiz[l.id] * 100)}%{first[l.id] != null && first[l.id] !== quiz[l.id] && ` (first try ${Math.round(first[l.id] * 100)}%)`}</small>}</li>)}</ul>;
+      // a fully passed unit folds to its heading, so the list opens near where you are
+      return passed === ls.length ? <details key={u.name} className="unitdone"><summary>{head}</summary>{list}</details> : <section key={u.name}>{head}{list}</section>;
     })}
   </>;
 }

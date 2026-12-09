@@ -215,3 +215,13 @@ abbr.gl:hover::after, abbr.gl:focus::after { content:attr(data-tip); position:ab
   .trainer > .tcontrols { order:1; margin-top:.5rem; }
 }
 @media (max-width:720px) { .reviewmodes { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; align-items:stretch; } .reviewmodes button { width:100%; } } /* Review's four modes as a 2×2 grid */
+/* Learn: the whole row opens the lesson, the next lesson to pass is marked, passed units fold */
+.lesson-list li { position:relative; }
+.lesson-list li a::after { content:""; position:absolute; inset:0; }
+.lesson-list li.here { background:rgba(59,130,246,.12); border-left:3px solid var(--blue); }
+.lesson-list li.here::before { background:var(--blue); color:#fff; }
+.lesson-list li.here .pill { white-space:nowrap; flex:none; }
+.unitdone > summary { list-style:none; cursor:pointer; }
+.unitdone > summary::-webkit-details-marker { display:none; }
+.unitdone > summary .unit-head small::after { content:" ▾"; }
+.unitdone[open] > summary .unit-head small::after { content:" ▴"; }
