@@ -141,3 +141,21 @@ abbr.gl:hover::after, abbr.gl:focus::after { content:attr(data-tip); position:ab
 /* Phones: the trainer chart fits on screen with its controls just below; nudge buttons big enough for a thumb. */
 @media (max-width:720px) { #chart { height:55vh; min-height:300px; max-height:460px; } }
 .pend { align-items:center; } .pend button { min-width:2.75rem; min-height:2.75rem; }
+/* Bottom tab bar on phones; the top header shrinks to the logo and scrolls away with the page. */
+.tabbar, .moresheet { display:none; }
+@media (max-width:720px) {
+  .top { position:static; padding-top:calc(.4rem + env(safe-area-inset-top)); }
+  .top nav { display:none; }
+  body { padding-bottom:calc(3.6rem + env(safe-area-inset-bottom)); }
+  .tabbar { display:flex; position:fixed; left:0; right:0; bottom:0; z-index:6; background:rgba(15,27,53,.97); border-top:1px solid var(--line);
+    padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+  .tabbar a, .tabbar button { flex:1; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:.1rem; min-height:3.6rem; padding:.3rem 0;
+    color:var(--muted); text-decoration:none; font-family:inherit; font-size:.72rem; font-weight:400; line-height:1.2; background:none; border:0; border-radius:0; box-shadow:none; }
+  .tabbar span { font-size:1.2rem; line-height:1; }
+  .tabbar a.active, .tabbar button.active { color:var(--text); box-shadow:inset 0 2px 0 var(--blue); }
+  .moresheet { display:block; position:fixed; inset:0; z-index:5; background:rgba(0,0,0,.5); }
+  .moresheet nav { position:absolute; left:0; right:0; bottom:calc(3.6rem + env(safe-area-inset-bottom)); display:grid; grid-template-columns:1fr 1fr;
+    background:#0f1b35; border-top:1px solid var(--line); }
+  .moresheet a { padding:1rem; color:var(--text); text-decoration:none; border-bottom:1px solid var(--line); }
+  .moresheet a.active { color:var(--blue); }
+}

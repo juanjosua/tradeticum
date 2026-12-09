@@ -15,6 +15,25 @@ const Achievements = lazy(() => import("./Achievements.jsx"));
 const Daily = lazy(() => import("./Daily.jsx"));
 import { api, applyProgress, pushNow, sync, syncState, Auth, isDirty, mergeProgress, localProgress } from "./util.js";
 
+// Phones (720px and under): a bottom tab bar replaces the top nav. "More" opens a sheet with every other section.
+const TABS = [["/", "🏠", "Home"], ["/learn", "📚", "Learn"], ["/gym", "🎯", "Gym"], ["/chart", "📈", "Trainer"], ["/journal", "📒", "Journal"]];
+const MORE = [["/drills", "Risk drills"], ["/daily", "Daily challenge"], ["/review", "Review & exam"], ["/calc", "Calculator"],
+  ["/glossary", "Glossary"], ["/cheatsheet", "Cheat sheet"], ["/achievements", "Achievements"], ["/account", "Account"]];
+function TabBar({ user }) {
+  const [open, setOpen] = useState(false), { pathname } = useLocation();
+  useEffect(() => setOpen(false), [pathname]);
+  useEffect(() => { if (!open) return; const k = e => e.key === "Escape" && setOpen(false); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [open]);
+  const inMore = MORE.some(([to]) => pathname.startsWith(to));
+  return <>
+    {open && <div className="moresheet" onClick={() => setOpen(false)}><nav aria-label="More sections" onClick={e => e.stopPropagation()}>
+      {MORE.map(([to, label]) => <NavLink key={to} to={to}>{to === "/account" && user ? "👤 " + user : label}</NavLink>)}</nav></div>}
+    <nav className="tabbar" aria-label="Main sections">
+      {TABS.map(([to, icon, label]) => <NavLink key={to} to={to} end={to === "/"}><span aria-hidden="true">{icon}</span>{label}</NavLink>)}
+      <button className={"tabmore" + (inMore || open ? " active" : "")} aria-expanded={open} onClick={() => setOpen(o => !o)}><span aria-hidden="true">☰</span>More</button>
+    </nav>
+  </>;
+}
+
 // Shown while saving progress to the account fails. Progress is always kept on this device first.
 function SyncNote({ user }) {
   const [fail, setFail] = useState(syncState.fail);
@@ -89,6 +108,7 @@ function App() {
             <Route path="*" element={<Home />} />
           </Routes></Suspense>
         </main>
+        <TabBar user={user} />
         <footer><NavLink to="/cheatsheet">Cheat sheet</NavLink> · Practice tool for learning. Not financial advice. Charts: historical Binance market data, anonymised.</footer>
       </BrowserRouter>
     </Auth.Provider>

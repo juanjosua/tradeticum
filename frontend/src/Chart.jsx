@@ -133,7 +133,7 @@ export default function Chart() {
   g.current.choosePrice = choosePrice;
   const place = () => {
     const gm = game, s = st, res = simulate(gm.future, gm.atr, s);
-    if (TOUCH) scrollTo({ top: box.current.getBoundingClientRect().top + scrollY - document.querySelector("header.top").offsetHeight - 8, behavior: "smooth" }); // watch the candles play out
+    if (TOUCH) scrollTo({ top: box.current.getBoundingClientRect().top + scrollY - (h => (getComputedStyle(h).position === "sticky" ? h.offsetHeight : 0))(document.querySelector("header.top")) - 8, behavior: "smooth" }); // watch the candles play out
     if (res.unfilled) return reveal(s, gm.future.length, null, () => update({ ...s, phase: "done", unfilled: true }));
     const risk = Math.abs(s.entry - s.stop), trend = htfTrend(gm.htf?.rows);
     reveal(s, res.bars, res.path, () => {
