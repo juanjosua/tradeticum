@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useStore, fmt, today, num, edgeStats, modeOf, tradeR, journalRows, deletedRows } from "./util.js";
+import { useStore, fmt, today, num, edgeStats, modeOf, tradeR, journalRows, deletedRows, TOUCH } from "./util.js";
 import { honesty, exitKept, stamp } from "./gates.js";
 export { modeOf, tradeR };
 import { PageHero, EdgeGate } from "./pages.jsx";
@@ -79,8 +79,9 @@ function Weekly({ list }) {
   </section>;
 }
 
-function Form({ start, onSave, onCancel }) {
-  const [t, setT] = useState(start);
+function Form({ start, onSave, onCancel, onDelete }) {
+  const [t, setT] = useState(start), ref = useRef(null);
+  useEffect(() => { ref.current.scrollIntoView({ behavior: "smooth", block: "start" }); }, []); // Edit is tapped far down the table
   const set = k => e => setT({ ...t, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
   const locked = t.stop0 != null && t.logged && t.logged !== today(); // after the logging day the initial stop is fixed
   const dir = t.side === "short" ? -1 : 1, risk = (num(t.entry) - num(locked ? t.stop0 : t.stop)) * dir, size = num(t.size);
@@ -91,7 +92,7 @@ function Form({ start, onSave, onCancel }) {
   // store numbers in plain "1.5" form so comma decimals ("1,5") work everywhere else
   const clean = () => ({ ...t, ...Object.fromEntries(NUMS.map(k => [k, String(t[k]).trim() === "" ? "" : String(num(t[k]))])) });
   const F = (k, label, props = {}) => <label>{label}<input value={t[k]} onChange={set(k)} {...props} /></label>;
-  return <form className="card jform" onSubmit={e => { e.preventDefault(); if (!bad && !junk.length) onSave(clean()); }}>
+  return <form ref={ref} className="card jform" onSubmit={e => { e.preventDefault(); if (!bad && !junk.length) onSave(clean()); }}>
     <div className="jgrid">
       {F("date", "Date", { type: "date", required: true })}
       {F("coin", "Coin", { placeholder: "BTC", required: true })}
@@ -111,14 +112,14 @@ function Form({ start, onSave, onCancel }) {
     {junk.length > 0 && <p className="bad">Not a valid number: {junk.join(", ")}.</p>}
     {bad && <p className="bad">The stop must be below entry for a long and above entry for a short.</p>}
     {risk > 0 && <p className="muted">Risk {size > 0 ? `$${fmt(risk * size, 2)}` : `${fmt(risk, 4)} per unit`}{size > 0 && num(t.account) > 0 && <> = <b className={risk * size / num(t.account) * 100 > 1.05 ? "bad" : ""}>{fmt(risk * size / num(t.account) * 100, 2)}% of the account</b></>}{modeOf(t) === "real" && !(size > 0 && num(t.account) > 0) && <> · <span className="bad">add size and account size: real trades only count toward the gates when their risk % can be checked</span></>}{plannedR !== null && <> · planned reward <b className={plannedR >= 2 ? "good" : "bad"}>{fmt(plannedR, 2)}R</b></>}</p>}
-    <fieldset className="jchecks"><legend>Pre-trade checklist ({t.checks.length}/8)</legend>
+    <details className="jchecks" open={!TOUCH}><summary>Pre-trade checklist ({t.checks.length}/8)</summary>
       {CHECKS.map((c, i) => <label key={i}><input type="checkbox" checked={t.checks.includes(i)}
         onChange={() => setT({ ...t, checks: t.checks.includes(i) ? t.checks.filter(x => x !== i) : [...t.checks, i] })} /> {c}</label>)}
-    </fieldset>
+    </details>
     <label className="jnotes">Why I took it / what happened<textarea rows="3" value={t.notes} onChange={set("notes")} /></label>
     <div className="row">
       <label><input type="checkbox" checked={t.followed} onChange={set("followed")} /> I followed my plan</label>
-      <span style={{ flex: 1 }} /><button type="button" className="ghost" onClick={onCancel}>Cancel</button><button>Save trade</button>
+      <span style={{ flex: 1 }} />{onDelete && <button type="button" className="ghost red" onClick={onDelete}>Delete trade</button>}<button type="button" className="ghost" onClick={onCancel}>Cancel</button><button>Save trade</button>
     </div>
   </form>;
 }
@@ -133,8 +134,11 @@ export default function Journal() {
     const kept = modeOf(t) !== "practice" && tradeR(t) !== null; // closed paper/real trades leave a record, so deleting a loser can't quietly improve the numbers
     if (!confirm(`Delete the ${t.coin} trade from ${t.date}?${kept ? " Closed paper and real trades are remembered: a deleted loser shows up in your honesty checks." : " This cannot be undone."}`)) return;
     if (kept) setDeleted(cur => [...cur, { ...t, deletedOn: today() }]);
-    setList(list.filter(x => x.id !== t.id));
+    setList(list.filter(x => x.id !== t.id)); setEdit(null);
   };
+  const [exits, setExits] = useState({}); // quick close: exit price typed per open trade
+  const close = t => { const x = String(exits[t.id] ?? "").trim(); if (num(x) > 0) { save({ ...t, exit: String(num(x)) }); setExits(e => ({ ...e, [t.id]: "" })); } };
+  const open = list.filter(t => t.exit === "" || t.exit == null);
   const fix = (w, how) => {
     if (w.id === "relabelled") setList(list.map(t => (w.ids.includes(t.id) ? { ...t, mode: "practice" } : t)));
     if (w.id === "exit-edited") setList(list.map(t => (!w.ids.includes(t.id) ? t : how === "restore" ? { ...t, exit: t.exit0 } : { ...t, exit0: t.exit, closed: today() })));
@@ -150,14 +154,20 @@ export default function Journal() {
     <PageHero kicker="Your record" title="Trade journal" img="/brand/unit-5.svg">
       Log every trade — paper or real — with the plan written before entry. Your expectancy by setup tells you what to keep. <Link to="/lesson/journal">How to journal →</Link>
     </PageHero>
+    {edit ? <Form key={edit.id || "new"} start={edit} onSave={save} onCancel={() => setEdit(null)} onDelete={edit.id ? () => del(edit) : null} />
+      : <p className="row"><button onClick={() => setEdit(blank(list.find(x => x.account)?.account))}>+ Log a trade</button>
+        {list.length > 0 && <button className="ghost" onClick={() => exportCSV(sorted)}>Export CSV</button>}</p>}
+    {open.length > 0 && !edit && <section className="card"><h2>Open trades</h2>
+      {open.map(t => <form key={t.id} className="row quickclose" onSubmit={e => { e.preventDefault(); close(t); }}>
+        <span><b>{t.coin}</b> {t.side} @ {t.entry} · stop {t.stop}{t.target && <> · target {t.target}</>}</span>
+        <input inputMode="decimal" enterKeyHint="done" placeholder="Exit price" aria-label={`Exit price for ${t.coin}`} value={exits[t.id] ?? ""} onChange={e => setExits(x => ({ ...x, [t.id]: e.target.value }))} />
+        <button disabled={!(num(exits[t.id]) > 0)}>Close</button></form>)}
+      <p className="muted">Fees, notes and plan details can be added later with Edit.</p></section>}
     {warn.length > 0 && <section className="card honesty"><h2>Honesty checks</h2>
       {warn.map(w => <p key={w.id}>⚠ {w.msg}{(FIXES[w.id] || []).map(([how, label]) => <button key={how} className="ghost" style={{ marginLeft: ".4rem" }} onClick={() => fix(w, how)}>{label(w.ids.length)}</button>)}</p>)}
       <p className="muted">The paper and real gates on the home page stay closed until these are fixed.</p></section>}
     <section className="card"><h2>Stats</h2><Stats list={list} /></section>
     <Weekly list={list} />
-    {edit ? <Form key={edit.id || "new"} start={edit} onSave={save} onCancel={() => setEdit(null)} />
-      : <p className="row"><button onClick={() => setEdit(blank(list.find(x => x.account)?.account))}>+ Log a trade</button>
-        {list.length > 0 && <button className="ghost" onClick={() => exportCSV(sorted)}>Export CSV</button>}</p>}
     {sorted.length > 0 && <div className="card" style={{ overflowX: "auto" }}><table className="jtable">
       <thead><tr><th>Date</th><th>Coin</th><th>Side</th><th>Setup</th><th>Entry</th><th>Stop</th><th>Exit</th><th>R</th><th>Plan</th><th /></tr></thead>
       <tbody>{sorted.map(t => { const r = tradeR(t); return <tr key={t.id}>
@@ -165,8 +175,7 @@ export default function Journal() {
         <td>{t.exit === "" ? <span className="pill">open</span> : t.exit}</td>
         <td className={r === null ? "" : r > 0 ? "good" : "bad"}>{r === null ? "—" : fmt(r, 2) + "R"}</td>
         <td>{t.followed ? "✓" : "✗"} {t.checks?.length || 0}/8</td>
-        <td className="row" style={{ flexWrap: "nowrap" }}><button className="ghost" onClick={() => setEdit(t)}>{t.exit === "" ? "Close / edit" : "Edit"}</button>
-          <button className="ghost" onClick={() => del(t)} aria-label={`Delete ${t.coin} trade`}>✕</button></td>
+        <td><button className="ghost" onClick={() => setEdit(t)}>Edit</button></td>
       </tr>; })}</tbody></table></div>}
   </>;
 }

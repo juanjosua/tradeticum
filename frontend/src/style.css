@@ -80,7 +80,7 @@ body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:n
 .jtable button { padding:.25rem .6rem; font-size:.85rem; }
 .jgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(150px, 1fr)); gap:0 .8rem; }
 .jchecks { border:1px solid var(--line); border-radius:8px; margin:.8rem 0; display:grid; grid-template-columns:repeat(auto-fill, minmax(260px, 1fr)); }
-.jchecks legend { color:var(--muted); font-size:.85rem; padding:0 .4rem; } .jchecks label, .jform .row label { display:flex; gap:.4rem; align-items:center; color:var(--text); }
+.jchecks legend, .jchecks summary { color:var(--muted); font-size:.85rem; padding:.3rem .4rem; grid-column:1 / -1; cursor:pointer; } .jchecks label, .jform .row label { display:flex; gap:.4rem; align-items:center; color:var(--text); }
 .jchecks input, .jform .row input { width:auto; }
 textarea { background:#0b1530; color:var(--text); border:1px solid var(--line); border-radius:6px; padding:.45rem .6rem; font:inherit; width:100%; resize:vertical; }
 .glossary div { padding:.55rem 0; border-bottom:1px solid var(--line); } .glossary div:last-child { border:0; } .glossary dt { font-weight:700; color:var(--text); } .glossary dd { margin:.15rem 0 0; color:var(--muted); }
@@ -159,3 +159,5 @@ abbr.gl:hover::after, abbr.gl:focus::after { content:attr(data-tip); position:ab
   .moresheet a { padding:1rem; color:var(--text); text-decoration:none; border-bottom:1px solid var(--line); }
   .moresheet a.active { color:var(--blue); }
 }
+.jform { scroll-margin-top:6rem; }
+.quickclose { align-items:center; margin:.4rem 0; } .quickclose span { flex:1 1 14rem; } .quickclose input { width:8rem; flex:0 0 auto; }
