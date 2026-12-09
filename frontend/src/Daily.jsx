@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import ChartExercise, { seededPick } from "./ChartExercise.jsx";
 import { PageHero } from "./pages.jsx";
-import { NAMES, ALL } from "./Gym.jsx";
+import { NAMES, ALL } from "./skills.js";
 import { useStore, today, fmt } from "./util.js";
 
 // Daily challenge: five chart exercises picked from today's date, so every visitor gets the same five charts.

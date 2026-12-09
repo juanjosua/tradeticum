@@ -3,6 +3,7 @@ import fs from "fs";
 import { mcq, buildExam, MIX, DRILL_LESSON } from "../frontend/src/exam.js";
 import { LESSONS } from "../frontend/src/lessons.js";
 import { SCENARIOS } from "../frontend/src/scenarios.js";
+import { ALL, SKILL_LESSON } from "../frontend/src/skills.js";
 // GENS lives in util.js next to browser-only code, so pull out just the pure helpers and generators
 const src = fs.readFileSync(new URL("../frontend/src/util.js", import.meta.url), "utf8");
 const a = src.indexOf("export const fmt"), b = src.indexOf("\n};", src.indexOf("export const GENS")) + 3;
@@ -13,6 +14,7 @@ for (const k of Object.keys(GENS)) {
   if (!ids.has(DRILL_LESSON[k])) throw new Error(`drill ${k} has no lesson`);
   for (let i = 0; i < 300; i++) { const q = mcq(GENS[k]()); if (q.o.length !== 4 || new Set(q.o).size !== 4) throw new Error(`${k}: ${JSON.stringify(q.o)}`); }
 }
+for (const k of ALL) if (!ids.has(SKILL_LESSON[k])) throw new Error("skill lesson " + k);
 for (const s of SCENARIOS) if (!ids.has(s.lesson)) throw new Error("scenario lesson " + s.lesson);
 const ex = buildExam({ lessons: LESSONS, scenarios: SCENARIOS, gens: GENS, shuffle });
 const kinds = k => ex.filter(q => q.kind === k).length;

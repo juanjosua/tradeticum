@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useStore, fmt, today, num, edgeStats, modeOf, tradeR, journalRows } from "./util.js";
-import { honesty } from "./gates.js";
+import { honesty, exitKept } from "./gates.js";
 export { modeOf, tradeR };
 import { PageHero, EdgeGate } from "./pages.jsx";
 
@@ -33,34 +33,37 @@ function exportCSV(list) {
 
 function Stats({ list }) {
   list = [...list].sort((a, b) => (a.date + a.id).localeCompare(b.date + b.id)); // oldest first, so drawdown runs forward in time
-  const all = stats(list);
-  if (!all) return <p className="muted">Close a trade (fill in the exit) to see your stats.</p>;
-  const by = f => Object.entries(list.reduce((m, t) => ((m[f(t)] ||= []).push(t), m), {})).map(([k, v]) => [k, stats(v)]).filter(([, s]) => s);
+  const live = list.filter(t => modeOf(t) !== "practice"), all = stats(live); // trainer copies are judged by their own gate, not mixed into these numbers
+  if (!stats(list)) return <p className="muted">Close a trade (fill in the exit) to see your stats.</p>;
+  const plan = t => { const e = num(t.entry), s = num(t.stop), x = num(t.target); return t.target ? Math.abs(x - e) / Math.abs(e - s) : null; };
+  const kept = exitKept(live.map(t => ({ r: tradeR(t), planned: plan(t) })));
+  const by = (f, l = live) => Object.entries(l.reduce((m, t) => ((m[f(t)] ||= []).push(t), m), {})).map(([k, v]) => [k, stats(v)]).filter(([, s]) => s);
   const Row = ([k, s]) => <tr key={k}><td>{k}</td><td>{s.n}</td><td>{fmt(s.win * 100, 0)}%</td><td className={s.exp > 0 ? "good" : "bad"}>{fmt(s.exp, 2)}R</td><td>{fmt(s.total, 1)}R</td></tr>;
   return <>
-    <div className="stats">
-      <div><b>{all.n}</b><span>closed trades</span></div>
+    {!all ? <p className="muted">No closed paper or real trades yet. Practice copies from the chart trainer are judged by their own line below.</p> : <div className="stats">
+      <div><b>{all.n}</b><span>closed paper + real trades</span></div>
       <div><b>{fmt(all.win * 100, 0)}%</b><span>win rate</span></div>
       <div><b className={all.exp > 0 ? "good" : "bad"}>{fmt(all.exp, 2)}R</b><span>expectancy</span></div>
       <div><b>{fmt(all.total, 1)}R</b><span>total</span></div>
       <div><b>{all.pf === Infinity ? "∞" : fmt(all.pf, 2)}</b><span>profit factor</span></div>
-    </div>
+    </div>}
+    {kept && <p>Exit vs plan: your winners kept <b className={kept.kept >= 0.8 ? "good" : "bad"}>{fmt(kept.kept * 100, 0)}%</b> of their planned reward on average <span className="muted">({kept.n} winning paper/real trades with a target)</span>{kept.kept < 0.8 && " — cutting winners short? That needs a higher win rate to stay profitable."}</p>}
     {Object.keys(MODES).map(m => { const rs = list.filter(t => modeOf(t) === m).map(tradeR).filter(r => r !== null); return rs.length > 0 && <EdgeGate key={m} e={edgeStats(rs)} label={MODES[m] + ": "} />; })}
     <p className="muted">Judge each mode separately: real money should only grow once paper results match practice. <Link to="/lesson/path">The go-live gates →</Link></p>
     <table className="jtable"><thead><tr><th>Group</th><th>Trades</th><th>Win</th><th>Expectancy</th><th>Total</th></tr></thead>
-      <tbody>{by(t => "Setup: " + (t.setup || "none")).map(Row)}{by(t => MODES[modeOf(t)]).map(Row)}{by(t => t.followed ? "Plan followed" : "Plan broken").map(Row)}</tbody></table>
+      <tbody>{by(t => "Setup: " + (t.setup || "none")).map(Row)}{by(t => MODES[modeOf(t)], list).map(Row)}{by(t => t.followed ? "Plan followed" : "Plan broken").map(Row)}</tbody></table>
   </>;
 }
 
 // Weekly review: this week's numbers plus the questions worth answering in writing.
 const monday = () => { const d = new Date(); d.setDate(d.getDate() - ((d.getDay() + 6) % 7)); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
 function Weekly({ list }) {
-  const wk = monday(), week = list.filter(t => t.date >= wk);
+  const wk = monday(), week = list.filter(t => t.date >= wk && modeOf(t) !== "practice"); // the review is about live decisions
   const [reviews, setReviews] = useStore("reviews", {});
   const s = stats(week), broke = week.filter(t => !t.followed), rs = week.map(t => [t, tradeR(t)]).filter(x => x[1] !== null).sort((a, b) => a[1] - b[1]);
   return <section className="card">
     <h2 style={{ marginTop: 0 }}>Weekly review <small className="muted">week of {wk}</small></h2>
-    <p>{week.length} trades this week{s && <> · total <b className={s.total >= 0 ? "good" : "bad"}>{fmt(s.total, 1)}R</b> · win rate {fmt(s.win * 100, 0)}%</>}
+    <p>{week.length} paper/real trades this week{s && <> · total <b className={s.total >= 0 ? "good" : "bad"}>{fmt(s.total, 1)}R</b> · win rate {fmt(s.win * 100, 0)}%</>}
       {broke.length > 0 && <> · <span className="bad">{broke.length} rule {broke.length === 1 ? "break" : "breaks"}</span></>}
       {rs.length > 1 && <> · best {rs.at(-1)[0].coin} {fmt(rs.at(-1)[1], 1)}R, worst {rs[0][0].coin} {fmt(rs[0][1], 1)}R</>}</p>
     <ol className="muted" style={{ fontSize: ".92rem" }}>

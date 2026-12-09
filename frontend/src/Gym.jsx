@@ -5,24 +5,13 @@ import { PageHero } from "./pages.jsx";
 import { read, pick, fmt, today, streak, DAILY_GOAL } from "./util.js";
 
 // Chart gym: endless mixed chart exercises, grouped by skill, with per-skill accuracy so you can train weak spots.
-export const NAMES = {
-  trend: "Read the trend", swinglow: "Find swing lows", swinghigh: "Find swing highs", sweep: "Liquidity sweeps",
-  wick: "Long wicks", body: "Strong bodies", volume: "Volume spikes",
-  rsi: "Read RSI", divergence: "RSI divergence", hiddendiv: "Hidden divergence", emafilter: "EMA trend filter", regime: "Volatility regime", fib: "Fibonacci 61.8%",
-  stopatr: "ATR stops", stopsize: "Stop + size", plan: "Plan a trade", noise: "Stop vs noise", rr: "Risk : reward", liq: "Liquidation price", ordertype: "Order types", meanrev: "Range entries",
-};
-const GROUPS = {
-  "Structure": ["trend", "swinglow", "swinghigh", "sweep"],
-  "Candles & volume": ["wick", "body", "volume"],
-  "Indicators": ["rsi", "divergence", "hiddendiv", "emafilter", "regime", "fib"],
-  "Risk & execution": ["stopatr", "stopsize", "plan", "noise", "rr", "liq", "ordertype", "meanrev"],
-};
-export const ALL = Object.values(GROUPS).flat();
+import { NAMES, GROUPS, ALL, SKILL_LESSON } from "./skills.js";
+export { NAMES, ALL };
 
 export default function Gym() {
   const [group, setGroup] = useState("All");
   const pool = group === "All" ? ALL : GROUPS[group];
-  const [kind, setKind] = useState(() => pick(ALL));
+  const [kind, setKind] = useState(() => { const k = new URLSearchParams(location.search).get("skill"); return ALL.includes(k) ? k : pick(ALL); });
   const [round, setRound] = useState(0);
   const [, setTick] = useState(0); // re-read the stores after each answer
   const score = read("chartex", { n: 0, ok: 0 });
@@ -56,10 +45,10 @@ export default function Gym() {
     <section className="card">
       <h2>Your skills</h2>
       <p className="muted">Weakest first. Click one to drill it.</p>
-      <table className="jtable"><thead><tr><th>Skill</th><th>Tries</th><th>Accuracy</th></tr></thead>
+      <table className="jtable"><thead><tr><th>Skill</th><th>Tries</th><th>Accuracy</th><th>Lesson</th></tr></thead>
         <tbody>{skills.map(([k, n, ok]) => <tr key={k}>
           <td><a href="#" onClick={e => { e.preventDefault(); next(k); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{NAMES[k]}</a></td>
-          <td>{n}</td><td className={!n ? "muted" : ok / n >= 0.8 ? "good" : ok / n < 0.5 ? "bad" : ""}>{n ? fmt(ok / n * 100, 0) + "%" : "not tried"}</td></tr>)}</tbody></table>
+          <td>{n}</td><td className={!n ? "muted" : ok / n >= 0.8 ? "good" : ok / n < 0.5 ? "bad" : ""}>{n ? fmt(ok / n * 100, 0) + "%" : "not tried"}</td><td><Link to={`/lesson/${SKILL_LESSON[k]}`}>Read →</Link></td></tr>)}</tbody></table>
     </section>
   </>;
 }

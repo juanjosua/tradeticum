@@ -13,7 +13,7 @@ if (!edgeStats(flip(120)).proven) throw new Error("120 trades at +0.5R should be
 if (edgeStats(Array.from({ length: 200 }, (_, i) => (i % 2 ? 1.1 : -1))).proven) throw new Error("+0.05R over 200 trades is within noise");
 const e = edgeStats([1, -1, -1, 2]); if (e.maxDD !== 2 || e.n !== 4) throw new Error("maxDD/n wrong");
 // gates: the first unpassed stage is current; later stages never count early
-const { gates, honesty, weakSpots } = await import("../frontend/src/gates.js");
+const { gates, honesty, weakSpots, exitKept } = await import("../frontend/src/gates.js");
 const base = { lessonsPassed: 55, lessonsTotal: 55, examBest: 0.85, drill: { n: 60, ok: 56 }, trainerR: flip(120), paper: [], real: [] };
 let g = gates(base, edgeStats); if (g.at !== 3) throw new Error("should be at paper, got " + g.at);
 const pt = (i, r) => ({ r, date: new Date(Date.UTC(2026, 0, 1 + i * 2)).toISOString().slice(0, 10), followed: true });
@@ -35,4 +35,10 @@ let w = weakSpots({ missed: ["sizing:0", "sizing:2", "stats:1"], quizLen: { sizi
   trades: tt(20, i => ({ stopAtr: i < 12 ? 0.6 : 1.5 })) });
 if (w.map(x => x.kind + ":" + x.id).join() !== "drill:size,trainer:tight-stop,lesson:sizing" || w[1].n !== 12) throw new Error("weakSpots " + JSON.stringify(w));
 if (weakSpots({ missed: ["stats:1"], quizLen: { stats: 4 }, drillK: { size: [10, 8] }, trades: tt(20, () => ({})) }).length) throw new Error("no weak spots expected");
+// chart-skill weak spot, and exit discipline
+w = weakSpots({ missed: [], quizLen: {}, chartK: { rsi: [10, 3], fib: [4, 0] }, trades: [] });
+if (w.length !== 1 || w[0].kind !== "chart" || w[0].id !== "rsi") throw new Error("chart weak spot " + JSON.stringify(w));
+if (exitKept([{ r: 1, planned: 2 }])) throw new Error("exitKept needs 5 winners");
+const ek = exitKept([...Array(5).fill({ r: 1, planned: 2 }), { r: -1, planned: 2 }, { r: 3, planned: null }]);
+if (ek.n !== 5 || Math.abs(ek.kept - 0.5) > 1e-9) throw new Error("exitKept " + JSON.stringify(ek));
 console.log("ok");

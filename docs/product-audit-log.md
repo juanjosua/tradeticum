@@ -38,3 +38,27 @@ Each `/audit-all` run appends a block here. Before proposing upgrades, check thi
 - Rate limits on PUT /progress and register, trusted client-IP header — real, but a security-hardening task, not product work.
 
 **Shipped 2026-12-08 (same day):** all 4 bugs above, and every quick win: unbiased quiz shuffle, local data kept on 401 logout, chronological journal drawdown, milestone counts closed paper/real trades, exam misses feed Mixed review, "Use my trainer stats" on the equity simulator, best quiz score in the lesson list, `sim` synced. Top 5 roadmap: item 1 (gate tracker on Home) shipped the same day; item 2 (journal honesty checks) shipped 2026-12-09; item 3 (exam with generated calculations and decisions) shipped 2026-12-09; item 4 (weak-spot routing) shipped 2026-12-09; item 5 (size it in money) shipped 2026-12-09. Top 5 complete.
+
+## 2026-12-09 — Second full audit (all areas)
+
+**Top 5 roadmap:**
+1. Tamper-evident journal: keep each trade's original stop and first exit, count deleted closed trades, and add honesty warnings for stops moved after entry and deleted losers.
+2. Verifiable risk and the scaling stage: store account size per journal trade (default from the calculator) so risk % is known; the real gate checks 0.25% risk; stage 6 tracks the current risk step, trades at that step and drawdown from the real-money peak.
+3. Mastery memory: keep first-try quiz scores and a per-question miss count that survives a correct retry; feed scenario misses and "didn't know" flashcards into weak spots by lesson.
+4. Regime and timeframe variety in the trainer: label each trade's chart regime (trend or range, high or low volatility) at entry, add timeframe, coin and regime rows to the breakdown, and a coach note when the edge comes from one regime only.
+5. Offline and sync safety: precache the built app and candle data with a versioned cache; show when a progress push failed (offline, too large, rate-limited); keep archived trainer samples compact.
+
+**Quick wins:** max drawdown and spread shown next to the edge gate; calculator fees match the trainer (0.05% taker per side); Gym and Daily skill accuracy feed weak spots, and Gym skills link to lessons; journal top stats and weekly review exclude practice copies; planned R saved on journal trades with an "exit vs plan" line; the "New here?" guide stays until dismissed or the first lesson is passed; correct the MAX_PROGRESS comment (about 3–5k trades, not 10k).
+
+**Cut list:**
+- Multiple positions, partial exits and scaling in for the trainer — a big simulator change; beginners should prove one position first.
+- Funding cost in the trainer — the path keeps learners on spot until stage 5.
+- Emotion vs R (raised again) — stays cut: noise under 100 trades.
+- Keeping drill retries across visits — small value; retries within a session do the job.
+- Per-line lesson links on the cheat sheet — low value; the lessons already link the formulas.
+- Saving the exam's misses-by-unit history — the weak-spots card covers it.
+- A reason field on trainer skips — free text nobody analyses.
+- Async AI calls and a slimmer `current_user` query — premature at current traffic; revisit if the server slows.
+- Retrying a lesson quiz with different questions — needs new questions (already cut); mastery memory covers the retry loophole.
+
+**Shipped 2026-12-09 (second audit quick wins):** drawdown and typical-trade spread next to every edge result; chart gym and daily challenge accuracy feed weak spots (links to /gym?skill= and the lesson), and the gym skill table links each skill to its lesson; journal headline stats and weekly review count paper and real trades only; "exit vs plan" line in the journal (share of planned reward kept on winners with a target); "New here?" guide stays until the first lesson is passed or it is dismissed; MAX_PROGRESS comment corrected. Calculator fees needed no change: it already uses 0.05% per side, the same as the trainer. Top 5 roadmap not started.

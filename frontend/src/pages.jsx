@@ -3,6 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
 import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF, shuffle, liveClosed, modeOf, tradeR, journalRows } from "./util.js";
 import { gates, honesty, weakSpots } from "./gates.js";
+import { NAMES as SKILLS, SKILL_LESSON } from "./skills.js";
 import { PRACTICE, CHARTS } from "./practice.js";
 import { TERMS } from "./glossary-terms.js";
 const ChartExercise = lazy(() => import("./ChartExercise.jsx")); // pulls in the charting library only when a chart is shown
@@ -54,7 +55,7 @@ export function Home() {
   const act = read("activity", {}), todayN = act[today()] || 0, st = streak(act);
   const last = LESSONS.find(l => l.id === localStorage.getItem("tt_last"));
   const closed = m => read("journal", []).filter(x => modeOf(x) === m).map(x => ({ r: tradeR(x), date: x.date, followed: x.followed })).filter(x => x.r !== null);
-  const spots = weakSpots({ missed: read("missed", []), quizLen: Object.fromEntries(LESSONS.map(l => [l.id, l.quiz.length])), drillK: d.k, trades: t });
+  const spots = weakSpots({ missed: read("missed", []), quizLen: Object.fromEntries(LESSONS.map(l => [l.id, l.quiz.length])), drillK: d.k, chartK: cx.k, trades: t });
   const road = gates({ lessonsPassed: done, lessonsTotal: LESSONS.length, examBest: exam?.best ?? null, drill: d, trainerR: t.map(x => x.r), paper: closed("paper"), real: closed("real"), warnings: honesty(journalRows(read("journal", [])), today()).length }, edgeStats);
   return <>
     <section className="hero">
@@ -67,7 +68,7 @@ export function Home() {
       </div>
       <img src="/brand/hero.svg" alt="A long trade with entry, a stop one R below and a target two R above" width="560" height="360" />
     </section>
-    <StartHere fresh={!Object.keys(quiz).length && !Object.keys(act).length} />
+    <StartHere fresh={done === 0} />
     <section className="card today">
       <div>
         <h2 style={{ margin: 0 }}>Today</h2>
@@ -106,6 +107,7 @@ const HABITS = { "tight-stop": ["trainer stops were under 1 ATR — inside norma
 function WeakSpot({ s }) {
   if (s.kind === "lesson") { const l = LESSONS.find(x => x.id === s.id);
     return <>You've missed {s.n} of {l.quiz.length} quiz questions in <b>{l.title}</b>. <Link to={`/lesson/${s.id}`}>Reread it and retake the quiz →</Link></>; }
+  if (s.kind === "chart") return <><b>{SKILLS[s.id]}</b> chart exercises: {s.ok} of {s.n} right ({fmt(s.ok / s.n * 100, 0)}%). <Link to={`/gym?skill=${s.id}`}>Practise it →</Link> · <Link to={`/lesson/${SKILL_LESSON[s.id]}`}>Lesson</Link></>;
   if (s.kind === "drill") return <><b>{DRILL_NAMES[s.id] || s.id}</b> drills: {s.ok} of {s.n} right ({fmt(s.ok / s.n * 100, 0)}%). <Link to={`/drills?topic=${s.id}`}>Drill this topic →</Link></>;
   const [what, title] = HABITS[s.id];
   return <>{s.n} of your last {s.of} {what}. <Link to={`/lesson/${s.lesson}`}>{title} →</Link></>;
@@ -327,7 +329,7 @@ export function EdgeGate({ e, label = "" }) {
     : e.n > 1 && e.mean + 2 * e.se < 0 ? ["bad", "Losing so far — the whole error band is below zero. Rework or drop the setup."]
     : e.n < 100 ? ["", `Too early to judge: ${100 - e.n} more trades to reach 100.`]
     : ["", "Not proven yet: the error band still includes zero."];
-  return <p className="edgegate">{label}Expectancy <b>{fmt(e.mean)}R ± {e.n > 1 ? fmt(2 * e.se) : "?"}R</b> <span className="muted">(2 standard errors, {e.n} trades)</span> — <span className={c}>{msg}</span> <Link to="/lesson/stats">Why this test?</Link></p>;
+  return <p className="edgegate">{label}Expectancy <b>{fmt(e.mean)}R ± {e.n > 1 ? fmt(2 * e.se) : "?"}R</b> <span className="muted">(2 standard errors, {e.n} trades{e.n > 1 && <>; worst drawdown {fmt(e.maxDD, 1)}R, typical trade ±{fmt(e.sd, 1)}R</>})</span> — <span className={c}>{msg}</span> <Link to="/lesson/stats">Why this test?</Link></p>;
 }
 
 export function Drills() {

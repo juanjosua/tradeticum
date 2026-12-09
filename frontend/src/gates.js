@@ -61,13 +61,15 @@ export function honesty(rows, today) {
 // Where to practise next: the lesson you miss most, your worst drill topic, your most repeated trainer mistake.
 // missed: ["lessonId:qi"] · quizLen: { lessonId: questions } · drillK: { topic: [tries, correct] } · trades: current trainer sample.
 // Each spot gets an error rate (0–1); only clear weaknesses (≥ 40%) are returned, worst first, at most 3.
-export function weakSpots({ missed, quizLen, drillK = {}, trades }) {
+export function weakSpots({ missed, quizLen, drillK = {}, chartK = {}, trades }) {
   const out = [], per = {};
   for (const k of missed) { const id = k.split(":")[0]; per[id] = (per[id] || 0) + 1; }
   const [lid, ln] = Object.entries(per).sort((a, b) => b[1] - a[1])[0] || [];
   if (ln >= 2 && quizLen[lid]) out.push({ kind: "lesson", id: lid, n: ln, rate: ln / quizLen[lid] });
   const [dk, dn, dok] = Object.entries(drillK).filter(([, [n]]) => n >= 5).map(([k, [n, ok]]) => [k, n, ok]).sort((a, b) => a[2] / a[1] - b[2] / b[1])[0] || [];
   if (dk) out.push({ kind: "drill", id: dk, n: dn, ok: dok, rate: 1 - dok / dn });
+  const [ck, cn, cok] = Object.entries(chartK).filter(([, [n]]) => n >= 5).map(([k, [n, ok]]) => [k, n, ok]).sort((a, b) => a[2] / a[1] - b[2] / b[1])[0] || [];
+  if (ck) out.push({ kind: "chart", id: ck, n: cn, ok: cok, rate: 1 - cok / cn }); // chart gym and the daily challenge share these counts
   const recent = trades.filter(t => t.stopAtr != null).slice(-20);
   if (recent.length >= 10) {
     const share = f => recent.filter(f).length / recent.length;
@@ -79,4 +81,11 @@ export function weakSpots({ missed, quizLen, drillK = {}, trades }) {
     out.push({ kind: "trainer", ...habits, of: recent.length, n: Math.round(habits.rate * recent.length) });
   }
   return out.filter(s => s.rate >= 0.4).sort((a, b) => b.rate - a.rate).slice(0, 3);
+}
+
+// Exit discipline: on winning trades that had a target, how much of the planned reward was kept (1 = exited at target).
+// rows: { r, planned } with planned = target distance ÷ stop distance. null under 5 such winners.
+export function exitKept(rows) {
+  const w = rows.filter(t => t.r > 0 && t.planned > 0);
+  return w.length < 5 ? null : { n: w.length, kept: w.reduce((s, t) => s + Math.min(t.r / t.planned, 1.5), 0) / w.length };
 }

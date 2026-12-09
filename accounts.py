@@ -14,7 +14,7 @@ from pydantic import BaseModel, Field
 
 DB = os.environ.get("TRADETICUM_DB", os.path.join(os.path.dirname(__file__), "tradeticum.db"))
 COOKIE, YEAR = "tt_session", 365 * 86400
-MAX_PROGRESS = 1_000_000  # bytes; ~10k practice trades
+MAX_PROGRESS = 1_000_000  # bytes; roughly 3-5k trainer trades plus a journal, archived samples included
 router = APIRouter(prefix="/api")
 _fails: dict = defaultdict(list)
 _recent: dict = defaultdict(list)  # shortcut: keys never expire, fine at this traffic; prune if memory grows
