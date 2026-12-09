@@ -91,32 +91,36 @@ function Form({ start, onSave, onCancel, onDelete }) {
   const bad = t.entry && t.stop && !junk.length && !(risk > 0);
   // store numbers in plain "1.5" form so comma decimals ("1,5") work everywhere else
   const clean = () => ({ ...t, ...Object.fromEntries(NUMS.map(k => [k, String(t[k]).trim() === "" ? "" : String(num(t[k]))])) });
+  const real = modeOf(t) === "real";
   const F = (k, label, props = {}) => <label>{label}<input value={t[k]} onChange={set(k)} enterKeyHint="next" {...props} /></label>;
+  const account = F("account", "Account size $", { inputMode: "decimal", placeholder: "for risk %" }); // real trades need it for the risk-% gate
   const nextField = e => { // phone keyboards' Enter would submit the half-filled form: move on instead
     if (!TOUCH || e.key !== "Enter" || e.target.tagName !== "INPUT") return;
-    const f = [...e.currentTarget.querySelectorAll("input:not([type=checkbox]):not([type=range]), select, textarea")], n = f[f.indexOf(e.target) + 1];
+    const f = [...e.currentTarget.querySelectorAll("input:not([type=checkbox]):not([type=range]), select, textarea")].filter(x => !x.closest("details:not([open])")), n = f[f.indexOf(e.target) + 1];
     if (n) { e.preventDefault(); n.focus(); }
   };
   return <form ref={ref} className="card jform" onKeyDown={nextField} onSubmit={e => { e.preventDefault(); if (!bad && !junk.length) onSave(clean()); }}>
-    <div className="jgrid">
+    <div className="jgrid">{/* what you know when you enter; the rest can wait (exit comes from Open trades → Close) */}
       {F("date", "Date", { type: "date", required: true })}
       {F("coin", "Coin", { placeholder: "BTC", required: true, autoCapitalize: "characters", autoCorrect: "off" })}
       <label>Side<select value={t.side} onChange={set("side")}><option value="long">Long</option><option value="short">Short</option></select></label>
-      {F("setup", "Setup", { placeholder: "e.g. pullback to EMA" })}
       <label>Mode<select value={modeOf(t)} onChange={set("mode")}>{Object.entries(MODES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
-      <label>Timeframe<select value={t.tf} onChange={set("tf")}>{["5m", "15m", "1h", "4h", "1d", "1w"].map(x => <option key={x}>{x}</option>)}</select></label>
       {F("entry", "Entry", { inputMode: "decimal", required: true })}
       {F("stop", locked ? `Current stop (R uses the initial ${t.stop0})` : "Stop", { inputMode: "decimal", required: true })}
-      {F("target", "Target", { inputMode: "decimal" })}
       {F("size", "Size (units)", { inputMode: "decimal" })}
-      {F("exit", "Exit (empty = open)", { inputMode: "decimal" })}
-      {F("fees", "Fees $", { inputMode: "decimal" })}
-      {F("account", "Account size $", { inputMode: "decimal", placeholder: "for risk %" })}
-      <label>Emotion at entry: {t.emotion}/5<input type="range" min="1" max="5" value={t.emotion} onChange={set("emotion")} /></label>
+      {real && account}
     </div>
-    {junk.length > 0 && <p className="bad">Not a valid number: {junk.join(", ")}.</p>}
-    {bad && <p className="bad">The stop must be below entry for a long and above entry for a short.</p>}
-    {risk > 0 && <p className="muted">Risk {size > 0 ? `$${fmt(risk * size, 2)}` : `${fmt(risk, 4)} per unit`}{size > 0 && num(t.account) > 0 && <> = <b className={risk * size / num(t.account) * 100 > 1.05 ? "bad" : ""}>{fmt(risk * size / num(t.account) * 100, 2)}% of the account</b></>}{modeOf(t) === "real" && !(size > 0 && num(t.account) > 0) && <> · <span className="bad">add size and account size: real trades only count toward the gates when their risk % can be checked</span></>}{plannedR !== null && <> · planned reward <b className={plannedR >= 2 ? "good" : "bad"}>{fmt(plannedR, 2)}R</b></>}</p>}
+    <details className="jmore" open={!TOUCH || !!start.id}><summary>More details: target, exit, fees, setup, timeframe{real ? "" : ", account size"}, emotion</summary>
+      <div className="jgrid">
+        {F("target", "Target", { inputMode: "decimal" })}
+        {F("exit", "Exit (empty = open)", { inputMode: "decimal" })}
+        {F("fees", "Fees $", { inputMode: "decimal" })}
+        {F("setup", "Setup", { placeholder: "e.g. pullback to EMA" })}
+        <label>Timeframe<select value={t.tf} onChange={set("tf")}>{["5m", "15m", "1h", "4h", "1d", "1w"].map(x => <option key={x}>{x}</option>)}</select></label>
+        {!real && account}
+        <label>Emotion at entry: {t.emotion}/5<input type="range" min="1" max="5" value={t.emotion} onChange={set("emotion")} /></label>
+      </div>
+    </details>
     <details className="jchecks" open={!TOUCH}><summary>Pre-trade checklist ({t.checks.length}/8)</summary>
       {CHECKS.map((c, i) => <label key={i}><input type="checkbox" checked={t.checks.includes(i)}
         onChange={() => setT({ ...t, checks: t.checks.includes(i) ? t.checks.filter(x => x !== i) : [...t.checks, i] })} /> {c}</label>)}
@@ -124,7 +128,12 @@ function Form({ start, onSave, onCancel, onDelete }) {
     <label className="jnotes">Why I took it / what happened<textarea rows="3" value={t.notes} onChange={set("notes")} /></label>
     <div className="row">
       <label><input type="checkbox" checked={t.followed} onChange={set("followed")} /> I followed my plan</label>
-      <span style={{ flex: 1 }} />{onDelete && <button type="button" className="ghost red" onClick={onDelete}>Delete trade</button>}<button type="button" className="ghost" onClick={onCancel}>Cancel</button><button>Save trade</button>
+    </div>
+    <div className="jsave">{/* stays in view: the risk % and any error show while you type */}
+      {junk.length > 0 && <p className="bad">Not a valid number: {junk.join(", ")}.</p>}
+      {bad && <p className="bad">The stop must be below entry for a long and above entry for a short.</p>}
+      {risk > 0 && <p className="muted">Risk {size > 0 ? `$${fmt(risk * size, 2)}` : `${fmt(risk, 4)} per unit`}{size > 0 && num(t.account) > 0 && <> = <b className={risk * size / num(t.account) * 100 > 1.05 ? "bad" : ""}>{fmt(risk * size / num(t.account) * 100, 2)}% of the account</b></>}{modeOf(t) === "real" && !(size > 0 && num(t.account) > 0) && <> · <span className="bad">add size and account size: real trades only count toward the gates when their risk % can be checked</span></>}{plannedR !== null && <> · planned reward <b className={plannedR >= 2 ? "good" : "bad"}>{fmt(plannedR, 2)}R</b></>}</p>}
+      <div className="row"><span style={{ flex: 1 }} />{onDelete && <button type="button" className="ghost red" onClick={onDelete}>Delete trade</button>}<button type="button" className="ghost" onClick={onCancel}>Cancel</button><button>Save trade</button></div>
     </div>
   </form>;
 }
@@ -173,9 +182,9 @@ export default function Journal() {
       <p className="muted">The paper and real gates on the home page stay closed until these are fixed.</p></section>}
     <section className="card"><h2>Stats</h2><Stats list={list} /></section>
     <Weekly list={list} />
-    {sorted.length > 0 && <div className="card" style={{ overflowX: "auto" }}><table className="jtable">
+    {sorted.length > 0 && <div className="card" style={{ overflowX: "auto" }}><table className="jtable jtrades">
       <thead><tr><th>Date</th><th>Coin</th><th>Side</th><th>Setup</th><th>Entry</th><th>Stop</th><th>Exit</th><th>R</th><th>Plan</th><th /></tr></thead>
-      <tbody>{sorted.map(t => { const r = tradeR(t); return <tr key={t.id}>
+      <tbody>{sorted.map(t => { const r = tradeR(t); return <tr key={t.id} onClick={() => TOUCH && setEdit(t)}>
         <td>{t.date}</td><td>{t.coin} {modeOf(t) === "real" && <span className="pill">real</span>}</td><td>{t.side}</td><td>{t.setup}</td><td>{t.entry}</td><td>{t.stop}</td>
         <td>{t.exit === "" ? <span className="pill">open</span> : t.exit}</td>
         <td className={r === null ? "" : r > 0 ? "good" : "bad"}>{r === null ? "—" : fmt(r, 2) + "R"}</td>

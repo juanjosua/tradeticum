@@ -168,3 +168,18 @@ abbr.gl:hover::after, abbr.gl:focus::after { content:attr(data-tip); position:ab
   .lesson-hero img, .hero img { display:none; } /* decoration only; on a phone it pushes the page's content below the first screen */
   .exambar { bottom:calc(3.6rem + env(safe-area-inset-bottom)); }
 }
+/* Journal form: the save bar (risk %, errors, Save) stays in view while you type. */
+.jsave { position:sticky; bottom:0; z-index:3; background:rgba(21,36,74,.97); border-top:1px solid var(--line); margin:.6rem -1.2rem -1rem; padding:.4rem 1.2rem .6rem; border-radius:0 0 10px 10px; }
+.jsave p { margin:.3rem 0; }
+.jmore { border:1px solid var(--line); border-radius:8px; margin:.6rem 0; padding:0 .6rem; }
+.jmore summary { color:var(--muted); font-size:.85rem; padding:.5rem 0; cursor:pointer; }
+@media (max-width:720px) {
+  .jsave { bottom:calc(3.6rem + env(safe-area-inset-bottom)); }
+  /* trades as one card per line: coin, side, exit, R, plan; tap to edit */
+  .jtable.jtrades, .jtrades tbody { display:block; overflow:visible; } .jtrades thead { display:none; }
+  .jtrades tr { display:flex; flex-wrap:wrap; align-items:center; gap:.2rem .7rem; padding:.7rem .2rem; border-bottom:1px solid var(--line); cursor:pointer; }
+  .jtrades td { border:none; padding:0; }
+  .jtrades td:nth-child(2) { order:-1; font-weight:600; } .jtrades td:nth-child(1) { color:var(--muted); font-size:.85rem; }
+  .jtrades td:nth-child(4), .jtrades td:nth-child(5), .jtrades td:nth-child(6) { display:none; }
+  .jtrades td:last-child { margin-left:auto; }
+}
