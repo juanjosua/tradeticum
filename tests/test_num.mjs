@@ -13,7 +13,7 @@ if (!edgeStats(flip(120)).proven) throw new Error("120 trades at +0.5R should be
 if (edgeStats(Array.from({ length: 200 }, (_, i) => (i % 2 ? 1.1 : -1))).proven) throw new Error("+0.05R over 200 trades is within noise");
 const e = edgeStats([1, -1, -1, 2]); if (e.maxDD !== 2 || e.n !== 4) throw new Error("maxDD/n wrong");
 // gates: the first unpassed stage is current; later stages never count early
-const { gates, honesty, weakSpots, exitKept, stamp, exitEdited, scaleStatus } = await import("../frontend/src/gates.js");
+const { gates, honesty, weakSpots, exitKept, stamp, exitEdited, scaleStatus, recordAnswer } = await import("../frontend/src/gates.js");
 const base = { lessonsPassed: 55, lessonsTotal: 55, examBest: 0.85, drill: { n: 60, ok: 56 }, trainerR: flip(120), paper: [], real: [] };
 let g = gates(base, edgeStats); if (g.at !== 3) throw new Error("should be at paper, got " + g.at);
 const pt = (i, r) => ({ r, date: new Date(Date.UTC(2026, 0, 1 + i * 2)).toISOString().slice(0, 10), followed: true });
@@ -65,4 +65,13 @@ if (g.at !== 5 || g.list[5].done || !/30 \/ 100 trades at this step before stepp
 const sc = scaleStatus([...realT(10, 1), { r: -1, date: day(20), riskPct: 1 }, ...Array.from({ length: 12 }, (_, i) => ({ r: -1, date: day(21 + i), riskPct: 1 }))]);
 if (sc.step !== 1 || sc.next !== null || Math.abs(sc.dd - 13) > 1e-9) throw new Error("drawdown " + JSON.stringify(sc));
 if (scaleStatus([{ r: 1, date: day(1), riskPct: 0.4 }]).step !== null) throw new Error("0.4% is between steps");
+// mastery memory: a miss clears only after two right answers in a row
+let mm = { mastery: {}, missed: [] };
+const ans = (k, ok) => (mm = recordAnswer(mm.mastery, mm.missed, k, ok));
+ans("risk:0", true); if (mm.missed.length || Object.keys(mm.mastery).length) throw new Error("never-missed right answer stores nothing");
+ans("risk:0", false); ans("risk:0", true); if (!mm.missed.includes("risk:0")) throw new Error("one right answer must not clear a miss");
+ans("risk:0", true); if (mm.missed.includes("risk:0") || mm.mastery.q["risk:0"][0] !== 1) throw new Error("two in a row clears, count kept " + JSON.stringify(mm));
+ans("risk:1", false); ans("risk:1", true); ans("risk:1", false); ans("risk:1", true); if (!mm.missed.includes("risk:1") || mm.mastery.q["risk:1"][0] !== 2) throw new Error("streak resets on a miss");
+w = weakSpots({ missed: ["risk:1", "risk:s3", "risk:c:Leverage"], quizLen: { risk: 5 }, trades: [] });
+if (w[0]?.kind !== "lesson" || w[0].q !== 1 || w[0].other !== 2) throw new Error("scenario/card misses by lesson " + JSON.stringify(w));
 console.log("ok");

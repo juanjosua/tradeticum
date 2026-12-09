@@ -87,9 +87,10 @@ export function honesty(rows, today, deleted = []) {
 // Each spot gets an error rate (0–1); only clear weaknesses (≥ 40%) are returned, worst first, at most 3.
 export function weakSpots({ missed, quizLen, drillK = {}, chartK = {}, trades }) {
   const out = [], per = {};
-  for (const k of missed) { const id = k.split(":")[0]; per[id] = (per[id] || 0) + 1; }
-  const [lid, ln] = Object.entries(per).sort((a, b) => b[1] - a[1])[0] || [];
-  if (ln >= 2 && quizLen[lid]) out.push({ kind: "lesson", id: lid, n: ln, rate: ln / quizLen[lid] });
+  // keys: "lesson:3" quiz question, "lesson:s7" scenario, "lesson:c:Term" flashcard
+  for (const k of missed) { const [id, rest] = k.split(":"), p = (per[id] ||= { n: 0, q: 0 }); p.n++; if (/^\d+$/.test(rest)) p.q++; }
+  const [lid, lp] = Object.entries(per).sort((a, b) => b[1].n - a[1].n)[0] || [];
+  if (lp?.n >= 2 && quizLen[lid]) out.push({ kind: "lesson", id: lid, n: lp.n, q: lp.q, other: lp.n - lp.q, rate: lp.n / quizLen[lid] });
   const [dk, dn, dok] = Object.entries(drillK).filter(([, [n]]) => n >= 5).map(([k, [n, ok]]) => [k, n, ok]).sort((a, b) => a[2] / a[1] - b[2] / b[1])[0] || [];
   if (dk) out.push({ kind: "drill", id: dk, n: dn, ok: dok, rate: 1 - dok / dn });
   const [ck, cn, cok] = Object.entries(chartK).filter(([, [n]]) => n >= 5).map(([k, [n, ok]]) => [k, n, ok]).sort((a, b) => a[2] / a[1] - b[2] / b[1])[0] || [];
@@ -128,3 +129,13 @@ export function stamp(old, t, now) {
   return r;
 }
 export const exitEdited = t => t.exit0 != null && t.exit0 !== "" && String(t.exit ?? "") !== String(t.exit0);
+
+// Mastery memory: a missed question stays missed until it is answered right twice in a row.
+// mastery.q[key] = [times missed, correct answers in a row since the last miss]. Returns the new { mastery, missed }.
+export function recordAnswer(mastery, missed, key, ok) {
+  const [n, s] = mastery.q?.[key] || [0, 0];
+  if (ok && !n && !missed.includes(key)) return { mastery, missed }; // never missed: nothing to remember
+  const e = ok ? [n, s + 1] : [n + 1, 0];
+  return { mastery: { ...mastery, q: { ...mastery.q, [key]: e } },
+    missed: !ok ? [...new Set([...missed, key])] : e[1] >= 2 ? missed.filter(x => x !== key) : missed };
+}

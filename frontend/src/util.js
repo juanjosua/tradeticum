@@ -1,5 +1,5 @@
 import { createContext, useContext, useState } from "react";
-import { exitEdited } from "./gates.js";
+import { exitEdited, recordAnswer } from "./gates.js";
 
 export const Auth = createContext(null);
 export const useAuth = () => useContext(Auth);
@@ -22,7 +22,7 @@ export function streak(a) {
 export const DAILY_GOAL = 10;
 
 // ---- account sync: localStorage stays the working copy; when logged in the whole blob is mirrored to the server.
-const KEYS = ["quiz", "drill", "trades", "skips", "calc", "practice", "chartex", "journal", "activity", "exam", "notes", "missed", "cards", "reviews", "daily", "sim", "deleted"];
+const KEYS = ["quiz", "drill", "trades", "skips", "calc", "practice", "chartex", "journal", "activity", "exam", "notes", "missed", "cards", "reviews", "daily", "sim", "deleted", "mastery"];
 export const sync = { user: null };
 const snapshot = () => Object.fromEntries(KEYS.map(k => [k, read(k, null)]).filter(([, v]) => v !== null));
 export const applyProgress = p => KEYS.forEach(k => p?.[k] !== undefined && localStorage.setItem("tt_" + k, JSON.stringify(p[k])));
@@ -46,6 +46,8 @@ export function mergeProgress(a = {}, b = {}) {
     reviews: Object.fromEntries([...new Set([...Object.keys(a.reviews || {}), ...Object.keys(b.reviews || {})])].map(k => [k, (a.reviews?.[k] || "").length >= (b.reviews?.[k] || "").length ? a.reviews?.[k] || "" : b.reviews[k]])),
     daily: Object.fromEntries([...new Set([...Object.keys(a.daily || {}), ...Object.keys(b.daily || {})])].map(k => [k, { ...b.daily?.[k], ...a.daily?.[k] }])),
     missed: [...new Set([...(a.missed || []), ...(b.missed || [])])],
+    mastery: { first: { ...b.mastery?.first, ...a.mastery?.first },
+      q: Object.fromEntries([...new Set([...Object.keys(a.mastery?.q || {}), ...Object.keys(b.mastery?.q || {})])].map(k => { const x = a.mastery?.q?.[k], y = b.mastery?.q?.[k]; return [k, !y || (x && x[0] >= y[0]) ? x : y]; })) },
     exam: (a.exam?.best ?? -1) >= (b.exam?.best ?? -1) ? a.exam : b.exam,
     chartex: (a.chartex?.n ?? 0) >= (b.chartex?.n ?? 0) ? a.chartex : b.chartex,
     journal: [...(a.journal || []), ...(b.journal || []).filter(j => !(a.journal || []).some(x => x.id === j.id))],
@@ -100,6 +102,8 @@ export function edgeStats(rs) {
 }
 export const PROOF = "100+ trades and expectancy − 2 standard errors above 0";
 export { read };
+// Record a right/wrong answer for a quiz question, scenario or flashcard (see recordAnswer in gates.js).
+export function answer(key, ok) { const r = recordAnswer(read("mastery", {}), read("missed", []), key, ok); save("mastery", r.mastery); save("missed", r.missed); }
 
 export const PASS = 0.8;
 let candlesP; // historical candles, fetched once per visit

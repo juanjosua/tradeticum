@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState, useRef, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
-import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF, shuffle, liveClosed, modeOf, tradeR, journalRows, deletedRows, riskPct } from "./util.js";
+import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF, shuffle, liveClosed, modeOf, tradeR, journalRows, deletedRows, riskPct, answer } from "./util.js";
 import { gates, honesty, weakSpots } from "./gates.js";
 import { NAMES as SKILLS, SKILL_LESSON } from "./skills.js";
 import { PRACTICE, CHARTS } from "./practice.js";
@@ -105,7 +105,7 @@ const HABITS = { "tight-stop": ["trainer stops were under 1 ATR — inside norma
   "against-trend": ["trainer trades went against the higher-timeframe trend", "Multi-timeframe analysis"] };
 function WeakSpot({ s }) {
   if (s.kind === "lesson") { const l = LESSONS.find(x => x.id === s.id);
-    return <>You've missed {s.n} of {l.quiz.length} quiz questions in <b>{l.title}</b>. <Link to={`/lesson/${s.id}`}>Reread it and retake the quiz →</Link></>; }
+    return <>Still open in <b>{l.title}</b>: {[s.q && `${s.q} of ${l.quiz.length} quiz questions`, s.other && `${s.other} scenario or flashcard ${s.other === 1 ? "miss" : "misses"}`].filter(Boolean).join(" and ")} (each clears after two right answers in a row). <Link to={`/lesson/${s.id}`}>Reread it and retake the quiz →</Link></>; }
   if (s.kind === "chart") return <><b>{SKILLS[s.id]}</b> chart exercises: {s.ok} of {s.n} right ({fmt(s.ok / s.n * 100, 0)}%). <Link to={`/gym?skill=${s.id}`}>Practise it →</Link> · <Link to={`/lesson/${SKILL_LESSON[s.id]}`}>Lesson</Link></>;
   if (s.kind === "drill") return <><b>{DRILL_NAMES[s.id] || s.id}</b> drills: {s.ok} of {s.n} right ({fmt(s.ok / s.n * 100, 0)}%). <Link to={`/drills?topic=${s.id}`}>Drill this topic →</Link></>;
   const [what, title] = HABITS[s.id];
@@ -127,7 +127,7 @@ function LessonSearch({ q }) {
 }
 
 export function Learn() {
-  const quiz = read("quiz", {});
+  const quiz = read("quiz", {}), first = read("mastery", {}).first || {};
   const [q, setQ] = useState("");
   return <>
     <PageHero kicker="Curriculum" title="The path" img="/brand/page-learn.svg">
@@ -140,7 +140,7 @@ export function Learn() {
       return <section key={u.name}>
         <h2 className="unit-head"><span>Unit {ui + 1}</span> {u.name} <small className="muted">{ls.filter(l => lessonDone(quiz, l.id)).length} / {ls.length}</small></h2>
         <ul className="lesson-list">{ls.map(l =>
-          <li key={l.id} className={lessonDone(quiz, l.id) ? "done" : ""}><Link to={`/lesson/${l.id}`}>{l.title}</Link>{quiz[l.id] != null && <small className="muted"> · quiz {Math.round(quiz[l.id] * 100)}%</small>}</li>)}</ul>
+          <li key={l.id} className={lessonDone(quiz, l.id) ? "done" : ""}><Link to={`/lesson/${l.id}`}>{l.title}</Link>{quiz[l.id] != null && <small className="muted"> · quiz {Math.round(quiz[l.id] * 100)}%{first[l.id] != null && first[l.id] !== quiz[l.id] && ` (first try ${Math.round(first[l.id] * 100)}%)`}</small>}</li>)}</ul>
       </section>;
     })}
   </>;
@@ -157,11 +157,11 @@ function Quiz({ lesson }) {
   const choose = (qi, oi) => {
     if (picks[qi] !== undefined) return;
     const p = { ...picks, [qi]: oi }; setPicks(p);
-    const key = `${lesson.id}:${qi}`, m = read("missed", []);
-    save("missed", oi === lesson.quiz[qi].a ? m.filter(x => x !== key) : [...new Set([...m, key])]);
+    answer(`${lesson.id}:${qi}`, oi === lesson.quiz[qi].a);
     if (Object.keys(p).length === n) {
       const score = lesson.quiz.filter((q, i) => p[i] === q.a).length / n;
       setQuiz(cur => ({ ...cur, [lesson.id]: Math.max(cur[lesson.id] ?? 0, score) }));
+      const m = read("mastery", {}); if (m.first?.[lesson.id] == null) save("mastery", { ...m, first: { ...m.first, [lesson.id]: score } }); // first try: retakes can't hide it
     }
   };
   return <>

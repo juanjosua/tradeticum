@@ -4,7 +4,7 @@ import { LESSONS } from "./lessons.js";
 import { PageHero } from "./pages.jsx";
 import { SCENARIOS } from "./scenarios.js";
 import { TERMS } from "./glossary-terms.js";
-import { useStore, read, save, PASS, fmt, today, shuffle, GENS } from "./util.js";
+import { useStore, read, save, answer, PASS, fmt, today, shuffle, GENS } from "./util.js";
 import { buildExam, MIX } from "./exam.js";
 
 // Spaced review of quiz questions from lessons you've started, and a final exam across the whole curriculum.
@@ -34,8 +34,7 @@ function Mixed() {
   const pickQ = (i, oi) => {
     if (picks[i] !== undefined) return;
     setPicks(p => ({ ...p, [i]: oi }));
-    const q = qs[i], key = q.key, m = read("missed", []);
-    save("missed", oi === q.a ? m.filter(x => x !== key) : [...new Set([...m, key])]);
+    answer(qs[i].key, oi === qs[i].a);
   };
   const [picks, setPicks] = useState({});
   const right = qs.filter((q, i) => picks[i] === q.a).length, done = Object.keys(picks).length === qs.length;
@@ -50,12 +49,12 @@ function Mixed() {
 
 function Scenarios() {
   const [round, setRound] = useState(0);
-  const qs = useMemo(() => shuffle(SCENARIOS).slice(0, 6).map(sc => ({ ...sc, lesson: LESSONS.find(l => l.id === sc.lesson), order: shuffle(sc.o.map((_, i) => i)) })), [round]);
+  const qs = useMemo(() => shuffle(SCENARIOS.map((sc, idx) => ({ ...sc, key: `${sc.lesson}:s${idx}` }))).slice(0, 6).map(sc => ({ ...sc, lesson: LESSONS.find(l => l.id === sc.lesson), order: shuffle(sc.o.map((_, i) => i)) })), [round]);
   const [picks, setPicks] = useState({});
   const right = qs.filter((q, i) => picks[i] === q.a).length, done = Object.keys(picks).length === qs.length;
   return <>
     <p className="muted">Real situations where traders lose money — usually not from bad analysis but from bad decisions. 6 of {SCENARIOS.length} at a time.</p>
-    {qs.map((q, i) => <Question key={round + "-" + i} q={q} i={i} pick={picks[i]} reveal onPick={oi => setPicks(p => (p[i] === undefined ? { ...p, [i]: oi } : p))} />)}
+    {qs.map((q, i) => <Question key={round + "-" + i} q={q} i={i} pick={picks[i]} reveal onPick={oi => { if (picks[i] === undefined) { setPicks(p => ({ ...p, [i]: oi })); answer(q.key, oi === q.a); } }} />)}
     {done && <div className="card"><b className={right === qs.length ? "good" : ""}>{right} / {qs.length}</b> — {right === qs.length ? "disciplined." : "read the explanations; these are the expensive mistakes."}
       {" "}<button onClick={() => { setPicks({}); setRound(r => r + 1); window.scrollTo(0, 0); }}>More scenarios</button></div>}
   </>;
@@ -81,6 +80,7 @@ function Flashcards() {
   const grade = knew => {
     const [t] = card, box = knew ? Math.min((cards[t]?.box || 0) + 1, GAPS.length - 1) : 1;
     setCards(cur => ({ ...cur, [t]: { box, due: knew ? addDays(d, GAPS[box]) : d, added: cur[t]?.added || d } }));
+    answer(`${card[2]}:c:${t}`, knew); // misses count toward the lesson's weak spot
     setShown(false);
   };
   return <>
@@ -107,7 +107,7 @@ function Exam() {
     const right = qs.filter((q, i) => picks[i] === q.a).length, score = right / qs.length;
     setResult({ right, score });
     if (!exam || score > exam.best) setExam({ best: score, date: today() });
-    save("missed", [...new Set([...read("missed", []), ...qs.filter((q, i) => q.key && picks[i] !== q.a).map(q => q.key)])]); // wrong lesson-quiz answers come back in Mixed review
+    qs.forEach((q, i) => q.key && answer(q.key, picks[i] === q.a)); // wrong lesson-quiz answers come back in Mixed review
     window.scrollTo(0, 0);
   };
   if (!qs) return <div className="card">
