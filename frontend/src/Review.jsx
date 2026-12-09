@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import { LESSONS } from "./lessons.js";
 import { PageHero } from "./pages.jsx";
@@ -97,15 +97,26 @@ function Flashcards() {
   </>;
 }
 
+// An exam in progress is kept on this device only (not synced): phones close backgrounded web apps, which used to lose every answer.
+const loadDraft = () => {
+  try {
+    const d = JSON.parse(localStorage.getItem("tt_examdraft")), qs = d.qs.map(q => ({ ...q, lesson: LESSONS.find(l => l.id === q.lesson) }));
+    return qs.every(q => q.lesson) ? { qs, picks: d.picks } : null; // a lesson was renamed since: drop the draft
+  } catch { return null; }
+};
+
 function Exam() {
   const [exam, setExam] = useStore("exam", null);
   const [qs, setQs] = useState(null);
   const [picks, setPicks] = useState({});
   const [result, setResult] = useState(null);
-  const start = () => { setQs(buildExam({ lessons: LESSONS, scenarios: SCENARIOS, gens: GENS, shuffle })); setPicks({}); setResult(null); window.scrollTo(0, 0); };
+  const [draft, setDraft] = useState(loadDraft);
+  useEffect(() => { if (qs && !result) localStorage.setItem("tt_examdraft", JSON.stringify({ qs: qs.map(q => ({ ...q, lesson: q.lesson.id })), picks })); }, [qs, picks, result]);
+  const resume = () => { setQs(draft.qs); setPicks(draft.picks); setResult(null); setDraft(null); window.scrollTo(0, 0); };
+  const start = () => { setDraft(null); setQs(buildExam({ lessons: LESSONS, scenarios: SCENARIOS, gens: GENS, shuffle })); setPicks({}); setResult(null); window.scrollTo(0, 0); };
   const finish = () => {
     const right = qs.filter((q, i) => picks[i] === q.a).length, score = right / qs.length;
-    setResult({ right, score });
+    setResult({ right, score }); localStorage.removeItem("tt_examdraft");
     if (!exam || score > exam.best) setExam({ best: score, date: today() });
     qs.forEach((q, i) => q.key && answer(q.key, picks[i] === q.a)); // wrong lesson-quiz answers come back in Mixed review
     window.scrollTo(0, 0);
@@ -113,7 +124,8 @@ function Exam() {
   if (!qs) return <div className="card">
     <p>{MIX.lesson + MIX.drill + MIX.scenario} questions: {MIX.lesson} from the lesson quizzes, {MIX.drill} freshly generated calculations and {MIX.scenario} "what would you do?" decisions — so remembering quiz answers isn't enough. No hints until you hand it in. Pass mark: {PASS * 100}%.</p>
     {exam && <p>Your best: <b className={exam.best >= PASS ? "good" : "bad"}>{fmt(exam.best * 100, 0)}%</b> <span className="muted">({exam.date})</span>{exam.best >= PASS && " — passed."}</p>}
-    <button onClick={start}>Start the exam</button>
+    {draft ? <p className="row"><button onClick={resume}>Resume your exam ({Object.keys(draft.picks).length} / {draft.qs.length})</button>
+      <button className="ghost" onClick={start}>Start a new exam</button></p> : <button onClick={start}>Start the exam</button>}
   </div>;
   const answered = Object.keys(picks).length;
   const missedUnits = result && Object.entries(qs.reduce((m, q, i) => (picks[i] !== q.a && (m[q.lesson.unit] = (m[q.lesson.unit] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1]);

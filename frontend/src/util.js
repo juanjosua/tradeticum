@@ -78,7 +78,7 @@ const syncFail = f => { syncState.fail = f; dispatchEvent(new Event("tt-sync"));
 addEventListener("online", () => { if (sync.user && isDirty()) pushNow(); });
 export const isDirty = () => localStorage.getItem("tt_dirty") === "1";
 addEventListener("pagehide", () => { if (timer) { clearTimeout(timer); pushNow(); } });
-export const clearLocal = () => { KEYS.forEach(k => localStorage.removeItem("tt_" + k)); localStorage.removeItem("tt_dirty"); };
+export const clearLocal = () => { [...KEYS, "dirty", "examdraft", "quizdraft"].forEach(k => localStorage.removeItem("tt_" + k)); };
 export const localProgress = snapshot;
 export async function api(path, body) {
   const r = await fetch("/api/" + path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });

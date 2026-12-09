@@ -162,19 +162,24 @@ export function Learn() {
   </>;
 }
 
+// A half-done quiz is kept on this device (not synced), so a phone closing the app doesn't lose it; one lesson at a time.
+const quizDraft = lesson => { try { const d = JSON.parse(localStorage.getItem("tt_quizdraft")); return d?.id === lesson.id && d.orders.length === lesson.quiz.length ? d : null; } catch { return null; } };
+
 function Quiz({ lesson }) {
-  const [picks, setPicks] = useState({});
+  const [picks, setPicks] = useState(() => quizDraft(lesson)?.picks || {});
   const [attempt, setAttempt] = useState(0);
   const [quiz, setQuiz] = useStore("quiz", {});
-  // shuffle option order per visit so the right answer isn't always in the same slot
-  const orders = useMemo(() => lesson.quiz.map(q => shuffle(q.o.map((_, i) => i))), [lesson, attempt]);
+  // shuffle option order per visit so the right answer isn't always in the same slot (a resumed quiz keeps its order)
+  const orders = useMemo(() => (attempt === 0 && quizDraft(lesson)?.orders) || lesson.quiz.map(q => shuffle(q.o.map((_, i) => i))), [lesson, attempt]);
   const n = lesson.quiz.length, answered = Object.keys(picks).length;
   const right = lesson.quiz.filter((q, i) => picks[i] === q.a).length;
   const choose = (qi, oi) => {
     if (picks[qi] !== undefined) return;
     const p = { ...picks, [qi]: oi }; setPicks(p);
     answer(`${lesson.id}:${qi}`, oi === lesson.quiz[qi].a);
+    localStorage.setItem("tt_quizdraft", JSON.stringify({ id: lesson.id, picks: p, orders }));
     if (Object.keys(p).length === n) {
+      localStorage.removeItem("tt_quizdraft");
       const score = lesson.quiz.filter((q, i) => p[i] === q.a).length / n;
       setQuiz(cur => ({ ...cur, [lesson.id]: Math.max(cur[lesson.id] ?? 0, score) }));
       const m = read("mastery", {}); if (m.first?.[lesson.id] == null) save("mastery", { ...m, first: { ...m.first, [lesson.id]: score } }); // first try: retakes can't hide it
@@ -189,7 +194,7 @@ function Quiz({ lesson }) {
         {p !== undefined && <p className="muted">{p === q.a ? "Correct. " : "Not quite. "}{q.why}</p>}
       </div>;
     })}
-    {answered === n && <div className="card"><b className={right / n >= PASS ? "good" : "bad"}>{right} / {n}</b> — {right / n >= PASS ? "lesson passed." : "re-read and try again."} <button className="ghost" onClick={() => { setPicks({}); setAttempt(a => a + 1); }}>Retry</button></div>}
+    {answered === n && <div className="card"><b className={right / n >= PASS ? "good" : "bad"}>{right} / {n}</b> — {right / n >= PASS ? "lesson passed." : "re-read and try again."} <button className="ghost" onClick={() => { localStorage.removeItem("tt_quizdraft"); setPicks({}); setAttempt(a => a + 1); }}>Retry</button></div>}
   </>;
 }
 
