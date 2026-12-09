@@ -1,4 +1,5 @@
 import { createContext, useContext, useState } from "react";
+import { exitEdited } from "./gates.js";
 
 export const Auth = createContext(null);
 export const useAuth = () => useContext(Auth);
@@ -21,7 +22,7 @@ export function streak(a) {
 export const DAILY_GOAL = 10;
 
 // ---- account sync: localStorage stays the working copy; when logged in the whole blob is mirrored to the server.
-const KEYS = ["quiz", "drill", "trades", "skips", "calc", "practice", "chartex", "journal", "activity", "exam", "notes", "missed", "cards", "reviews", "daily", "sim"];
+const KEYS = ["quiz", "drill", "trades", "skips", "calc", "practice", "chartex", "journal", "activity", "exam", "notes", "missed", "cards", "reviews", "daily", "sim", "deleted"];
 export const sync = { user: null };
 const snapshot = () => Object.fromEntries(KEYS.map(k => [k, read(k, null)]).filter(([, v]) => v !== null));
 export const applyProgress = p => KEYS.forEach(k => p?.[k] !== undefined && localStorage.setItem("tt_" + k, JSON.stringify(p[k])));
@@ -38,6 +39,7 @@ export function mergeProgress(a = {}, b = {}) {
     skips: [...(a.skips || []), ...(b.skips || []).filter(s => !(a.skips || []).some(x => x.id === s.id))],
     calc: b.calc ?? a.calc,
     sim: b.sim ?? a.sim,
+    deleted: [...(a.deleted || []).map(d => ({ ...d, dup: d.dup || (b.deleted || []).some(x => x.id === d.id && x.dup) })), ...(b.deleted || []).filter(d => !(a.deleted || []).some(x => x.id === d.id))],
     activity: Object.fromEntries([...new Set([...Object.keys(a.activity || {}), ...Object.keys(b.activity || {})])].map(k => [k, Math.max(a.activity?.[k] || 0, b.activity?.[k] || 0)])),
     notes: Object.fromEntries([...new Set([...Object.keys(a.notes || {}), ...Object.keys(b.notes || {})])].map(k => [k, (a.notes?.[k] || "").length >= (b.notes?.[k] || "").length ? a.notes?.[k] || "" : b.notes[k]])),
     cards: { ...b.cards, ...Object.fromEntries(Object.entries(a.cards || {}).filter(([k, v]) => !b.cards?.[k] || v.box >= b.cards[k].box)) },
@@ -171,11 +173,12 @@ export const shuffle = a => a.map(x => [Math.random(), x]).sort((p, q) => p[0] -
 export const modeOf = t => t.mode || (/\(practice\)/.test(t.coin) ? "practice" : "paper");
 // R multiple after fees; null while the trade is open or the numbers are incomplete
 export function tradeR(t) {
-  const e = num(t.entry), s = num(t.stop), x = num(t.exit), dir = t.side === "short" ? -1 : 1;
+  const e = num(t.entry), s = num(t.stop0 ?? t.stop), x = num(t.exit), dir = t.side === "short" ? -1 : 1; // R from the initial stop: moving a stop later can't shrink a loss
   if (!e || !s || t.exit === "" || isNaN(x) || (e - s) * dir <= 0) return null;
   const risk = (e - s) * dir, feeR = t.size ? (num(t.fees) || 0) / (risk * num(t.size)) : 0;
   return (x - e) * dir / risk - feeR;
 }
 // Journal trades that count toward milestones: closed, and paper or real (not trainer copies)
-export const journalRows = j => j.map(t => ({ id: t.id, mode: modeOf(t), r: tradeR(t), coin: t.coin, setup: t.setup, date: t.date, open: t.exit === "" || t.exit == null }));
+export const journalRows = j => j.map(t => ({ id: t.id, mode: modeOf(t), r: tradeR(t), coin: t.coin, setup: t.setup, date: t.date, open: t.exit === "" || t.exit == null, exitEdited: exitEdited(t) }));
+export const deletedRows = d => d.map(t => ({ id: t.id, mode: modeOf(t), r: tradeR(t), dup: !!t.dup }));
 export const liveClosed = j => j.filter(t => modeOf(t) !== "practice" && tradeR(t) !== null).length;

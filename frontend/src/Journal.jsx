@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { useStore, fmt, today, num, edgeStats, modeOf, tradeR, journalRows } from "./util.js";
-import { honesty, exitKept } from "./gates.js";
+import { useStore, fmt, today, num, edgeStats, modeOf, tradeR, journalRows, deletedRows } from "./util.js";
+import { honesty, exitKept, stamp } from "./gates.js";
 export { modeOf, tradeR };
 import { PageHero, EdgeGate } from "./pages.jsx";
 
@@ -82,7 +82,8 @@ function Weekly({ list }) {
 function Form({ start, onSave, onCancel }) {
   const [t, setT] = useState(start);
   const set = k => e => setT({ ...t, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
-  const dir = t.side === "short" ? -1 : 1, risk = (num(t.entry) - num(t.stop)) * dir, size = num(t.size);
+  const locked = t.stop0 != null && t.logged && t.logged !== today(); // after the logging day the initial stop is fixed
+  const dir = t.side === "short" ? -1 : 1, risk = (num(t.entry) - num(locked ? t.stop0 : t.stop)) * dir, size = num(t.size);
   const plannedR = risk > 0 && t.target ? (num(t.target) - num(t.entry)) * dir / risk : null;
   const NUMS = ["entry", "stop", "target", "size", "exit", "fees"];
   const junk = NUMS.filter(k => String(t[k]).trim() !== "" && !(num(t[k]) >= 0)); // not a number (or negative)
@@ -99,7 +100,7 @@ function Form({ start, onSave, onCancel }) {
       <label>Mode<select value={modeOf(t)} onChange={set("mode")}>{Object.entries(MODES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       <label>Timeframe<select value={t.tf} onChange={set("tf")}>{["5m", "15m", "1h", "4h", "1d", "1w"].map(x => <option key={x}>{x}</option>)}</select></label>
       {F("entry", "Entry", { inputMode: "decimal", required: true })}
-      {F("stop", "Stop", { inputMode: "decimal", required: true })}
+      {F("stop", locked ? `Current stop (R uses the initial ${t.stop0})` : "Stop", { inputMode: "decimal", required: true })}
       {F("target", "Target", { inputMode: "decimal" })}
       {F("size", "Size (units)", { inputMode: "decimal" })}
       {F("exit", "Exit (empty = open)", { inputMode: "decimal" })}
@@ -124,16 +125,32 @@ function Form({ start, onSave, onCancel }) {
 export default function Journal() {
   const [list, setList] = useStore("journal", []);
   const [edit, setEdit] = useState(null); // trade being edited, or a blank one
-  const save = t => { setList(t.id ? list.map(x => (x.id === t.id ? t : x)) : [{ ...t, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }, ...list]); setEdit(null); };
-  const del = t => { if (confirm(`Delete the ${t.coin} trade from ${t.date}? This cannot be undone.`)) setList(list.filter(x => x.id !== t.id)); };
+  const [deleted, setDeleted] = useStore("deleted", []);
+  const save = t => { const old = list.find(x => x.id === t.id), s = stamp(old, t, today());
+    setList(old ? list.map(x => (x.id === t.id ? s : x)) : [{ ...s, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }, ...list]); setEdit(null); };
+  const del = t => {
+    const kept = modeOf(t) !== "practice" && tradeR(t) !== null; // closed paper/real trades leave a record, so deleting a loser can't quietly improve the numbers
+    if (!confirm(`Delete the ${t.coin} trade from ${t.date}?${kept ? " Closed paper and real trades are remembered: a deleted loser shows up in your honesty checks." : " This cannot be undone."}`)) return;
+    if (kept) setDeleted(cur => [...cur, { ...t, deletedOn: today() }]);
+    setList(list.filter(x => x.id !== t.id));
+  };
+  const fix = (w, how) => {
+    if (w.id === "relabelled") setList(list.map(t => (w.ids.includes(t.id) ? { ...t, mode: "practice" } : t)));
+    if (w.id === "exit-edited") setList(list.map(t => (!w.ids.includes(t.id) ? t : how === "restore" ? { ...t, exit: t.exit0 } : { ...t, exit0: t.exit, closed: today() })));
+    if (w.id === "deleted" && how === "restore") { setList([...deleted.filter(d => w.ids.includes(d.id)).map(({ deletedOn, ...t }) => t), ...list]); setDeleted(cur => cur.filter(d => !w.ids.includes(d.id))); }
+    if (w.id === "deleted" && how === "dup") setDeleted(cur => cur.map(d => (w.ids.includes(d.id) ? { ...d, dup: true } : d)));
+  };
+  const FIXES = { relabelled: [["practice", n => `Mark ${n === 1 ? "it" : "them"} as practice`]],
+    "exit-edited": [["restore", () => "Restore the original exits"], ["accept", () => "The new exits are correct"]],
+    deleted: [["restore", n => `Restore ${n === 1 ? "it" : "them"}`], ["dup", n => `${n === 1 ? "It was a duplicate" : "They were duplicates"}`]] };
   const sorted = [...list].sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
-  const warn = honesty(journalRows(list), today());
+  const warn = honesty(journalRows(list), today(), deletedRows(deleted));
   return <>
     <PageHero kicker="Your record" title="Trade journal" img="/brand/unit-5.svg">
       Log every trade — paper or real — with the plan written before entry. Your expectancy by setup tells you what to keep. <Link to="/lesson/journal">How to journal →</Link>
     </PageHero>
     {warn.length > 0 && <section className="card honesty"><h2>Honesty checks</h2>
-      {warn.map(w => <p key={w.id}>⚠ {w.msg}{w.ids && <> <button className="ghost" onClick={() => setList(list.map(t => (w.ids.includes(t.id) ? { ...t, mode: "practice" } : t)))}>Mark {w.ids.length === 1 ? "it" : "them"} as practice</button></>}</p>)}
+      {warn.map(w => <p key={w.id}>⚠ {w.msg}{(FIXES[w.id] || []).map(([how, label]) => <button key={how} className="ghost" style={{ marginLeft: ".4rem" }} onClick={() => fix(w, how)}>{label(w.ids.length)}</button>)}</p>)}
       <p className="muted">The paper and real gates on the home page stay closed until these are fixed.</p></section>}
     <section className="card"><h2>Stats</h2><Stats list={list} /></section>
     <Weekly list={list} />

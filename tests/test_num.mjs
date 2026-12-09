@@ -13,7 +13,7 @@ if (!edgeStats(flip(120)).proven) throw new Error("120 trades at +0.5R should be
 if (edgeStats(Array.from({ length: 200 }, (_, i) => (i % 2 ? 1.1 : -1))).proven) throw new Error("+0.05R over 200 trades is within noise");
 const e = edgeStats([1, -1, -1, 2]); if (e.maxDD !== 2 || e.n !== 4) throw new Error("maxDD/n wrong");
 // gates: the first unpassed stage is current; later stages never count early
-const { gates, honesty, weakSpots, exitKept } = await import("../frontend/src/gates.js");
+const { gates, honesty, weakSpots, exitKept, stamp, exitEdited } = await import("../frontend/src/gates.js");
 const base = { lessonsPassed: 55, lessonsTotal: 55, examBest: 0.85, drill: { n: 60, ok: 56 }, trainerR: flip(120), paper: [], real: [] };
 let g = gates(base, edgeStats); if (g.at !== 3) throw new Error("should be at paper, got " + g.at);
 const pt = (i, r) => ({ r, date: new Date(Date.UTC(2026, 0, 1 + i * 2)).toISOString().slice(0, 10), followed: true });
@@ -41,4 +41,17 @@ if (w.length !== 1 || w[0].kind !== "chart" || w[0].id !== "rsi") throw new Erro
 if (exitKept([{ r: 1, planned: 2 }])) throw new Error("exitKept needs 5 winners");
 const ek = exitKept([...Array(5).fill({ r: 1, planned: 2 }), { r: -1, planned: 2 }, { r: 3, planned: null }]);
 if (ek.n !== 5 || Math.abs(ek.kept - 0.5) > 1e-9) throw new Error("exitKept " + JSON.stringify(ek));
+// journal edit history: the initial stop and first exit only change on the day they were entered
+let tr0 = stamp(undefined, { stop: "90", exit: "" }, "2026-12-01");
+if (tr0.stop0 !== "90" || tr0.exit0 !== undefined) throw new Error("stamp new " + JSON.stringify(tr0));
+tr0 = stamp(tr0, { ...tr0, stop: "95" }, "2026-12-01"); if (tr0.stop0 !== "95") throw new Error("same-day stop fix");
+tr0 = stamp(tr0, { ...tr0, stop: "99" }, "2026-12-03"); if (tr0.stop0 !== "95" || tr0.stop !== "99") throw new Error("later stop move must keep stop0");
+tr0 = stamp(tr0, { ...tr0, exit: "80" }, "2026-12-04"); if (tr0.exit0 !== "80" || tr0.closed !== "2026-12-04") throw new Error("close");
+tr0 = stamp(tr0, { ...tr0, exit: "85" }, "2026-12-04"); if (tr0.exit0 !== "85" || exitEdited(tr0)) throw new Error("same-day exit fix");
+tr0 = stamp(tr0, { ...tr0, exit: "110" }, "2026-12-06"); if (tr0.exit0 !== "85" || !exitEdited(tr0)) throw new Error("later exit edit must show");
+if (!exitEdited(stamp(tr0, { ...tr0, exit: "" }, "2026-12-07"))) throw new Error("reopening must show");
+const legacy = stamp({ stop: "90", exit: "120", date: "2026-11-01" }, { stop: "90", exit: "130" }, "2026-12-09");
+if (legacy.exit0 !== "120" || !exitEdited(legacy)) throw new Error("legacy closed trade " + JSON.stringify(legacy));
+h = honesty([row(1, { exitEdited: true })], "2026-12-09", [{ id: "d1", mode: "paper", r: -1 }, { id: "d2", mode: "paper", r: -1, dup: true }, { id: "d3", mode: "paper", r: 2 }]);
+if (h.map(x => x.id).join() !== "exit-edited,deleted" || h[1].ids.join() !== "d1") throw new Error("edit/delete honesty " + JSON.stringify(h));
 console.log("ok");

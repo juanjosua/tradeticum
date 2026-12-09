@@ -38,7 +38,7 @@ export function gates({ lessonsPassed, lessonsTotal, examBest, drill, trainerR, 
 // Ways a journal can flatter itself. rows: { id, mode, r (null = open/incomplete), coin, setup, date, open }. Returns warnings.
 const coinOf = c => (c || "").trim().toUpperCase().replace(/\s*\(PRACTICE\)$/, "").replace(/[/-]?USDT?$/, "");
 const monday = d => { const t = Date.parse(d), wd = (new Date(t).getUTCDay() + 6) % 7; return new Date(t - wd * 864e5).toISOString().slice(0, 10); };
-export function honesty(rows, today) {
+export function honesty(rows, today, deleted = []) {
   const out = [], top = (xs, key) => Object.entries(xs.reduce((m, x) => ((m[key(x)] = (m[key(x)] || 0) + 1), m), {})).sort((a, b) => b[1] - a[1])[0];
   const relabelled = rows.filter(t => t.mode !== "practice" && (/\(practice\)/i.test(t.coin) || t.setup === "Chart trainer"));
   if (relabelled.length) out.push({ id: "relabelled", ids: relabelled.map(t => t.id),
@@ -46,6 +46,12 @@ export function honesty(rows, today) {
   const stale = rows.filter(t => t.open && t.mode !== "practice" && (Date.parse(today) - Date.parse(t.date)) / 864e5 >= 14);
   if (stale.length) out.push({ id: "stale",
     msg: `${stale.length} paper or real ${stale.length === 1 ? "trade has" : "trades have"} been open for 14+ days. Open trades don't count in your stats, so a loser left open is a loser hidden — close ${stale.length === 1 ? "it" : "them"} with the real exit or today's price.` });
+  const edited = rows.filter(t => t.mode !== "practice" && t.exitEdited);
+  if (edited.length) out.push({ id: "exit-edited", ids: edited.map(t => t.id),
+    msg: `${edited.length} paper or real ${edited.length === 1 ? "trade's exit was" : "trades' exits were"} changed (or the trade reopened) after the day ${edited.length === 1 ? "it was" : "they were"} closed. Results edited afterwards are how a journal starts to lie.` });
+  const gone = deleted.filter(d => !d.dup && d.mode !== "practice" && d.r !== null && d.r < 0);
+  if (gone.length) out.push({ id: "deleted", ids: gone.map(d => d.id),
+    msg: `You deleted ${gone.length} losing paper or real ${gone.length === 1 ? "trade" : "trades"} (${gone.reduce((s, d) => s + d.r, 0).toFixed(1)}R). Deleted losers make your numbers look better than your trading.` });
   for (const mode of ["paper", "real"]) {
     const c = rows.filter(t => t.mode === mode && t.r !== null);
     if (c.length < 10) continue;
@@ -89,3 +95,18 @@ export function exitKept(rows) {
   const w = rows.filter(t => t.r > 0 && t.planned > 0);
   return w.length < 5 ? null : { n: w.length, kept: w.reduce((s, t) => s + Math.min(t.r / t.planned, 1.5), 0) / w.length };
 }
+
+// Journal edit history, applied on every save. old = the saved version (undefined for a new trade), t = the form, now = today.
+// stop0: the stop R is measured from — fixed after the day the trade was logged, so moving a stop later can't shrink a loss.
+// exit0 / closed: the first exit and the day it was entered; same-day corrections are allowed, later changes are flagged.
+export function stamp(old, t, now) {
+  const open = x => x === "" || x == null;
+  if (!old) return { ...t, logged: now, stop0: t.stop, ...(open(t.exit) ? {} : { exit0: t.exit, closed: now }) };
+  const r = { ...t, logged: old.logged ?? now, stop0: old.stop0 ?? old.stop, exit0: old.exit0, closed: old.closed };
+  if (r.logged === now) r.stop0 = t.stop;
+  if (open(old.exit) && !open(t.exit) && open(old.exit0)) { r.exit0 = t.exit; r.closed = now; }
+  else if (!open(t.exit) && r.closed === now) r.exit0 = t.exit;
+  if (open(r.exit0) && !open(old.exit)) { r.exit0 = old.exit; r.closed = old.closed ?? old.date; } // older trades closed before this existed
+  return r;
+}
+export const exitEdited = t => t.exit0 != null && t.exit0 !== "" && String(t.exit ?? "") !== String(t.exit0);
