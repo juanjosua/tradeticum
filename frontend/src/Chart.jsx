@@ -46,7 +46,9 @@ function HigherTF({ htf }) {
 export default function Chart() {
   const box = useRef(), g = useRef({}); // g: chart objects + current game, read inside chart callbacks
   const [game, setGame] = useState(null);
-  const [st, setSt] = useState({ phase: "side" }); // side → order → (entry) → stop → target → ready → reveal → done
+  const [st, setSt] = useState({ phase: "side" });
+  const result = useRef();
+  useEffect(() => { if (TOUCH && st.phase === "done") result.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [st.phase]); // side → order → (entry) → stop → target → ready → reveal → done
   const [msg, setMsg] = useState("");
   const [trades, setTrades] = useStore("trades", []);
   const [skips, setSkips] = useStore("skips", []);
@@ -222,7 +224,7 @@ export default function Chart() {
           <div className="row">{st.phase === "ready" && <button onClick={place}>Place trade</button>}{st.phase !== "entry" || st.type === "limit" ? <button className="ghost" onClick={back}>Back one step</button> : null}<button className="ghost" onClick={() => update({ phase: "side" })}>Reset</button></div>
         </>}
         {st.phase === "reveal" && <p>Revealing…</p>}
-        {st.phase === "done" && <>
+        {st.phase === "done" && <div ref={result} style={{ scrollMarginBottom: "5rem" }}>
           {st.skipped ? <p>Skipped. {st.good ? <span className="good">Good skip — a standard 2R trade either way would not have worked.</span> : <span className="muted">A standard 2R trade (1.5 ATR stop) would have worked one way here. Skipping is still fine if it wasn't your setup.</span>}</p>
             : st.unfilled ? <p>Your limit was not filled within {FILLWAIT} candles — no trade, no loss. Missed trades are the price of better entries; that's fine.</p>
             : <p>Exit: <b>{st.why}</b> at {fmt(st.exit, 3)} → <b className={st.r >= 0 ? "good" : "bad"}>{st.r >= 0 ? "+" : ""}{fmt(st.r)}R</b> (after fees){st.riskUsd != null && <> = <b className={st.r >= 0 ? "good" : "bad"}>{st.r >= 0 ? "+" : "−"}${fmt(Math.abs(st.r * st.riskUsd))}</b></>} <span className="muted">· coin-flip direction with your stops: {fmt(st.rand)}R</span></p>}
@@ -232,7 +234,7 @@ export default function Chart() {
           <div className="row"><button onClick={start}>Next chart</button>{!st.skipped && !st.unfilled && !review && <button className="ghost" onClick={askReview}>Ask the AI for more</button>}
             {!st.skipped && !st.unfilled && <button className="ghost" onClick={toJournal} disabled={st.logged}>{st.logged ? "In your journal ✓" : "Log to journal"}</button>}</div>
           {review && <div className="msg assistant" style={{ marginTop: "1rem" }}>{review}</div>}
-        </>}
+        </div>}
       </>}
     </div>
     <Stats all={trades} skips={skips.filter(x => !x.arch)} reset={() => {

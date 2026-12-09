@@ -33,7 +33,7 @@ export default function Simulator() {
   const fields = [["win", "Win rate %"], ["rr", "Avg win (R)"], ["risk", "Risk per trade %"], ["trades", "Trades"], ["fee", "Fees per trade (R)"]];
   let chart = null;
   if (sim) {
-    const W = 700, H = 260, lo = Math.log(Math.min(0.25, ...sim.finals, ...sim.curves.map(c => Math.min(...c)))), hi = Math.log(Math.max(1.5, ...sim.curves.map(c => Math.max(...c))));
+    const W = innerWidth < 720 ? 380 : 700, H = 260, lo = Math.log(Math.min(0.25, ...sim.finals, ...sim.curves.map(c => Math.min(...c)))), hi = Math.log(Math.max(1.5, ...sim.curves.map(c => Math.max(...c))));
     const y = e => H - (Math.log(e) - lo) / (hi - lo) * H, x = t => t / p.trades * W;
     const path = c => c.map((e, t) => `${t ? "L" : "M"}${x(t).toFixed(1)},${y(e).toFixed(1)}`).join("");
     const mid = sim.curves[sim.finals.indexOf(median(sim.finals))];

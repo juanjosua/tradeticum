@@ -225,7 +225,7 @@ function makeExercise(C, kind) {
   return null;
 }
 
-export default function ChartExercise({ kind, onDone, keys, seed }) {
+export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
   const K = KINDS[kind];
   const box = useRef(), live = useRef({});
   const [ex, setEx] = useState(null);
@@ -345,7 +345,7 @@ export default function ChartExercise({ kind, onDone, keys, seed }) {
       <span className="muted">units</span><button>Check</button></form>}
     {ex && !res && K.mode === "plan" && <p className="muted">{tapWords(step.stop === undefined ? "Click below the entry line for your stop." : `Stop ${fmt(step.stop, 2)} set — now click your target above the entry.`)}</p>}
     {res && <p><b className={res.ok ? "good" : "bad"}>{res.ok ? "Correct." : "Not quite."}</b> {res.msg}</p>}
-    {(res || err) && !seed && <button onClick={next}>New chart</button>}
+    {(res || err) && !seed && !hideNext && <button onClick={next}>New chart</button>}
   </div>;
 }
 

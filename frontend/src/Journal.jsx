@@ -91,11 +91,16 @@ function Form({ start, onSave, onCancel, onDelete }) {
   const bad = t.entry && t.stop && !junk.length && !(risk > 0);
   // store numbers in plain "1.5" form so comma decimals ("1,5") work everywhere else
   const clean = () => ({ ...t, ...Object.fromEntries(NUMS.map(k => [k, String(t[k]).trim() === "" ? "" : String(num(t[k]))])) });
-  const F = (k, label, props = {}) => <label>{label}<input value={t[k]} onChange={set(k)} {...props} /></label>;
-  return <form ref={ref} className="card jform" onSubmit={e => { e.preventDefault(); if (!bad && !junk.length) onSave(clean()); }}>
+  const F = (k, label, props = {}) => <label>{label}<input value={t[k]} onChange={set(k)} enterKeyHint="next" {...props} /></label>;
+  const nextField = e => { // phone keyboards' Enter would submit the half-filled form: move on instead
+    if (!TOUCH || e.key !== "Enter" || e.target.tagName !== "INPUT") return;
+    const f = [...e.currentTarget.querySelectorAll("input:not([type=checkbox]):not([type=range]), select, textarea")], n = f[f.indexOf(e.target) + 1];
+    if (n) { e.preventDefault(); n.focus(); }
+  };
+  return <form ref={ref} className="card jform" onKeyDown={nextField} onSubmit={e => { e.preventDefault(); if (!bad && !junk.length) onSave(clean()); }}>
     <div className="jgrid">
       {F("date", "Date", { type: "date", required: true })}
-      {F("coin", "Coin", { placeholder: "BTC", required: true })}
+      {F("coin", "Coin", { placeholder: "BTC", required: true, autoCapitalize: "characters", autoCorrect: "off" })}
       <label>Side<select value={t.side} onChange={set("side")}><option value="long">Long</option><option value="short">Short</option></select></label>
       {F("setup", "Setup", { placeholder: "e.g. pullback to EMA" })}
       <label>Mode<select value={modeOf(t)} onChange={set("mode")}>{Object.entries(MODES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>

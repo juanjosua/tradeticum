@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState, useRef, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
-import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF, shuffle, liveClosed, modeOf, tradeR, journalRows, deletedRows, riskPct, answer, install } from "./util.js";
+import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF, shuffle, liveClosed, modeOf, tradeR, journalRows, deletedRows, riskPct, answer, install, TOUCH } from "./util.js";
 import { gates, honesty, weakSpots } from "./gates.js";
 import { NAMES as SKILLS, SKILL_LESSON } from "./skills.js";
 import { PRACTICE, CHARTS } from "./practice.js";
@@ -364,10 +364,11 @@ export function Drills() {
   const [val, setVal] = useState("");
   const [res, setRes] = useState(null);
   const input = useRef();
-  useEffect(() => { input.current?.focus(); }, [p]);
+  const asked0 = useRef(true);
+  useEffect(() => { if (!TOUCH || !asked0.current) input.current?.focus(); asked0.current = false; }, [p]); // on a phone, don't pop the keyboard over the page on arrival
   const check = e => {
     e.preventDefault();
-    if (res) return nextQ();
+    if (res !== null) return nextQ(); // Enter or the button after an answer, right or wrong
     const v = num(val);
     if (isNaN(v)) return;
     const ok = Math.abs(v - p.ans) <= Math.max(Math.abs(p.ans) * (p.tol ?? 0.02), 0.01);
@@ -392,9 +393,9 @@ export function Drills() {
     </p>
     <div className="card"><p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>{DRILL_NAMES[p.key]}{p.again && <span className="pill">again — you missed this one</span>}</p><p><b>{p.q}</b></p>
       <form className="row" onSubmit={check}>
-        <input ref={input} value={val} onChange={e => setVal(e.target.value)} disabled={res !== null} inputMode="decimal" autoComplete="off" style={{ maxWidth: 220 }} aria-label="Answer" />
+        <input ref={input} value={val} onChange={e => setVal(e.target.value)} readOnly={res !== null} inputMode="decimal" enterKeyHint={res === null ? "go" : "next"} autoComplete="off" style={{ maxWidth: 220 }} aria-label="Answer" />
         <span className="muted">{p.unit}</span>
-        {res === null ? <button>Check</button> : <button type="button" onClick={() => nextQ()} autoFocus>Next question</button>}
+        {res === null ? <button>Check</button> : <button>Next question</button>}
       </form>
       {res !== null && <p><span className={res ? "good" : "bad"}>{res ? "Correct" : "Answer: " + fmt(p.ans, 4)}</span> — {p.how}</p>}
     </div>

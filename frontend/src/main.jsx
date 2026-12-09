@@ -4,15 +4,20 @@ import { BrowserRouter, NavLink, Route, Routes, useLocation } from "react-router
 import "./style.css";
 import { Home, Learn, Lesson, Drills, Calc } from "./pages.jsx";
 import Account from "./Account.jsx";
-// pages with charts or big data load on demand so the first visit stays small
-const Chart = lazy(() => import("./Chart.jsx"));
-const Journal = lazy(() => import("./Journal.jsx"));
-const Glossary = lazy(() => import("./Glossary.jsx"));
-const Gym = lazy(() => import("./Gym.jsx"));
-const Review = lazy(() => import("./Review.jsx"));
-const Cheatsheet = lazy(() => import("./Cheatsheet.jsx"));
-const Achievements = lazy(() => import("./Achievements.jsx"));
-const Daily = lazy(() => import("./Daily.jsx"));
+// pages with charts or big data load on demand so the first visit stays small.
+// After a deploy the old page files are gone: reload once to pick up the new version instead of showing a blank screen.
+const page = f => lazy(() => f().then(m => (sessionStorage.removeItem("tt_reload"), m), e => {
+  if (sessionStorage.getItem("tt_reload")) throw e;
+  sessionStorage.setItem("tt_reload", "1"); location.reload(); return new Promise(() => {});
+}));
+const Chart = page(() => import("./Chart.jsx"));
+const Journal = page(() => import("./Journal.jsx"));
+const Glossary = page(() => import("./Glossary.jsx"));
+const Gym = page(() => import("./Gym.jsx"));
+const Review = page(() => import("./Review.jsx"));
+const Cheatsheet = page(() => import("./Cheatsheet.jsx"));
+const Achievements = page(() => import("./Achievements.jsx"));
+const Daily = page(() => import("./Daily.jsx"));
 import { api, applyProgress, pushNow, sync, syncState, Auth, isDirty, mergeProgress, localProgress } from "./util.js";
 
 // Phones (720px and under): a bottom tab bar replaces the top nav. "More" opens a sheet with every other section.
@@ -116,4 +121,5 @@ function App() {
 }
 
 createRoot(document.getElementById("root")).render(<App />);
-if ("serviceWorker" in navigator && location.hostname !== "localhost") navigator.serviceWorker.register("/sw.js");
+if ("serviceWorker" in navigator && location.hostname !== "localhost") navigator.serviceWorker.register("/sw.js")
+  .then(r => addEventListener("visibilitychange", () => document.visibilityState === "visible" && r.update())); // an installed app rarely navigates: look for a new version when it comes back

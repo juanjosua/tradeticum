@@ -107,3 +107,5 @@ Measured at 375×812: no page overflows sideways any more. Exercise charts are 2
 - Sticky glossary search with a match count — the filter already narrows the list.
 - Pinch-zoom on exercise charts — conflicts with tapping; zooming the data (item 1) does the job.
 - Landscape notch padding — landscape layouts were already cut.
+
+**Shipped 2026-12-10 (second mobile quick wins):** a page file that fails to load after a deploy reloads the app once (no more blank screen), and the installed app looks for a new version when it comes back to the foreground; glossary pop-up above the tab bar; the trainer scrolls to the result when a trade finishes; Drills keep the phone keyboard open between questions (Enter checks, Enter again moves on, including after a wrong answer) and don't raise it on arrival; journal fields: Enter moves to the next field on a phone, Coin in capitals; lesson text padded inside its box; simulator chart drawn narrower on phones so it stays readable; Gym shows one "next" button. Top 5 not started.

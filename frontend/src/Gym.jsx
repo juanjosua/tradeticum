@@ -39,7 +39,7 @@ export default function Gym() {
     <p className="row">{["All", ...Object.keys(GROUPS)].map(g => <button key={g} className={g === group ? "" : "ghost"} onClick={() => choose(g)}>{g}</button>)}</p>
     <section className="card practice">
       <h2>{NAMES[kind]}<small className="muted">{group === "All" ? "mixed" : group}</small></h2>
-      <ChartExercise key={round} kind={kind} keys onDone={() => setTick(t => t + 1)} />
+      <ChartExercise key={round} kind={kind} keys hideNext onDone={() => setTick(t => t + 1)} />
       <p className="row"><span className="muted kbdhint">Keys: <kbd>1</kbd>–<kbd>3</kbd> answer · <kbd>N</kbd> next</span><span style={{ flex: 1 }} /><button className="ghost" onClick={() => next()}>Next exercise →</button></p>
     </section>
     <section className="card">
