@@ -85,3 +85,25 @@ Measured at 375×812 in the browser: the sticky header is 91px; the nav row cuts
 - Tap-to-show heatmap day counts — low value; the Today card already shows today's count.
 
 **Shipped 2026-12-10 (mobile quick wins):** tables (.jtable, lesson tables) scroll sideways inside their card on phones, so /journal no longer overflows the page; nav links 45px tall with an edge fade, and the phone header got slimmer (91px → 86px); stats two per row on phones; glossary pop-ups pinned to the bottom of the screen on phones; cheat-sheet columns min(320px, 100%); faded gates and locked badges at opacity .75; username field without auto-capitalise or autocorrect. Top 5: items 1 (touch-safe chart trainer), 2 (phone navigation), 3 (journal on the phone), 4 (exam and lesson flow) and 5 (installable app) shipped 2026-12-10. Mobile roadmap complete.
+
+## 2026-12-10 — Mobile UI/UX audit, second pass (after the first mobile roadmap)
+
+Measured at 375×812: no page overflows sideways any more. Exercise charts are 296px wide with a 236px plot, so a 90-candle exercise gives about 2.6px per candle, and candle answers count on the first tap. Glossary is 11 screens long, Learn 5.5, Daily 4.5. Confirmed: a deploy deletes the old build files (an old chunk name returns 404) and the new service worker deletes the old cache, so an app left open across a deploy goes blank when it lazy-loads a page. The phone glossary pop-up (z-index 4, bottom 1rem) sits under the tab bar (z-index 6, 3.6rem).
+
+**Top 5 roadmap:**
+1. Tap-safe chart exercises: in Gym, Daily and lesson exercises on touch, a tapped candle or price is highlighted and only counts after Confirm, with ◀▶ (candle) or ▲▼ (price) to adjust; candle exercises zoom to about 40 candles on phones. Daily scores only the first answer and weak spots feed on these, so stray taps corrupt the data.
+2. Answers survive the app closing: the in-progress exam (questions and picks) and lesson quiz are kept in localStorage (device only, not synced), restored on return with "Resume your exam (12 / 40)"; cleared on hand-in. Phones kill backgrounded web apps.
+3. Quick trade entry: the journal form shows only the entry-time fields (date, coin, side, mode, entry, stop, size), the rest folds under "More details"; a sticky Save bar shows the live risk % and the first error; trades list as cards on phones (coin, side, R, date, tap to edit) instead of the 10-column table.
+4. Home and navigation for a phone: "Today" first on Home, the current gate second; the Learn tab lights up on lesson pages; each tab remembers its scroll position; a "← All lessons" link on lessons; the More sheet is a real dialog (role, focus in and back, page behind doesn't scroll).
+5. Thumb-friendly study loop: flashcard Show/Knew/Didn't-know buttons fixed just above the tab bar; a full-width "Next lesson" button once the quiz is passed; Retry and "New set" scroll back to question 1; Tutor replies scroll into view.
+
+**Quick wins:** reload once when a page file fails to load, and check for a new version when the app returns to the foreground (fixes the blank screen after a deploy); glossary pop-up above the tab bar; the trainer scrolls to the result when a trade finishes; Drills keep the keyboard open (enterKeyHint "go", focus stays in the answer box, no autofocus on first load); journal number fields get enterKeyHint "next" and Coin autoCapitalize "characters"; lesson text gets inner padding; the simulator chart gets a taller shape on phones; Gym's two "next" buttons merge into one.
+
+**Cut list:**
+- Hide the tab bar while the keyboard is open — browser-dependent (Android vs iOS behave differently) and risky; revisit only if real users report it.
+- Manifest shortcuts (long-press menu) — low value for a learning site.
+- Collapsing earned vs unearned achievements — long but harmless.
+- Remembering the scroll position inside a lesson — the "Last opened" lesson link is enough.
+- Sticky glossary search with a match count — the filter already narrows the list.
+- Pinch-zoom on exercise charts — conflicts with tapping; zooming the data (item 1) does the job.
+- Landscape notch padding — landscape layouts were already cut.
