@@ -43,7 +43,7 @@ function Mixed() {
     <p className="muted">{started.length ? `10 random questions from the ${started.length} lessons you've taken.` : "Take a lesson quiz first — until then these come from the first lessons."}</p>
     {qs.map((q, i) => <Question key={round + "-" + i} q={q} i={i} pick={picks[i]} reveal onPick={oi => pickQ(i, oi)} />)}
     {done && <div className="card"><b className={right / qs.length >= PASS ? "good" : "bad"}>{right} / {qs.length}</b> — {right / qs.length >= PASS ? "solid." : "re-read the lessons you missed."}
-      {" "}<button onClick={() => { setPicks({}); setRound(r => r + 1); }}>New set</button></div>}
+      {" "}<button onClick={() => { setPicks({}); setRound(r => r + 1); window.scrollTo(0, 0); }}>New set</button></div>}
   </>;
 }
 
@@ -91,8 +91,8 @@ function Flashcards() {
       <h2>{card[0]}</h2>
       {shown ? <>
         <p>{card[1]} <Link to={`/lesson/${card[2]}`}>Lesson →</Link></p>
-        <p className="row"><button className="red" onClick={() => grade(false)}>Didn't know</button><button onClick={() => grade(true)}>Knew it</button></p>
-      </> : <button onClick={() => setShown(true)}>Show the meaning</button>}
+        <p className="row flashbar"><button className="red" onClick={() => grade(false)}>Didn't know</button><button onClick={() => grade(true)}>Knew it</button></p>
+      </> : <p className="row flashbar"><button onClick={() => setShown(true)}>Show the meaning</button></p>}
     </div> : <div className="card"><b className="good">Done for today.</b> {fresh.length ? `Come back tomorrow for more new cards.` : "Every card is in rotation — keep reviewing the due ones daily."}</div>}
   </>;
 }

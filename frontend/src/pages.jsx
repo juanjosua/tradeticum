@@ -166,7 +166,7 @@ export function Learn() {
 // A half-done quiz is kept on this device (not synced), so a phone closing the app doesn't lose it; one lesson at a time.
 const quizDraft = lesson => { try { const d = JSON.parse(localStorage.getItem("tt_quizdraft")); return d?.id === lesson.id && d.orders.length === lesson.quiz.length ? d : null; } catch { return null; } };
 
-function Quiz({ lesson }) {
+function Quiz({ lesson, next }) {
   const [picks, setPicks] = useState(() => quizDraft(lesson)?.picks || {});
   const [attempt, setAttempt] = useState(0);
   const [quiz, setQuiz] = useStore("quiz", {});
@@ -195,7 +195,8 @@ function Quiz({ lesson }) {
         {p !== undefined && <p className="muted">{p === q.a ? "Correct. " : "Not quite. "}{q.why}</p>}
       </div>;
     })}
-    {answered === n && <div className="card"><b className={right / n >= PASS ? "good" : "bad"}>{right} / {n}</b> — {right / n >= PASS ? "lesson passed." : "re-read and try again."} <button className="ghost" onClick={() => { localStorage.removeItem("tt_quizdraft"); setPicks({}); setAttempt(a => a + 1); }}>Retry</button></div>}
+    {answered === n && <div className="card"><b className={right / n >= PASS ? "good" : "bad"}>{right} / {n}</b> — {right / n >= PASS ? "lesson passed." : "re-read and try again."} <button className="ghost" onClick={() => { localStorage.removeItem("tt_quizdraft"); setPicks({}); setAttempt(a => a + 1); setTimeout(() => document.getElementById("quiz")?.scrollIntoView({ behavior: "smooth" }), 50); }}>Retry</button>
+      {right / n >= PASS && <Link className="btn nextlesson" to={next ? `/lesson/${next.id}` : "/chart"}>{next ? `Next lesson: ${next.title} →` : "All lessons done — go practise →"}</Link>}</div>}
   </>;
 }
 
@@ -203,8 +204,9 @@ function Quiz({ lesson }) {
 function Tutor({ lesson }) {
   const [msgs, setMsgs] = useState([]);
   const [q, setQ] = useState("");
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState(false), end = useRef();
   useEffect(() => { setMsgs([]); }, [lesson.id]);
+  useEffect(() => { if (msgs.length) end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [msgs.length, busy]); // replies land above the box: bring them into view
   const text = useMemo(() => { const d = document.createElement("div"); d.innerHTML = lesson.body; return d.textContent; }, [lesson]);
   const send = async e => {
     e.preventDefault();
@@ -219,7 +221,7 @@ function Tutor({ lesson }) {
     <p><b>Ask the AI tutor</b> <span className="muted">— about this lesson, in English or Bahasa Indonesia</span></p>
     {msgs.map((m, i) => <div key={i} className={"msg " + m.role}>{m.content}</div>)}
     {busy && <div className="msg assistant muted">Thinking…</div>}
-    <form className="row" onSubmit={send}>
+    <form className="row" onSubmit={send} ref={end} style={{ scrollMarginBottom: "5rem" }}>
       <input value={q} onChange={e => setQ(e.target.value)} placeholder="e.g. Why is 1% risk better than 5% if I'm confident?" style={{ flex: 1 }} aria-label="Question for the tutor" />
       <button disabled={busy || !q.trim()}>Ask</button>
     </form>
@@ -334,7 +336,7 @@ export function Lesson() {
     <Notes key={"n" + l.id} id={l.id} />
     <Tutor lesson={l} />
     <h2 id="quiz">Quiz</h2>
-    <Quiz key={l.id} lesson={l} />
+    <Quiz key={l.id} lesson={l} next={next} />
     <p className="row">{prev && <Link to={`/lesson/${prev.id}`}>← Previous</Link>}<span style={{ flex: 1 }} />
       {next ? <Link to={`/lesson/${next.id}`}>Next: {next.title} →</Link> : <Link to="/chart">Go practise →</Link>}</p>
   </>;
