@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createChart } from "lightweight-charts";
-import { loadCandles, pick, rnd, fmt, useStore, num, tapWords } from "./util.js";
+import { loadCandles, pick, rnd, fmt, useStore, num, tapWords, TOUCH } from "./util.js";
 
 // Auto-checked exercises on real historical charts (coin and date hidden, prices rescaled to start near 100).
 const BARS = 90;
@@ -218,7 +218,8 @@ function makeExercise(C, kind) {
   for (let tries = 0; tries < 600; tries++) {
     const t = tries < 400 ? target : rnd(0, (K.options?.length || 1) - 1); // fall back to any answer if the wanted one is rare
     const raw = C[pick(keys)], i0 = rnd(0, raw.length - BARS - 1), k = 100 / raw[i0][4];
-    const rows = raw.slice(i0, i0 + BARS).map(([time, o, h, l, c, v]) => ({ time, open: o * k, high: h * k, low: l * k, close: c * k, v }));
+    const n = TOUCH && K.mode === "candle" ? 40 : BARS; // a phone-width chart can't fit 90 tappable candles
+    const rows = raw.slice(i0, i0 + n).map(([time, o, h, l, c, v]) => ({ time, open: o * k, high: h * k, low: l * k, close: c * k, v }));
     const ex = K.make(rows, t);
     if (ex) return { ...ex, rows };
   }
@@ -233,13 +234,14 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
   const [res, setRes] = useState(null); // {ok, msg}
   const [step, setStep] = useState({}); // stop/target picks and size input for multi-step kinds
   const [size, setSize] = useState("");
+  const [pend, setPend] = useState(null); // touch: {j} or {price} tapped but not yet confirmed
   const [, setScore] = useStore("chartex", { n: 0, ok: 0 });
 
   const record = r => { setRes(r); onDone?.(r); setScore(c => { const mine = c.k?.[kind] || [0, 0]; return { n: c.n + 1, ok: c.ok + (r.ok ? 1 : 0), k: { ...c.k, [kind]: [mine[0] + 1, mine[1] + (r.ok ? 1 : 0)] } }; }); live.current.reveal?.(); };
   const next = () => loadCandles().then(C => {
     const e = seed ? seeded(seed, () => makeExercise(C, kind)) : makeExercise(C, kind);
     if (!e) throw new Error("no exercise");
-    setEx(e); setErr(""); setRes(null); setStep({}); setSize("");
+    setEx(e); setErr(""); setRes(null); setStep({}); setSize(""); setPend(null);
   }).catch(() => setErr("Could not load this exercise — reload the page to try again."));
   useEffect(() => { next(); }, [kind]);
 
@@ -274,14 +276,15 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
     // keep every marked line on screen: price lines don't count toward autoscale by themselves
     const marked = (ex.swing || []).map(x => x[0]);
     if (marked.length) series.applyOptions({ autoscaleInfoProvider: orig => { const r = orig(); if (r?.priceRange) { r.priceRange.minValue = Math.min(r.priceRange.minValue, ...marked); r.priceRange.maxValue = Math.max(r.priceRange.maxValue, ...marked); } return r; } });
-    if (ex.marks) series.setMarkers(ex.marks.map(m => ({ time: ex.rows[m.i].time, position: m.below ? "belowBar" : "aboveBar", color: "#f5b942", shape: m.below ? "arrowUp" : "arrowDown" })));
+    const base = (ex.marks || []).map(m => ({ time: ex.rows[m.i].time, position: m.below ? "belowBar" : "aboveBar", color: "#f5b942", shape: m.below ? "arrowUp" : "arrowDown" }));
+    if (base.length) series.setMarkers(base);
     chart.timeScale().fitContent();
     const zoom = ex.zoom || K.zoom;
     if (zoom) chart.timeScale().setVisibleLogicalRange({ from: ex.rows.length - zoom, to: ex.rows.length + 3 }); // close-up so a 1-ATR stop is readable
     const picks = [];
     const mark = (price, color, title) => picks.push(series.createPriceLine({ price, color, title }));
     Object.assign(live.current, {
-      series, mark,
+      series, mark, base, pendLine: null, pendMarked: false,
       reveal: () => {
         (ex.lines || []).forEach(([p, c, t]) => series.createPriceLine({ price: p, color: c, title: t, lineStyle: 2 }));
         const at = ex.best ?? ex.pivot;
@@ -296,23 +299,38 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
   // click handling reads the latest state through a ref
   live.current.onClick = p => {
     if (!ex || res || !p.point) return;
-    const price = live.current.series.coordinateToPrice(p.point.y);
+    const price = live.current.series.coordinateToPrice(p.point.y), j = ex.rows.findIndex(r => r.time === p.time);
+    if (K.mode === "candle" ? j < 0 : price == null || K.mode === "choice" || (K.mode === "stopsize" && step.stop !== undefined)) return;
+    if (TOUCH) return setPend(K.mode === "candle" ? { j } : { price }); // a finger is imprecise: show the pick, count it only on Confirm
+    act({ j, price });
+  };
+  // the pending pick drawn on the chart (touch only)
+  const clearPend = () => {
+    const L = live.current;
+    if (L.pendLine) { L.series.removePriceLine(L.pendLine); L.pendLine = null; }
+    if (L.pendMarked) { L.series.setMarkers(L.base); L.pendMarked = false; }
+  };
+  useEffect(() => {
+    const L = live.current;
+    if (!L.series) return;
+    clearPend();
+    if (pend?.price != null) L.pendLine = L.series.createPriceLine({ price: pend.price, color: "#f5b942", lineStyle: 2, title: "?" });
+    if (pend?.j != null) { L.series.setMarkers([...L.base, { time: ex.rows[pend.j].time, position: "aboveBar", color: "#f5b942", shape: "arrowDown", text: "?" }].sort((a, b) => a.time - b.time)); L.pendMarked = true; }
+  }, [pend, ex]);
+  const nudge = d => setPend(q => q.j != null ? { j: Math.min(ex.rows.length - 1, Math.max(0, q.j + d)) } : { price: q.price + d * 0.1 * atr(ex.rows, ex.rows.length - 1) });
+  const confirm = () => { const q = pend; clearPend(); setPend(null); act(q); };
+  const act = ({ j, price }) => {
     if (K.mode === "candle") {
-      const j = ex.rows.findIndex(r => r.time === p.time);
-      if (j < 0) return;
       record({ ok: ex.accept(j), msg: ex.explain });
     } else if (K.mode === "price") {
-      if (price == null) return;
       live.current.mark(price, "#93a4c3", "you");
       record(ex.check(price));
     } else if (K.mode === "stopsize" && step.stop === undefined) {
-      if (price == null) return;
       const c = ex.checkStop(price);
       if (!c.ok) return record(c);
       live.current.mark(price, "#ef4444", "stop");
       setStep({ stop: price, msg: c.msg });
     } else if (K.mode === "plan") {
-      if (price == null) return;
       if (step.stop === undefined) { if (price >= ex.entry) return; live.current.mark(price, "#ef4444", "stop"); setStep({ stop: price }); }
       else { if (price <= ex.entry) return; live.current.mark(price, "#10b981", "target"); record(ex.check(step.stop, price)); }
     }
@@ -337,6 +355,11 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
   return <div className="exercise chartex">
     <p><span className="pill">{K.title}</span> {err || (ex ? prompt : "Loading chart…")}</p>
     <div className={K.rsi ? "exchart tall" : "exchart"} ref={box} />
+    {pend && !res && <div className="row pend" style={{ marginTop: ".4rem" }}>
+      <span>{pend.j != null ? "Marked candle" : `Price ${fmt(pend.price, 2)}`} — adjust, then confirm.</span>
+      <button type="button" className="ghost" onClick={() => nudge(-1)} aria-label={pend.j != null ? "Previous candle" : "Lower"}>{pend.j != null ? "◀" : "▼"}</button>
+      <button type="button" className="ghost" onClick={() => nudge(1)} aria-label={pend.j != null ? "Next candle" : "Higher"}>{pend.j != null ? "▶" : "▲"}</button>
+      <button type="button" onClick={confirm}>Confirm</button></div>}
     {ex && !res && K.mode === "choice" && <div className="row" style={{ marginTop: ".6rem" }}>
       {K.options.map((o, i) => <button key={o} className="ghost" onClick={() => record({ ok: i === ex.answer, msg: ex.explain })}>{keys && <kbd>{i + 1}</kbd>} {o}</button>)}</div>}
     {ex && !res && K.mode === "stopsize" && step.stop !== undefined && <form className="row" onSubmit={checkSize} style={{ marginTop: ".6rem" }}>
