@@ -109,3 +109,25 @@ Measured at 375×812: no page overflows sideways any more. Exercise charts are 2
 - Landscape notch padding — landscape layouts were already cut.
 
 **Shipped 2026-12-10 (second mobile quick wins):** a page file that fails to load after a deploy reloads the app once (no more blank screen), and the installed app looks for a new version when it comes back to the foreground; glossary pop-up above the tab bar; the trainer scrolls to the result when a trade finishes; Drills keep the phone keyboard open between questions (Enter checks, Enter again moves on, including after a wrong answer) and don't raise it on arrival; journal fields: Enter moves to the next field on a phone, Coin in capitals; lesson text padded inside its box; simulator chart drawn narrower on phones so it stays readable; Gym shows one "next" button. Top 5: items 1 (tap-safe chart exercises) and 2 (answers survive the app closing) and 3 (quick trade entry) and 4 (Home and navigation for a phone) and 5 (thumb-friendly study loop) shipped 2026-12-10. Second mobile roadmap complete.
+
+## 2026-12-10 — Mobile UI/UX audit, third pass (after both mobile roadmaps)
+
+Diminishing returns: the big phone problems are fixed. Measured at 375×812: no page scrolls sideways, small tap targets remain only in the glossary's 61 "Lesson →" links and two inline links; every route keeps the same browser title. Confirmed in code: no error boundary anywhere (one render bug blanks the installed app, tab bar included); backup and CSV downloads revoke their object URL right after click() (Account.jsx:48, Journal.jsx:31), a known break on iOS Safari; offline AI calls show the browser's raw "Failed to fetch".
+
+**Top 5 roadmap:**
+1. Crash and offline safety net: an error boundary around the pages (keeps the tab bar, offers Reload and Home), a second stale-chunk failure lands there too, and AI features say "You're offline — the AI needs a connection" instead of a raw browser error.
+2. Trainer controls next to the chart: the current step's prompt, Back and Place in one row right under the chart (where Confirm already sits); the intro and "Last close / Account" text fold on phones; "Next chart" scrolls back to the chart; the higher-timeframe chart moves below the controls on phones.
+3. Journal list that scales: a "Trades" heading, the last 20 with "Show all", filter pills (practice / paper / real); honesty-check fixes ask for confirmation before rewriting exits (they change the tamper-evident record).
+4. Review modes in the URL: ?mode=cards|mixed|scenarios|exam, so Home's "flashcards" link opens flashcards and switching tabs keeps the mode; the four mode buttons as a 2×2 grid on phones.
+5. Learn "you are here": the Learn list scrolls to and highlights the next lesson to pass, the whole row is the tap target, fully passed units fold.
+
+**Quick wins:** downloads keep their object URL alive long enough for iOS (revoke after a delay); a page title per route (app switcher, history); Home and trainer stat tiles two per row on phones; calculator and simulator inputs two per row on phones; journal checkboxes and emotion slider bigger with accent colour; ✓/✗ marks on right and wrong quiz options (not colour alone); smooth scrolling respects reduced motion; no keyboard pop-up over the chart in the stop-and-size exercise on touch; focus style for textareas and selects; Gym skill links scroll to the exercise; Daily scrolls to the next unanswered chart.
+
+**Cut list:**
+- Glossary A–Z jump row — the search filter already narrows the list.
+- Auto-growing notes box (field-sizing) — Safari doesn't support it; the resize handle works.
+- Show-password toggle — password managers already fill these fields.
+- Larger tab bar labels — 11.5px is the platform norm for tab bars.
+- Answered counter on the lesson quiz — only 4–6 questions.
+- Trade list above Stats on phones — item 3's heading and filter fix the finding; stats stay first.
+- Pre-disabling AI buttons while offline — a clear message on failure (item 1) is enough.
