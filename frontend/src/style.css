@@ -214,3 +214,4 @@ abbr.gl:hover::after, abbr.gl:focus::after { content:attr(data-tip); position:ab
   .trainer > .htfrow, .trainer > .htfwrap { order:2; } /* the higher-timeframe chart goes below the controls */
   .trainer > .tcontrols { order:1; margin-top:.5rem; }
 }
+@media (max-width:720px) { .reviewmodes { display:grid; grid-template-columns:1fr 1fr; gap:.5rem; align-items:stretch; } .reviewmodes button { width:100%; } } /* Review's four modes as a 2×2 grid */

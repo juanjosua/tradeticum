@@ -25,7 +25,7 @@ export function gates({ lessonsPassed, lessonsTotal, examBest, drill, trainerR, 
   const list = [
     { id: "learn", name: "Learn", checks: [
       [lessonsPassed === lessonsTotal, `Every lesson quiz passed (${lessonsPassed} / ${lessonsTotal})`, "/learn"],
-      [examBest >= 0.8, `Final exam 80%+ (best ${examBest == null ? "—" : pct(examBest)})`, "/review"]] },
+      [examBest >= 0.8, `Final exam 80%+ (best ${examBest == null ? "—" : pct(examBest)})`, "/review?mode=exam"]] },
     { id: "drill", name: "Drill the maths", checks: [
       [drill.ok >= 50, `50 risk drills correct (${Math.min(drill.ok, 50)} / 50)`, "/drills"],
       [drill.n > 0 && drill.ok / drill.n >= 0.9, `90%+ accuracy (${drill.n ? pct(drill.ok / drill.n) : "—"})`, "/drills"]] },

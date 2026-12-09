@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useSearchParams } from "react-router-dom";
 import { LESSONS } from "./lessons.js";
 import { PageHero } from "./pages.jsx";
 import { SCENARIOS } from "./scenarios.js";
@@ -143,17 +143,19 @@ function Exam() {
 }
 
 export default function Review() {
-  const [mode, setMode] = useState("mixed");
+  // the mode lives in the link (?mode=cards), so Home's flashcards link and coming back to the tab land on the right one
+  const [params, setParams] = useSearchParams(), MODES = ["mixed", "scenarios", "cards", "exam"];
+  const mode = MODES.includes(params.get("mode")) ? params.get("mode") : "mixed", setMode = m => setParams({ mode: m }, { replace: true });
   return <>
     <PageHero kicker="Remember it" title="Review & final exam" img="/brand/page-learn.svg">
       Reading once isn't learning. Mixed review pulls old questions back so they stick; the exam checks the whole path.
     </PageHero>
-    <p className="row">
+    <p className="row reviewmodes">
       <button className={mode === "mixed" ? "" : "ghost"} onClick={() => setMode("mixed")}>Mixed review</button>
-      <button className={mode === "scen" ? "" : "ghost"} onClick={() => setMode("scen")}>What would you do?</button>
+      <button className={mode === "scenarios" ? "" : "ghost"} onClick={() => setMode("scenarios")}>What would you do?</button>
       <button className={mode === "cards" ? "" : "ghost"} onClick={() => setMode("cards")}>Flashcards</button>
       <button className={mode === "exam" ? "" : "ghost"} onClick={() => setMode("exam")}>Final exam</button>
     </p>
-    {mode === "mixed" ? <Mixed /> : mode === "scen" ? <Scenarios /> : mode === "cards" ? <Flashcards /> : <Exam />}
+    {mode === "mixed" ? <Mixed /> : mode === "scenarios" ? <Scenarios /> : mode === "cards" ? <Flashcards /> : <Exam />}
   </>;
 }

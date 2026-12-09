@@ -51,7 +51,7 @@ function StartHere({ fresh }) {
     <h2 style={{ marginTop: 0 }}>New here? How to use Tradeticum</h2>
     <ol>
       <li><b><Link to="/learn">Learn</Link></b> — read a lesson, do its practice, pass the quiz (80%). Start at lesson 1; risk comes before charts on purpose.</li>
-      <li><b>Drill daily</b> — the <Link to="/daily">daily challenge</Link>, <Link to="/drills">risk drills</Link> and <Link to="/review">flashcards</Link>. Ten actions a day builds the habit.</li>
+      <li><b>Drill daily</b> — the <Link to="/daily">daily challenge</Link>, <Link to="/drills">risk drills</Link> and <Link to="/review?mode=cards">flashcards</Link>. Ten actions a day builds the habit.</li>
       <li><b>Practise decisions</b> — the <Link to="/chart">chart trainer</Link> shows real past charts with the coin hidden. Aim for 100+ trades whose expectancy stays above zero after subtracting 2 standard errors.</li>
       <li><b>Keep a record</b> — log trades and weekly reviews in the <Link to="/journal">journal</Link>. Real money only after the numbers prove an edge.</li>
     </ol>
