@@ -161,3 +161,10 @@ abbr.gl:hover::after, abbr.gl:focus::after { content:attr(data-tip); position:ab
 }
 .jform { scroll-margin-top:6rem; }
 .quickclose { align-items:center; margin:.4rem 0; } .quickclose span { flex:1 1 14rem; } .quickclose input { width:8rem; flex:0 0 auto; }
+/* The exam's answered count and hand-in stay in view (above the phone tab bar). */
+.exambar { position:sticky; bottom:0; z-index:3; align-items:center; margin-bottom:0; }
+#quiz { scroll-margin-top:6rem; }
+@media (max-width:720px) {
+  .lesson-hero img, .hero img { display:none; } /* decoration only; on a phone it pushes the page's content below the first screen */
+  .exambar { bottom:calc(3.6rem + env(safe-area-inset-bottom)); }
+}

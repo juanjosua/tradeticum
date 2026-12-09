@@ -12,7 +12,7 @@ const deal = (lessons, n) => shuffle(lessons.flatMap(l => l.quiz.map((q, qi) => 
   .map(q => ({ ...q, order: shuffle(q.o.map((_, i) => i)) }));
 
 function Question({ q, i, pick, onPick, reveal }) {
-  return <div className="card">
+  return <div className="card" id={`q${i}`}>
     <p className="muted" style={{ margin: 0, fontSize: ".85rem" }}>{q.kind && <span className="pill">{q.kind}</span>} {q.lesson.unit} · {q.lesson.title}</p>
     <p><b>{i + 1}. {q.q}</b></p>
     {q.order.map(oi => <button key={oi} className={"opt" + (pick === undefined ? "" : !reveal ? (oi === pick ? " chosen" : "") : oi === q.a ? " right" : oi === pick ? " wrong" : "")}
@@ -124,7 +124,8 @@ function Exam() {
       <button onClick={start}>Take a new exam</button>
     </div>}
     {qs.map((q, i) => <Question key={i} q={q} i={i} pick={picks[i]} reveal={!!result} onPick={oi => !result && setPicks(p => ({ ...p, [i]: oi }))} />)}
-    {!result && <div className="card row"><span>{answered} / {qs.length} answered</span><span style={{ flex: 1 }} />
+    {!result && <div className="card row exambar"><span><b>{answered} / {qs.length}</b> answered</span><span style={{ flex: 1 }} />
+      {answered < qs.length && <button className="ghost" onClick={() => document.getElementById(`q${qs.findIndex((_, i) => picks[i] === undefined)}`).scrollIntoView({ behavior: "smooth", block: "center" })}>Next unanswered ↓</button>}
       <button onClick={finish} disabled={answered < qs.length}>Hand it in</button></div>}
   </>;
 }

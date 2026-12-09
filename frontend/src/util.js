@@ -111,7 +111,7 @@ export const PROOF = "100+ trades and expectancy − 2 standard errors above 0";
 export { read };
 // Touch screen (phone, tablet): charts don't pan or zoom under a finger, prompts say "tap", trainer levels wait for a confirm.
 export const TOUCH = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
-export const tapWords = s => (TOUCH ? s.replace(/\bClick/g, "Tap").replace(/\bclick/g, "tap") : s);
+export const tapWords = s => (TOUCH && s ? s.replace(/\bClick/g, "Tap").replace(/\bclick/g, "tap") : s);
 // Record a right/wrong answer for a quiz question, scenario or flashcard (see recordAnswer in gates.js).
 export function answer(key, ok) { const r = recordAnswer(read("mastery", {}), read("missed", []), key, ok); save("mastery", r.mastery); save("missed", r.missed); }
 

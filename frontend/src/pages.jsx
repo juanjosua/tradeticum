@@ -304,12 +304,14 @@ export function Lesson() {
   const l = LESSONS[i], prev = LESSONS[i - 1], next = LESSONS[i + 1];
   localStorage.setItem("tt_last", l.id); // device-local "resume" pointer
   return <>
-    <PageHero kicker={`${l.unit} · lesson ${i + 1} of ${LESSONS.length} · ${Math.max(1, Math.round(l.body.replace(/<[^>]+>/g, " ").split(/\s+/).length / 200))} min read`} title={l.title} img={`/brand/${l.art}.svg`} />
+    <PageHero kicker={`${l.unit} · lesson ${i + 1} of ${LESSONS.length} · ${Math.max(1, Math.round(l.body.replace(/<[^>]+>/g, " ").split(/\s+/).length / 200))} min read`} title={l.title} img={`/brand/${l.art}.svg`}>
+      <p><a href="#quiz" onClick={e => { e.preventDefault(); document.getElementById("quiz").scrollIntoView({ behavior: "smooth" }); }}>Jump to the quiz ↓</a></p>
+    </PageHero>
     <LessonBody body={l.body} />
     <Practice key={l.id} id={l.id} />
     <Notes key={"n" + l.id} id={l.id} />
     <Tutor lesson={l} />
-    <h2>Quiz</h2>
+    <h2 id="quiz">Quiz</h2>
     <Quiz key={l.id} lesson={l} />
     <p className="row">{prev && <Link to={`/lesson/${prev.id}`}>← Previous</Link>}<span style={{ flex: 1 }} />
       {next ? <Link to={`/lesson/${next.id}`}>Next: {next.title} →</Link> : <Link to="/chart">Go practise →</Link>}</p>
