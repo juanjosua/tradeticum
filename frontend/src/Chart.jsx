@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createChart } from "lightweight-charts";
 import { Link } from "react-router-dom";
-import { useStore, fmt, pick, rnd, askAI, loadCandles, read, save, today, edgeStats, num } from "./util.js";
+import { useStore, fmt, pick, rnd, askAI, loadCandles, read, save, today, edgeStats, num, TOUCH, tapWords } from "./util.js";
 import { PageHero, EdgeGate } from "./pages.jsx";
 import { simulate, randomSide, goodSkip, higherTF, htfTrend, coach, breakdown, biggestGap, regime, oneRegime, FEE, MAKER, FILLWAIT, SLIP } from "./trainer-sim.js";
 
@@ -53,6 +53,7 @@ export default function Chart() {
   const [showHtf, setShowHtf] = useState(() => localStorage.getItem("tt_htf") === "1");
   const [review, setReview] = useState(null);
   const [err, setErr] = useState("");
+  const [pend, setPend] = useState(null); // touch: the tapped price, waiting for Confirm
 
   const start = () => {
     const gm = newGame(), c = g.current;
@@ -61,7 +62,7 @@ export default function Chart() {
     (c.lines || []).forEach(l => c.series.removePriceLine(l)); c.lines = [];
     c.chart.timeScale().fitContent();
     c.game = gm; c.st = { phase: "side" };
-    setGame(gm); setSt(c.st); setMsg(""); setReview(null);
+    setGame(gm); setSt(c.st); setMsg(""); setReview(null); setPend(null);
   };
   const lines = (s, stop = s.stop) => {
     const c = g.current;
@@ -70,12 +71,29 @@ export default function Chart() {
     if (stop) c.lines.push(c.series.createPriceLine({ price: stop, color: "#ef4444", title: stop !== s.stop ? "moved stop" : "stop" }));
     if (s.target) c.lines.push(c.series.createPriceLine({ price: s.target, color: "#10b981", title: "target" }));
   };
-  const update = s => { g.current.st = s; setSt(s); setMsg(""); lines(s); };
+  const update = s => { g.current.st = s; setSt(s); setMsg(""); setPend(null); lines(s); };
+  // a chosen price becomes the limit, stop or target, if it is on the right side of entry
+  const choosePrice = price => {
+    const { st: s, game: gm } = g.current, below = e => price < e, L = s.side === "long";
+    if (s.phase === "entry") below(gm.entry) === L ? update({ ...s, phase: "stop", entry: price }) : setMsg(`A ${L ? "buy" : "sell"} limit must be ${L ? "below" : "above"} the last close (otherwise it is just a market order).`);
+    else if (s.phase === "stop") below(s.entry) === L ? update({ ...s, phase: "target", stop: price }) : setMsg("Stop must be on the losing side of entry.");
+    else below(s.entry) !== L ? update({ ...s, phase: "ready", target: price }) : setMsg("Target must be on the winning side of entry.");
+  };
+  // one level back: ready > target > stop > limit price > order type
+  const back = () => update(st.phase === "ready" ? { ...st, phase: "target", target: undefined, manage: "fixed" }
+    : st.phase === "target" ? { ...st, phase: "stop", stop: undefined }
+    : st.phase === "stop" && st.type === "limit" ? { ...st, phase: "entry", entry: undefined } : { phase: "order", side: st.side });
+  useEffect(() => { // dashed preview line for a tapped, unconfirmed price
+    const c = g.current; if (!c.series) return;
+    if (c.prev) { c.series.removePriceLine(c.prev); c.prev = null; }
+    if (pend != null) c.prev = c.series.createPriceLine({ price: pend, color: "#e2e8f0", lineStyle: 2, title: "confirm?" });
+  }, [pend]);
 
   useEffect(() => {
     const chart = createChart(box.current, { autoSize: true, layout: { background: { color: "#0f1b35" }, textColor: "#93a4c3" },
       grid: { vertLines: { color: "#1a2b52" }, horzLines: { color: "#1a2b52" } },
-      timeScale: { tickMarkFormatter: () => "", rightOffset: 20 }, localization: { timeFormatter: () => "" } });
+      timeScale: { tickMarkFormatter: () => "", rightOffset: 20 }, localization: { timeFormatter: () => "" },
+      handleScroll: !TOUCH, handleScale: !TOUCH }); // on touch a swipe scrolls the page and can't shift the price scale under the next tap
     const series = chart.addCandlestickSeries({ upColor: "#10b981", downColor: "#ef4444", wickUpColor: "#10b981", wickDownColor: "#ef4444", borderVisible: false });
     series.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: 0.22 } });
     const v = chart.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false });
@@ -87,10 +105,7 @@ export default function Chart() {
       if (!p.point || !gm || !["entry", "stop", "target"].includes(s.phase)) return;
       const price = series.coordinateToPrice(p.point.y);
       if (price == null) return;
-      const below = e => price < e, L = s.side === "long";
-      if (s.phase === "entry") below(gm.entry) === L ? update({ ...s, phase: "stop", entry: price }) : setMsg(`A ${L ? "buy" : "sell"} limit must be ${L ? "below" : "above"} the last close (otherwise it is just a market order).`);
-      else if (s.phase === "stop") below(s.entry) === L ? update({ ...s, phase: "target", stop: price }) : setMsg("Stop must be on the losing side of entry.");
-      else below(s.entry) !== L ? update({ ...s, phase: "ready", target: price }) : setMsg("Target must be on the winning side of entry.");
+      if (TOUCH) { setPend(price); setMsg(""); } else g.current.choosePrice(price); // a finger is imprecise: show it, let it be nudged, then confirm
     });
     let alive = true;
     (async () => {
@@ -115,8 +130,10 @@ export default function Chart() {
     }, 40);
   };
 
+  g.current.choosePrice = choosePrice;
   const place = () => {
     const gm = game, s = st, res = simulate(gm.future, gm.atr, s);
+    if (TOUCH) scrollTo({ top: box.current.getBoundingClientRect().top + scrollY - document.querySelector("header.top").offsetHeight - 8, behavior: "smooth" }); // watch the candles play out
     if (res.unfilled) return reveal(s, gm.future.length, null, () => update({ ...s, phase: "done", unfilled: true }));
     const risk = Math.abs(s.entry - s.stop), trend = htfTrend(gm.htf?.rows);
     reveal(s, res.bars, res.path, () => {
@@ -171,9 +188,14 @@ export default function Chart() {
   const toggleHtf = () => { localStorage.setItem("tt_htf", showHtf ? "0" : "1"); setShowHtf(!showHtf); };
   return <>
     <PageHero kicker="Practice" title="Chart trainer" img="/brand/page-chart.svg">
-      <p className="muted">A real historical chart, coin and date hidden, prices rescaled. Decide: long, short or skip. Enter at market (the last close) or with a limit order at a better price; then click your stop and target, and choose how to manage the stop. Fees {FEE * 100}% taker / {MAKER * 100}% maker per side; stops fill {SLIP} ATR worse (slippage). Up to {MAXHOLD} candles are revealed.</p>
+      <p className="muted">A real historical chart, coin and date hidden, prices rescaled. Decide: long, short or skip. Enter at market (the last close) or with a limit order at a better price; then {tapWords("click")} your stop and target, and choose how to manage the stop. Fees {FEE * 100}% taker / {MAKER * 100}% maker per side; stops fill {SLIP} ATR worse (slippage). Up to {MAXHOLD} candles are revealed.</p>
     </PageHero>
     <div id="chart" ref={box} />
+    {pend != null && ["entry", "stop", "target"].includes(st.phase) && <p className="row pend">
+            <span>{st.phase === "entry" ? "Limit" : st.phase === "stop" ? "Stop" : "Target"} at <b>{fmt(pend, 3)}</b>{st.phase !== "entry" && st.entry && <span className="muted"> ({fmt(Math.abs(pend - st.entry) / game.atr, 1)} ATR from entry)</span>}</span>
+            <button className="ghost" aria-label="Nudge up" onClick={() => setPend(p => p + game.atr / 10)}>▲</button>
+            <button className="ghost" aria-label="Nudge down" onClick={() => setPend(p => p - game.atr / 10)}>▼</button>
+            <button onClick={() => choosePrice(pend)}>Confirm</button>{msg && <span className="bad">{msg}</span>}</p>}
     {game?.htf && <p className="row" style={{ margin: ".5rem 0" }}><button className="ghost" onClick={toggleHtf}>{showHtf ? "Hide" : "Show"} higher timeframe ({game.htf.name})</button>
       {showHtf && <span className="muted">Same moment on the {game.htf.name} chart, blue = EMA50. Its last candle is still forming.</span>}</p>}
     {game?.htf && showHtf && <HigherTF htf={game.htf} />}
@@ -188,16 +210,16 @@ export default function Chart() {
             <button className="ghost" onClick={() => update({ phase: "side" })}>Back</button></div></>}
         {["entry", "stop", "target", "ready"].includes(st.phase) && <>
           <p><span className="pill">{st.side.toUpperCase()} · {st.type}</span>{" "}
-            {st.phase === "entry" ? <>Click the chart where your <b>limit {st.side === "long" ? "buy" : "sell"}</b> goes. It must fill within {FILLWAIT} candles or there is no trade.</>
-              : st.phase === "stop" ? <>{st.type === "limit" && <>Limit {fmt(st.entry, 3)} · </>}Click the chart where your <b>stop</b> goes.</>
-              : <>{st.type === "limit" && <>Limit {fmt(st.entry, 3)} · </>}Stop {fmt(st.stop, 3)} ({fmt(risk / game.atr, 1)} ATR) · {st.phase === "target" ? <>Now click your <b>target</b>.</>
+            {st.phase === "entry" ? <>{tapWords("Click")} the chart where your <b>limit {st.side === "long" ? "buy" : "sell"}</b> goes. It must fill within {FILLWAIT} candles or there is no trade.</>
+              : st.phase === "stop" ? <>{st.type === "limit" && <>Limit {fmt(st.entry, 3)} · </>}{tapWords("Click")} the chart where your <b>stop</b> goes.</>
+              : <>{st.type === "limit" && <>Limit {fmt(st.entry, 3)} · </>}Stop {fmt(st.stop, 3)} ({fmt(risk / game.atr, 1)} ATR) · {st.phase === "target" ? <>Now {tapWords("click")} your <b>target</b>.</>
                 : <>{st.target == null ? "No target" : <>Target {fmt(st.target, 3)} · <b className={rr >= 2 ? "good" : "bad"}>{fmt(rr)}R</b></>} · fees ≈ {fmt(st.entry * FEE * 2 / risk)}R<br />Size for ${fmt(money.usd)} risk: <b>{fmt(coins, 4)}</b> units = <b>${fmt(coins * st.entry)}</b> position{coins * st.entry > money.acc && <span className="bad"> — bigger than your account: this needs leverage. A wider stop or a smaller risk keeps it spot.</span>}</>}</>}
             {msg && <span className="bad"> {msg}</span>}</p>
           {st.phase === "target" && <p><button className="ghost" onClick={() => update({ ...st, phase: "ready", target: null, manage: "trail" })}>No target — exit only by trailing stop</button></p>}
           {st.phase === "ready" && <p><label htmlFor="mg" style={{ display: "inline", margin: 0 }}>Stop management </label>
             <select id="mg" value={st.manage} onChange={e => update({ ...st, manage: e.target.value })} style={{ maxWidth: 320, display: "inline-block" }}>
               {Object.entries(MANAGE).filter(([k]) => st.target != null || k === "trail").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></p>}
-          <div className="row">{st.phase === "ready" && <button onClick={place}>Place trade</button>}<button className="ghost" onClick={() => update({ phase: "side" })}>Reset</button></div>
+          <div className="row">{st.phase === "ready" && <button onClick={place}>Place trade</button>}{st.phase !== "entry" || st.type === "limit" ? <button className="ghost" onClick={back}>Back one step</button> : null}<button className="ghost" onClick={() => update({ phase: "side" })}>Reset</button></div>
         </>}
         {st.phase === "reveal" && <p>Revealing…</p>}
         {st.phase === "done" && <>

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createChart } from "lightweight-charts";
-import { loadCandles, pick, rnd, fmt, useStore, num } from "./util.js";
+import { loadCandles, pick, rnd, fmt, useStore, num, tapWords } from "./util.js";
 
 // Auto-checked exercises on real historical charts (coin and date hidden, prices rescaled to start near 100).
 const BARS = 90;
@@ -333,7 +333,7 @@ export default function ChartExercise({ kind, onDone, keys, seed }) {
     record({ ok: Math.abs(v - want) <= want * 0.03, msg: `${step.msg} Size = $10 ÷ (${fmt(ex.entry, 2)} − ${fmt(step.stop, 2)}) = ${fmt(want, 3)} units.` });
   };
 
-  const prompt = ex?.prompt || K.prompt;
+  const prompt = tapWords(ex?.prompt || K.prompt);
   return <div className="exercise chartex">
     <p><span className="pill">{K.title}</span> {err || (ex ? prompt : "Loading chart…")}</p>
     <div className={K.rsi ? "exchart tall" : "exchart"} ref={box} />
@@ -343,7 +343,7 @@ export default function ChartExercise({ kind, onDone, keys, seed }) {
       <span>Stop at {fmt(step.stop, 2)}. Size for $10 risk:</span>
       <input value={size} onChange={e => setSize(e.target.value)} inputMode="decimal" style={{ maxWidth: 140 }} aria-label="Position size" autoFocus />
       <span className="muted">units</span><button>Check</button></form>}
-    {ex && !res && K.mode === "plan" && <p className="muted">{step.stop === undefined ? "Click below the entry line for your stop." : `Stop ${fmt(step.stop, 2)} set — now click your target above the entry.`}</p>}
+    {ex && !res && K.mode === "plan" && <p className="muted">{tapWords(step.stop === undefined ? "Click below the entry line for your stop." : `Stop ${fmt(step.stop, 2)} set — now click your target above the entry.`)}</p>}
     {res && <p><b className={res.ok ? "good" : "bad"}>{res.ok ? "Correct." : "Not quite."}</b> {res.msg}</p>}
     {(res || err) && !seed && <button onClick={next}>New chart</button>}
   </div>;

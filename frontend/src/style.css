@@ -138,3 +138,6 @@ abbr.gl:hover::after, abbr.gl:focus::after { content:attr(data-tip); position:ab
   .stats { display:grid; grid-template-columns:1fr 1fr; gap:.8rem; }
   abbr.gl:hover::after, abbr.gl:focus::after { position:fixed; left:1rem; right:1rem; top:auto; bottom:1rem; width:auto; }
 }
+/* Phones: the trainer chart fits on screen with its controls just below; nudge buttons big enough for a thumb. */
+@media (max-width:720px) { #chart { height:55vh; min-height:300px; max-height:460px; } }
+.pend { align-items:center; } .pend button { min-width:2.75rem; min-height:2.75rem; }
