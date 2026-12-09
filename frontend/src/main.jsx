@@ -64,6 +64,27 @@ function SyncNote({ user }) {
 }
 
 // New pages open at the top; going back, or tapping a tab you were on, returns to where you were (this visit only).
+// A page that crashes shows this card instead of blanking the whole app (the tab bar and header stay usable).
+// Keyed by the path in Guard, so going to another page clears it.
+class Crash extends React.Component {
+  state = { err: null };
+  static getDerivedStateFromError(err) { return { err }; }
+  componentDidCatch(err) { console.error(err); }
+  render() {
+    const { err } = this.state;
+    if (!err) return this.props.children;
+    const load = /dynamically imported module|Importing a module script|Failed to fetch|Load failed|chunk/i.test(err.message || "");
+    return <section className="card" role="alert">
+      <h2 style={{ marginTop: 0 }}>{load ? "This page couldn't load" : "Something went wrong on this page"}</h2>
+      <p>{load ? (navigator.onLine ? "Its files didn't download. Reloading usually fixes it." : "You're offline and this page isn't saved on this device yet. Try again when you're back online.")
+        : "Your progress is safe on this device. Reloading usually fixes it; if it keeps happening, the page has a bug."}</p>
+      <p className="row"><button onClick={() => location.reload()}>Reload</button><a className="btn ghostbtn" href="/">Home</a></p>
+      <p className="muted" style={{ fontSize: ".85rem" }}>{String(err.message || err).slice(0, 200)}</p>
+    </section>;
+  }
+}
+function Guard({ children }) { const { pathname } = useLocation(); return <Crash key={pathname}>{children}</Crash>; }
+
 const SPOT = {};
 const TITLES = Object.fromEntries([...TABS.map(([to, , label]) => [to, label === "Trainer" ? "Chart trainer" : label]), ...MORE].filter(([to]) => to !== "/"));
 function ScrollMemory() {
@@ -123,7 +144,7 @@ function App() {
         </header>
         <SyncNote user={user} />
         <main key={ver}>
-          <Suspense fallback={<p className="muted">Loading…</p>}><Routes>
+          <Guard><Suspense fallback={<p className="muted">Loading…</p>}><Routes>
             <Route path="/" element={<Home />} />
             <Route path="/learn" element={<Learn />} />
             <Route path="/lesson/:id" element={<Lesson />} />
@@ -139,7 +160,7 @@ function App() {
             <Route path="/glossary" element={<Glossary />} />
             <Route path="/account" element={<Account />} />
             <Route path="*" element={<Home />} />
-          </Routes></Suspense>
+          </Routes></Suspense></Guard>
         </main>
         <TabBar user={user} />
         <footer><NavLink to="/cheatsheet">Cheat sheet</NavLink> · Practice tool for learning. Not financial advice. Charts: historical Binance market data, anonymised.</footer>

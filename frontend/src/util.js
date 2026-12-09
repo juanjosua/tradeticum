@@ -80,8 +80,12 @@ export const isDirty = () => localStorage.getItem("tt_dirty") === "1";
 addEventListener("pagehide", () => { if (timer) { clearTimeout(timer); pushNow(); } });
 export const clearLocal = () => { [...KEYS, "dirty", "examdraft", "quizdraft"].forEach(k => localStorage.removeItem("tt_" + k)); };
 export const localProgress = snapshot;
+// fetch, but a network failure says what happened instead of the browser's raw "Failed to fetch" / "Load failed"
+const reach = (url, opts, what) => fetch(url, opts).catch(() => {
+  throw new Error(navigator.onLine ? "Couldn't reach Tradeticum. Check your connection and try again." : `You're offline — ${what} needs a connection. Your progress is saved on this device.`);
+});
 export async function api(path, body) {
-  const r = await fetch("/api/" + path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const r = await reach("/api/" + path, body === undefined ? {} : { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, "this");
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(typeof j.detail === "string" ? j.detail : r.status === 422 && /^(login|register)$/.test(path) ? "Check the username (3–30 letters, numbers, . _ -) and password (8+ characters)." : r.status === 422 ? "Check the values you entered." : "Something went wrong — try again.");
   return j;
@@ -131,7 +135,7 @@ export const rnd = (lo, hi, step = 1) => lo + step * Math.floor(Math.random() * 
 export const lessonDone = (quiz, id) => (quiz[id] ?? 0) >= PASS;
 
 export async function askAI(path, body) {
-  const r = await fetch("/api/" + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  const r = await reach("/api/" + path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }, "the AI");
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw new Error(j.detail || "AI is unavailable right now.");
   return j.answer;
