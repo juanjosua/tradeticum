@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createChart } from "lightweight-charts";
 import { Link } from "react-router-dom";
-import { useStore, fmt, pick, rnd, askAI, loadCandles, read, save, today, edgeStats, num, TOUCH, tapWords, SMOOTH } from "./util.js";
+import { useStore, fmt, pick, rnd, askAI, loadCandles, read, save, today, edgeStats, num, TOUCH, tapWords, SMOOTH, goTo } from "./util.js";
 import { PageHero, EdgeGate } from "./pages.jsx";
 import { simulate, randomSide, goodSkip, higherTF, htfTrend, coach, breakdown, biggestGap, regime, oneRegime, FEE, MAKER, FILLWAIT, SLIP } from "./trainer-sim.js";
 
@@ -190,21 +190,22 @@ export default function Chart() {
   const toggleHtf = () => { localStorage.setItem("tt_htf", showHtf ? "0" : "1"); setShowHtf(!showHtf); };
   return <>
     <PageHero kicker="Practice" title="Chart trainer" img="/brand/page-chart.svg">
-      <p className="muted">A real historical chart, coin and date hidden, prices rescaled. Decide: long, short or skip. Enter at market (the last close) or with a limit order at a better price; then {tapWords("click")} your stop and target, and choose how to manage the stop. Fees {FEE * 100}% taker / {MAKER * 100}% maker per side; stops fill {SLIP} ATR worse (slippage). Up to {MAXHOLD} candles are revealed.</p>
+      <details className="tintro" open={!TOUCH}><summary>How it works</summary><p className="muted">A real historical chart, coin and date hidden, prices rescaled. Decide: long, short or skip. Enter at market (the last close) or with a limit order at a better price; then {tapWords("click")} your stop and target, and choose how to manage the stop. Fees {FEE * 100}% taker / {MAKER * 100}% maker per side; stops fill {SLIP} ATR worse (slippage). Up to {MAXHOLD} candles are revealed.</p></details>
     </PageHero>
+    <div className="trainer">{/* phones: the step controls come right after the chart, the higher-timeframe chart after them */}
     <div id="chart" ref={box} />
     {pend != null && ["entry", "stop", "target"].includes(st.phase) && <p className="row pend">
             <span>{st.phase === "entry" ? "Limit" : st.phase === "stop" ? "Stop" : "Target"} at <b>{fmt(pend, 3)}</b>{st.phase !== "entry" && st.entry && <span className="muted"> ({fmt(Math.abs(pend - st.entry) / game.atr, 1)} ATR from entry)</span>}</span>
             <button className="ghost" aria-label="Nudge up" onClick={() => setPend(p => p + game.atr / 10)}>▲</button>
             <button className="ghost" aria-label="Nudge down" onClick={() => setPend(p => p - game.atr / 10)}>▼</button>
             <button onClick={() => choosePrice(pend)}>Confirm</button>{msg && <span className="bad">{msg}</span>}</p>}
-    {game?.htf && <p className="row" style={{ margin: ".5rem 0" }}><button className="ghost" onClick={toggleHtf}>{showHtf ? "Hide" : "Show"} higher timeframe ({game.htf.name})</button>
+    {game?.htf && <p className="row htfrow" style={{ margin: ".5rem 0" }}><button className="ghost" onClick={toggleHtf}>{showHtf ? "Hide" : "Show"} higher timeframe ({game.htf.name})</button>
       {showHtf && <span className="muted">Same moment on the {game.htf.name} chart, blue = EMA50. Its last candle is still forming.</span>}</p>}
-    {game?.htf && showHtf && <HigherTF htf={game.htf} />}
-    <div className="card">
+    {game?.htf && showHtf && <div className="htfwrap"><HigherTF htf={game.htf} /></div>}
+    <div className="card tcontrols">
       {err ? <p className="bad">{err}</p> : !game ? "Loading data…" : <>
-        <p>Last close <b>{fmt(game.entry, 3)}</b> · ATR(14) <b>{fmt(game.atr, 3)}</b> · <span className="muted">gold = EMA20, blue = EMA50, bars = volume</span><br />
-          <span className="muted">Account ${fmt(money.acc)}, risk {money.pct}% = <b>${fmt(money.usd)}</b> per trade (from your <Link to="/calc">calculator</Link>)</span></p>
+        <details className="tinfo" open={!TOUCH}><summary>Last close {fmt(game.entry, 3)} · ATR {fmt(game.atr, 3)} · risk ${fmt(money.usd)}</summary><p>Last close <b>{fmt(game.entry, 3)}</b> · ATR(14) <b>{fmt(game.atr, 3)}</b> · <span className="muted">gold = EMA20, blue = EMA50, bars = volume</span><br />
+          <span className="muted">Account ${fmt(money.acc)}, risk {money.pct}% = <b>${fmt(money.usd)}</b> per trade (from your <Link to="/calc">calculator</Link>)</span></p></details>
         {st.phase === "side" && <div className="row"><button onClick={() => update({ phase: "order", side: "long" })}>Long</button><button className="red" onClick={() => update({ phase: "order", side: "short" })}>Short</button><button className="ghost" onClick={skip}>Skip (no trade)</button></div>}
         {st.phase === "order" && <><p><span className="pill">{st.side.toUpperCase()}</span> How do you enter?</p>
           <div className="row"><button onClick={() => update({ ...st, phase: "stop", type: "market", entry: game.entry, manage: "fixed" })}>Market — now at {fmt(game.entry, 3)}</button>
@@ -231,11 +232,12 @@ export default function Chart() {
           {st.notes && <div className="coach">{st.notes.length ? st.notes.map(c => <p key={c.lesson}>{c.msg} <Link to={`/lesson/${c.lesson}`}>{c.title} →</Link></p>)
             : <p className="good">Decision checks passed: stop beyond normal noise, room to the target, not against the bigger trend. Judge this trade by its process, not this one result.</p>}</div>}
           <p className="muted">It was <b>{game.coin}/USDT {game.tf}</b>, {game.date}.</p>
-          <div className="row"><button onClick={start}>Next chart</button>{!st.skipped && !st.unfilled && !review && <button className="ghost" onClick={askReview}>Ask the AI for more</button>}
+          <div className="row"><button onClick={() => { start(); if (TOUCH) goTo(box.current); }}>Next chart</button>{!st.skipped && !st.unfilled && !review && <button className="ghost" onClick={askReview}>Ask the AI for more</button>}
             {!st.skipped && !st.unfilled && <button className="ghost" onClick={toJournal} disabled={st.logged}>{st.logged ? "In your journal ✓" : "Log to journal"}</button>}</div>
           {review && <div className="msg assistant" style={{ marginTop: "1rem" }}>{review}</div>}
         </div>}
       </>}
+    </div>
     </div>
     <Stats all={trades} skips={skips.filter(x => !x.arch)} reset={() => {
       if (!confirm("Start a new sample? Your current trades are archived, not deleted, and stay visible as an earlier sample.")) return;

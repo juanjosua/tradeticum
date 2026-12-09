@@ -206,3 +206,11 @@ abbr.gl:hover::after, abbr.gl:focus::after { content:attr(data-tip); position:ab
   .grid { grid-template-columns:1fr 1fr; gap:.6rem; } .stat b { font-size:1.3rem; } /* stat tiles two per row */
   .form { grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:0 .6rem; } /* calculator inputs two per row */
 }
+/* Chart trainer: folded intro and chart info; on desktop they start open. */
+.tintro summary, .tinfo summary { color:var(--muted); font-size:.9rem; cursor:pointer; padding:.2rem 0; }
+@media (min-width:721px) { .tinfo[open] summary, .tintro[open] summary { display:none; } } /* desktop: always open, no toggle line */
+@media (max-width:720px) {
+  .trainer { display:flex; flex-direction:column; }
+  .trainer > .htfrow, .trainer > .htfwrap { order:2; } /* the higher-timeframe chart goes below the controls */
+  .trainer > .tcontrols { order:1; margin-top:.5rem; }
+}
