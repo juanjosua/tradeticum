@@ -183,3 +183,9 @@ abbr.gl:hover::after, abbr.gl:focus::after { content:attr(data-tip); position:ab
   .jtrades td:nth-child(4), .jtrades td:nth-child(5), .jtrades td:nth-child(6) { display:none; }
   .jtrades td:last-child { margin-left:auto; }
 }
+/* Phones: a returning learner sees what to do today and their current gate first. */
+@media (max-width:720px) {
+  .home.returning { display:flex; flex-direction:column; }
+  .home.returning > .today { order:-2; margin-top:0; }
+  .home.returning > .road { order:-1; }
+}

@@ -1,6 +1,6 @@
-import React, { lazy, Suspense, useEffect, useState } from "react";
+import React, { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { BrowserRouter, NavLink, Route, Routes, useLocation } from "react-router-dom";
+import { BrowserRouter, NavLink, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 import "./style.css";
 import { Home, Learn, Lesson, Drills, Calc } from "./pages.jsx";
 import Account from "./Account.jsx";
@@ -25,16 +25,28 @@ const TABS = [["/", "🏠", "Home"], ["/learn", "📚", "Learn"], ["/gym", "🎯
 const MORE = [["/drills", "Risk drills"], ["/daily", "Daily challenge"], ["/review", "Review & exam"], ["/calc", "Calculator"],
   ["/glossary", "Glossary"], ["/cheatsheet", "Cheat sheet"], ["/achievements", "Achievements"], ["/account", "Account"]];
 function TabBar({ user }) {
-  const [open, setOpen] = useState(false), { pathname } = useLocation();
+  const [open, setOpen] = useState(false), { pathname } = useLocation(), btn = useRef(), sheet = useRef();
   useEffect(() => setOpen(false), [pathname]);
-  useEffect(() => { if (!open) return; const k = e => e.key === "Escape" && setOpen(false); addEventListener("keydown", k); return () => removeEventListener("keydown", k); }, [open]);
+  useEffect(() => { // the More sheet is a modal dialog: focus inside, Tab stays inside, Escape closes, the page behind doesn't scroll
+    if (!open) return;
+    const links = () => [...sheet.current.querySelectorAll("a")];
+    links()[0]?.focus(); document.body.style.overflow = "hidden";
+    const k = e => {
+      if (e.key === "Escape") setOpen(false);
+      if (e.key !== "Tab") return;
+      const l = links(), i = l.indexOf(document.activeElement), n = e.shiftKey ? (i <= 0 ? l.length - 1 : i - 1) : (i + 1) % l.length;
+      e.preventDefault(); l[n].focus();
+    };
+    addEventListener("keydown", k);
+    return () => { removeEventListener("keydown", k); document.body.style.overflow = ""; if (sheet.current === null) btn.current?.focus(); };
+  }, [open]);
   const inMore = MORE.some(([to]) => pathname.startsWith(to));
   return <>
-    {open && <div className="moresheet" onClick={() => setOpen(false)}><nav aria-label="More sections" onClick={e => e.stopPropagation()}>
+    {open && <div className="moresheet" onClick={() => setOpen(false)}><nav ref={sheet} role="dialog" aria-modal="true" aria-label="More sections" onClick={e => e.stopPropagation()}>
       {MORE.map(([to, label]) => <NavLink key={to} to={to}>{to === "/account" && user ? "👤 " + user : label}</NavLink>)}</nav></div>}
     <nav className="tabbar" aria-label="Main sections">
-      {TABS.map(([to, icon, label]) => <NavLink key={to} to={to} end={to === "/"}><span aria-hidden="true">{icon}</span>{label}</NavLink>)}
-      <button className={"tabmore" + (inMore || open ? " active" : "")} aria-expanded={open} onClick={() => setOpen(o => !o)}><span aria-hidden="true">☰</span>More</button>
+      {TABS.map(([to, icon, label]) => <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => isActive || (to === "/learn" && pathname.startsWith("/lesson/")) ? "active" : ""}><span aria-hidden="true">{icon}</span>{label}</NavLink>)}
+      <button ref={btn} className={"tabmore" + (inMore || open ? " active" : "")} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(o => !o)}><span aria-hidden="true">☰</span>More</button>
     </nav>
   </>;
 }
@@ -51,9 +63,23 @@ function SyncNote({ user }) {
   return <p className="syncnote" role="status">{msg} <button className="ghost" onClick={() => pushNow()}>Retry now</button></p>;
 }
 
-function ScrollTop() {
-  const { pathname } = useLocation();
-  useEffect(() => { window.scrollTo(0, 0); }, [pathname]);
+// New pages open at the top; going back, or tapping a tab you were on, returns to where you were (this visit only).
+const SPOT = {};
+function ScrollMemory() {
+  const { pathname } = useLocation(), how = useNavigationType(), at = useRef(pathname);
+  useEffect(() => {
+    const h = () => { if (location.pathname === at.current) SPOT[at.current] = scrollY; }; // ignore scrolls while the next page renders
+    addEventListener("scroll", h, { passive: true });
+    return () => removeEventListener("scroll", h);
+  }, []);
+  useEffect(() => {
+    at.current = pathname;
+    const y = how === "POP" || TABS.some(([to]) => to === pathname) ? SPOT[pathname] || 0 : 0;
+    window.scrollTo(0, y);
+    let last = scrollY;
+    const timers = [100, 300, 700].map(ms => setTimeout(() => { if (scrollY === last && scrollY < y) { window.scrollTo(0, y); last = scrollY; } }, ms)); // lazy pages grow after loading; stop if the user scrolled
+    return () => timers.forEach(clearTimeout);
+  }, [pathname]);
   return null;
 }
 
@@ -78,7 +104,7 @@ function App() {
   return (
     <Auth.Provider value={{ user, login, logout }}>
       <BrowserRouter>
-        <ScrollTop />
+        <ScrollMemory />
         <header className="top">
           <NavLink to="/" className="brand" aria-label="Tradeticum home"><img src="/brand/logo.png" alt="Tradeticum" /></NavLink>
           <nav>

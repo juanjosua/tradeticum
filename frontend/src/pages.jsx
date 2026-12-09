@@ -72,7 +72,8 @@ export function Home() {
   const closed = m => read("journal", []).filter(x => modeOf(x) === m).map(x => ({ r: tradeR(x), date: x.date, followed: x.followed, riskPct: riskPct(x) })).filter(x => x.r !== null);
   const spots = weakSpots({ missed: read("missed", []), quizLen: Object.fromEntries(LESSONS.map(l => [l.id, l.quiz.length])), drillK: d.k, chartK: cx.k, trades: t });
   const road = gates({ lessonsPassed: done, lessonsTotal: LESSONS.length, examBest: exam?.best ?? null, drill: d, trainerR: t.map(x => x.r), paper: closed("paper"), real: closed("real"), warnings: honesty(journalRows(read("journal", [])), today(), deletedRows(read("deleted", []))).length }, edgeStats);
-  return <>
+  const returning = done > 0 || Object.keys(act).length > 0;
+  return <div className={returning ? "home returning" : "home"}>
     <section className="hero">
       <div>
         <h1>Learn to trade crypto <span>properly</span></h1>
@@ -105,15 +106,15 @@ export function Home() {
       <Stat label="Final exam best" value={exam ? fmt(exam.best * 100, 0) + "%" : "—"} cls={exam ? (exam.best >= PASS ? "good" : "bad") : ""} />
       <Stat label="Paper + real trades" value={jn} />
     </div>
-    <h2 className="row">Your road to real money <span style={{ flex: 1 }} /><Link to="/lesson/path" style={{ fontSize: ".95rem", fontWeight: 400 }}>How the gates work →</Link></h2>
+    <section className="road"><h2 className="row">Your road to real money <span style={{ flex: 1 }} /><Link to="/lesson/path" style={{ fontSize: ".95rem", fontWeight: 400 }}>How the gates work →</Link></h2>
     <ol className="gates">{road.list.map((g, i) =>
       <li key={g.id} className={g.done ? "done" : i === road.at ? "now" : "later"}>
         <b>{i + 1} · {g.name}</b>{g.done ? <span className="good"> ✓ passed</span> : i === road.at && <span className="pill">you are here</span>}
         {i === road.at && <>{g.checks.length > 0 && <ul>{g.checks.map(([ok, text, to]) => <li key={text} className={ok ? "good" : ""}>{ok ? "✓" : "○"} <Link to={to}>{text}</Link></li>)}</ul>}
           {g.final && <p className="muted">Step risk up 0.25% → 0.5% → 0.75% → 1%, each step only after another 100 real trades that hold up. Down 10% from your equity peak: drop back one step.</p>}</>}
-      </li>)}</ol>
+      </li>)}</ol></section>
     <p><Link to="/achievements">All achievements →</Link></p>
-  </>;
+  </div>;
 }
 
 const HABITS = { "tight-stop": ["trainer stops were under 1 ATR — inside normal noise", "Indicators: ATR"],
@@ -326,7 +327,7 @@ export function Lesson() {
   localStorage.setItem("tt_last", l.id); // device-local "resume" pointer
   return <>
     <PageHero kicker={`${l.unit} · lesson ${i + 1} of ${LESSONS.length} · ${Math.max(1, Math.round(l.body.replace(/<[^>]+>/g, " ").split(/\s+/).length / 200))} min read`} title={l.title} img={`/brand/${l.art}.svg`}>
-      <p><a href="#quiz" onClick={e => { e.preventDefault(); document.getElementById("quiz").scrollIntoView({ behavior: "smooth" }); }}>Jump to the quiz ↓</a></p>
+      <p className="row"><Link to="/learn">← All lessons</Link><a href="#quiz" onClick={e => { e.preventDefault(); document.getElementById("quiz").scrollIntoView({ behavior: "smooth" }); }}>Jump to the quiz ↓</a></p>
     </PageHero>
     <LessonBody body={l.body} />
     <Practice key={l.id} id={l.id} />
