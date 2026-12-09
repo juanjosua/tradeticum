@@ -83,3 +83,5 @@ Measured at 375×812 in the browser: the sticky header is 91px; the nav row cuts
 - Landscape-specific layouts — rare on a learning site; charts auto-size.
 - Haptic feedback — no learning value.
 - Tap-to-show heatmap day counts — low value; the Today card already shows today's count.
+
+**Shipped 2026-12-10 (mobile quick wins):** tables (.jtable, lesson tables) scroll sideways inside their card on phones, so /journal no longer overflows the page; nav links 45px tall with an edge fade, and the phone header got slimmer (91px → 86px); stats two per row on phones; glossary pop-ups pinned to the bottom of the screen on phones; cheat-sheet columns min(320px, 100%); faded gates and locked badges at opacity .75; username field without auto-capitalise or autocorrect. Top 5 not started.

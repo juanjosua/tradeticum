@@ -115,7 +115,7 @@ export default function Account() {
     <p className="muted">Optional. Without an account, progress stays in this browser only. With one, it syncs across your devices, and any progress already in this browser is kept.</p>
     <form className="card" onSubmit={submit} style={{ maxWidth: 420 }}>
       <label htmlFor="u">Username</label>
-      <input id="u" autoComplete="username" value={f.username} onChange={e => setF({ ...f, username: e.target.value })} required minLength={3} maxLength={30} pattern="[A-Za-z0-9_.\-]+" />
+      <input id="u" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={f.username} onChange={e => setF({ ...f, username: e.target.value })} required minLength={3} maxLength={30} pattern="[A-Za-z0-9_.\-]+" />
       <label htmlFor="p">Password {mode === "register" && <span>(8+ characters)</span>}</label>
       <input id="p" type="password" autoComplete={mode === "login" ? "current-password" : "new-password"} value={f.password} onChange={e => setF({ ...f, password: e.target.value })} required minLength={8} />
       {err && <p className="bad">{err}</p>}
