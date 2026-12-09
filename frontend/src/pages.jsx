@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState, useRef, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
-import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF, shuffle, liveClosed, modeOf, tradeR, journalRows, deletedRows, riskPct, answer } from "./util.js";
+import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF, shuffle, liveClosed, modeOf, tradeR, journalRows, deletedRows, riskPct, answer, install } from "./util.js";
 import { gates, honesty, weakSpots } from "./gates.js";
 import { NAMES as SKILLS, SKILL_LESSON } from "./skills.js";
 import { PRACTICE, CHARTS } from "./practice.js";
@@ -29,6 +29,21 @@ function Heatmap({ act }) {
 }
 
 // First-visit guide: how the pieces fit together. Hidden once you start or dismiss it.
+// Offer to install the site as an app (full screen, offline, an icon on the home screen). Hidden once installed or dismissed.
+function InstallCard() {
+  const [, tick] = useState(0), [hide, setHide] = useState(() => localStorage.getItem("tt_hideinstall") === "1");
+  useEffect(() => { const h = () => tick(n => n + 1); addEventListener("tt-install", h); return () => removeEventListener("tt-install", h); }, []);
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone;
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent) && !standalone;
+  if (hide || standalone || (!install.prompt && !ios)) return null;
+  const dismiss = () => { localStorage.setItem("tt_hideinstall", "1"); setHide(true); };
+  const go = async () => { install.prompt.prompt(); const { outcome } = await install.prompt.userChoice; install.prompt = null; if (outcome === "accepted") dismiss(); else tick(n => n + 1); };
+  return <section className="card row installcard">
+    <span style={{ flex: "1 1 16rem" }}><b>Install Tradeticum</b> — an icon on your home screen, full screen, and it works offline. {ios && <>On iPhone or iPad: tap <b>Share</b>, then <b>Add to Home Screen</b>.</>}</span>
+    {install.prompt && <button onClick={go}>Install</button>}<button className="ghost" onClick={dismiss}>Not now</button>
+  </section>;
+}
+
 function StartHere({ fresh }) {
   const [hide, setHide] = useState(() => localStorage.getItem("tt_hideintro") === "1");
   if (!fresh || hide) return null;
@@ -69,6 +84,7 @@ export function Home() {
       <img src="/brand/hero.svg" alt="A long trade with entry, a stop one R below and a target two R above" width="560" height="360" />
     </section>
     <StartHere fresh={done === 0} />
+    <InstallCard />
     <section className="card today">
       <div>
         <h2 style={{ margin: 0 }}>Today</h2>

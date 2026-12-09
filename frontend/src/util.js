@@ -109,6 +109,10 @@ export function edgeStats(rs) {
 }
 export const PROOF = "100+ trades and expectancy − 2 standard errors above 0";
 export { read };
+// Install as an app: Chrome/Edge/Android fire beforeinstallprompt (kept for the Home button); iPhone needs Share > Add to Home Screen.
+export const install = { prompt: null };
+addEventListener("beforeinstallprompt", e => { e.preventDefault(); install.prompt = e; dispatchEvent(new Event("tt-install")); });
+addEventListener("appinstalled", () => { install.prompt = null; localStorage.setItem("tt_hideinstall", "1"); dispatchEvent(new Event("tt-install")); });
 // Touch screen (phone, tablet): charts don't pan or zoom under a finger, prompts say "tap", trainer levels wait for a confirm.
 export const TOUCH = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
 export const tapWords = s => (TOUCH && s ? s.replace(/\bClick/g, "Tap").replace(/\bclick/g, "tap") : s);
