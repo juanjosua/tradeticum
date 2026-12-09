@@ -141,6 +141,7 @@ function Form({ start, onSave, onCancel, onDelete }) {
 export default function Journal() {
   const [list, setList] = useStore("journal", []);
   const [edit, setEdit] = useState(null); // trade being edited, or a blank one
+  const [show, setShow] = useState("all"), [all, setAll] = useState(false); // trade list: mode filter, and past the latest 20
   const [deleted, setDeleted] = useStore("deleted", []);
   const save = t => { const old = list.find(x => x.id === t.id), s = stamp(old, t, today());
     setList(old ? list.map(x => (x.id === t.id ? s : x)) : [{ ...s, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }, ...list]); setEdit(null); };
@@ -153,7 +154,13 @@ export default function Journal() {
   const [exits, setExits] = useState({}); // quick close: exit price typed per open trade
   const close = t => { const x = String(exits[t.id] ?? "").trim(); if (num(x) > 0) { save({ ...t, exit: String(num(x)) }); setExits(e => ({ ...e, [t.id]: "" })); } };
   const open = list.filter(t => t.exit === "" || t.exit == null);
+  // these rewrite the tamper-evident record, so each one says what it will do and waits for a yes
+  const ASK = { practice: n => `Mark ${n} trade${n === 1 ? "" : "s"} as practice? ${n === 1 ? "It stops" : "They stop"} counting toward the paper and real gates.`,
+    restore: (n, id) => id === "deleted" ? `Put ${n} deleted trade${n === 1 ? "" : "s"} back in the journal?` : `Put back the exit${n === 1 ? "" : "s"} you first recorded on ${n} trade${n === 1 ? "" : "s"}?`,
+    accept: n => `Keep the edited exit${n === 1 ? "" : "s"} on ${n} trade${n === 1 ? "" : "s"} as correct? ${n === 1 ? "It becomes" : "They become"} the recorded exit and this check stops flagging ${n === 1 ? "it" : "them"}.`,
+    dup: n => `Mark ${n === 1 ? "this deletion" : "these deletions"} as duplicate${n === 1 ? "" : "s"}? ${n === 1 ? "It stops" : "They stop"} counting as deleted losing trades.` };
   const fix = (w, how) => {
+    if (!confirm(ASK[how](w.ids.length, w.id))) return;
     if (w.id === "relabelled") setList(list.map(t => (w.ids.includes(t.id) ? { ...t, mode: "practice" } : t)));
     if (w.id === "exit-edited") setList(list.map(t => (!w.ids.includes(t.id) ? t : how === "restore" ? { ...t, exit: t.exit0 } : { ...t, exit0: t.exit, closed: today() })));
     if (w.id === "deleted" && how === "restore") { setList([...deleted.filter(d => w.ids.includes(d.id)).map(({ deletedOn, ...t }) => t), ...list]); setDeleted(cur => cur.filter(d => !w.ids.includes(d.id))); }
@@ -163,6 +170,8 @@ export default function Journal() {
     "exit-edited": [["restore", () => "Restore the original exits"], ["accept", () => "The new exits are correct"]],
     deleted: [["restore", n => `Restore ${n === 1 ? "it" : "them"}`], ["dup", n => `${n === 1 ? "It was a duplicate" : "They were duplicates"}`]] };
   const sorted = [...list].sort((a, b) => (b.date + b.id).localeCompare(a.date + a.id));
+  const counts = Object.fromEntries(Object.keys(MODES).map(m => [m, sorted.filter(t => modeOf(t) === m).length]));
+  const picked = show === "all" ? sorted : sorted.filter(t => modeOf(t) === show), visible = all ? picked : picked.slice(0, 20);
   const warn = honesty(journalRows(list), today(), deletedRows(deleted));
   return <>
     <PageHero kicker="Your record" title="Trade journal" img="/brand/unit-5.svg">
@@ -178,18 +187,22 @@ export default function Journal() {
         <button disabled={!(num(exits[t.id]) > 0)}>Close</button></form>)}
       <p className="muted">Fees, notes and plan details can be added later with Edit.</p></section>}
     {warn.length > 0 && <section className="card honesty"><h2>Honesty checks</h2>
-      {warn.map(w => <p key={w.id}>⚠ {w.msg}{(FIXES[w.id] || []).map(([how, label]) => <button key={how} className="ghost" style={{ marginLeft: ".4rem" }} onClick={() => fix(w, how)}>{label(w.ids.length)}</button>)}</p>)}
+      {warn.map(w => <div key={w.id}><p style={{ marginBottom: ".3rem" }}>⚠ {w.msg}</p><p className="row" style={{ marginTop: 0 }}>{(FIXES[w.id] || []).map(([how, label]) => <button key={how} className="ghost" onClick={() => fix(w, how)}>{label(w.ids.length)}</button>)}</p></div>)}
       <p className="muted">The paper and real gates on the home page stay closed until these are fixed.</p></section>}
     <section className="card"><h2>Stats</h2><Stats list={list} /></section>
     <Weekly list={list} />
-    {sorted.length > 0 && <div className="card" style={{ overflowX: "auto" }}><table className="jtable jtrades">
+    {sorted.length > 0 && <div className="card" style={{ overflowX: "auto" }}><h2 style={{ marginTop: 0 }}>Trades ({picked.length})</h2>
+      {Object.values(counts).filter(Boolean).length > 1 && <p className="row">{[["all", "All", sorted.length], ...Object.keys(MODES).filter(m => counts[m]).map(m => [m, m[0].toUpperCase() + m.slice(1), counts[m]])].map(([m, label, n]) =>
+        <button key={m} className={show === m ? "" : "ghost"} aria-pressed={show === m} onClick={() => { setShow(m); setAll(false); }}>{label} ({n})</button>)}</p>}
+      <table className="jtable jtrades">
       <thead><tr><th>Date</th><th>Coin</th><th>Side</th><th>Setup</th><th>Entry</th><th>Stop</th><th>Exit</th><th>R</th><th>Plan</th><th /></tr></thead>
-      <tbody>{sorted.map(t => { const r = tradeR(t); return <tr key={t.id} onClick={() => TOUCH && setEdit(t)}>
+      <tbody>{visible.map(t => { const r = tradeR(t); return <tr key={t.id} onClick={() => TOUCH && setEdit(t)}>
         <td>{t.date}</td><td>{t.coin} {modeOf(t) === "real" && <span className="pill">real</span>}</td><td>{t.side}</td><td>{t.setup}</td><td>{t.entry}</td><td>{t.stop}</td>
         <td>{t.exit === "" ? <span className="pill">open</span> : t.exit}</td>
         <td className={r === null ? "" : r > 0 ? "good" : "bad"}>{r === null ? "—" : fmt(r, 2) + "R"}</td>
         <td>{t.followed ? "✓" : "✗"} {t.checks?.length || 0}/8</td>
         <td><button className="ghost" onClick={() => setEdit(t)}>Edit</button></td>
-      </tr>; })}</tbody></table></div>}
+      </tr>; })}</tbody></table>
+      {picked.length > visible.length && <p><button className="ghost" onClick={() => setAll(true)}>Show all {picked.length} trades</button></p>}</div>}
   </>;
 }
