@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useStore, fmt, today, num, edgeStats, modeOf, tradeR, journalRows, deletedRows, TOUCH } from "./util.js";
+import { useStore, fmt, today, num, edgeStats, modeOf, tradeR, journalRows, deletedRows, TOUCH, SMOOTH } from "./util.js";
 import { honesty, exitKept, stamp } from "./gates.js";
 export { modeOf, tradeR };
 import { PageHero, EdgeGate } from "./pages.jsx";
@@ -28,7 +28,7 @@ function exportCSV(list) {
   a.href = URL.createObjectURL(new Blob([rows.join("\n")], { type: "text/csv" }));
   a.download = `tradeticum-journal-${today()}.csv`;
   a.click();
-  URL.revokeObjectURL(a.href);
+  setTimeout(() => URL.revokeObjectURL(a.href), 60000); // revoking at once breaks the download on iOS Safari
 }
 
 function Stats({ list }) {
@@ -81,7 +81,7 @@ function Weekly({ list }) {
 
 function Form({ start, onSave, onCancel, onDelete }) {
   const [t, setT] = useState(start), ref = useRef(null);
-  useEffect(() => { ref.current.scrollIntoView({ behavior: "smooth", block: "start" }); }, []); // Edit is tapped far down the table
+  useEffect(() => { ref.current.scrollIntoView({ behavior: SMOOTH, block: "start" }); }, []); // Edit is tapped far down the table
   const set = k => e => setT({ ...t, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
   const locked = t.stop0 != null && t.logged && t.logged !== today(); // after the logging day the initial stop is fixed
   const dir = t.side === "short" ? -1 : 1, risk = (num(t.entry) - num(locked ? t.stop0 : t.stop)) * dir, size = num(t.size);

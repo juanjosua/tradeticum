@@ -1,7 +1,7 @@
 import { lazy, Suspense, useMemo, useState, useRef, useEffect } from "react";
 import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
-import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF, shuffle, liveClosed, modeOf, tradeR, journalRows, deletedRows, riskPct, answer, install, TOUCH } from "./util.js";
+import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF, shuffle, liveClosed, modeOf, tradeR, journalRows, deletedRows, riskPct, answer, install, TOUCH, SMOOTH } from "./util.js";
 import { gates, honesty, weakSpots } from "./gates.js";
 import { NAMES as SKILLS, SKILL_LESSON } from "./skills.js";
 import { PRACTICE, CHARTS } from "./practice.js";
@@ -195,7 +195,7 @@ function Quiz({ lesson, next }) {
         {p !== undefined && <p className="muted">{p === q.a ? "Correct. " : "Not quite. "}{q.why}</p>}
       </div>;
     })}
-    {answered === n && <div className="card"><b className={right / n >= PASS ? "good" : "bad"}>{right} / {n}</b> — {right / n >= PASS ? "lesson passed." : "re-read and try again."} <button className="ghost" onClick={() => { localStorage.removeItem("tt_quizdraft"); setPicks({}); setAttempt(a => a + 1); setTimeout(() => document.getElementById("quiz")?.scrollIntoView({ behavior: "smooth" }), 50); }}>Retry</button>
+    {answered === n && <div className="card"><b className={right / n >= PASS ? "good" : "bad"}>{right} / {n}</b> — {right / n >= PASS ? "lesson passed." : "re-read and try again."} <button className="ghost" onClick={() => { localStorage.removeItem("tt_quizdraft"); setPicks({}); setAttempt(a => a + 1); setTimeout(() => document.getElementById("quiz")?.scrollIntoView({ behavior: SMOOTH }), 50); }}>Retry</button>
       {right / n >= PASS && <Link className="btn nextlesson" to={next ? `/lesson/${next.id}` : "/chart"}>{next ? `Next lesson: ${next.title} →` : "All lessons done — go practise →"}</Link>}</div>}
   </>;
 }
@@ -206,7 +206,7 @@ function Tutor({ lesson }) {
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false), end = useRef();
   useEffect(() => { setMsgs([]); }, [lesson.id]);
-  useEffect(() => { if (msgs.length) end.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [msgs.length, busy]); // replies land above the box: bring them into view
+  useEffect(() => { if (msgs.length) end.current?.scrollIntoView({ behavior: SMOOTH, block: "nearest" }); }, [msgs.length, busy]); // replies land above the box: bring them into view
   const text = useMemo(() => { const d = document.createElement("div"); d.innerHTML = lesson.body; return d.textContent; }, [lesson]);
   const send = async e => {
     e.preventDefault();
@@ -327,9 +327,10 @@ export function Lesson() {
   if (i < 0) return <Learn />;
   const l = LESSONS[i], prev = LESSONS[i - 1], next = LESSONS[i + 1];
   localStorage.setItem("tt_last", l.id); // device-local "resume" pointer
+  document.title = `${l.title} — Tradeticum`;
   return <>
     <PageHero kicker={`${l.unit} · lesson ${i + 1} of ${LESSONS.length} · ${Math.max(1, Math.round(l.body.replace(/<[^>]+>/g, " ").split(/\s+/).length / 200))} min read`} title={l.title} img={`/brand/${l.art}.svg`}>
-      <p className="row"><Link to="/learn">← All lessons</Link><a href="#quiz" onClick={e => { e.preventDefault(); document.getElementById("quiz").scrollIntoView({ behavior: "smooth" }); }}>Jump to the quiz ↓</a></p>
+      <p className="row"><Link to="/learn">← All lessons</Link><a href="#quiz" onClick={e => { e.preventDefault(); document.getElementById("quiz").scrollIntoView({ behavior: SMOOTH }); }}>Jump to the quiz ↓</a></p>
     </PageHero>
     <LessonBody body={l.body} />
     <Practice key={l.id} id={l.id} />

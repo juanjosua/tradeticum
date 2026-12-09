@@ -37,7 +37,7 @@ label { display:block; color:var(--muted); font-size:.85rem; margin:.5rem 0 .2re
 #chart, .htfchart { height:420px; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
 .pill { display:inline-block; padding:.1rem .6rem; border-radius:99px; background:var(--line); font-size:.85rem; }
 .top nav a.active { color:var(--text); box-shadow:inset 0 -2px 0 var(--blue); }
-input:focus, button:focus-visible, a:focus-visible { outline:2px solid var(--blue); outline-offset:1px; }
+input:focus, textarea:focus, select:focus, button:focus-visible, a:focus-visible, summary:focus-visible { outline:2px solid var(--blue); outline-offset:1px; }
 .msg { white-space:pre-wrap; padding:.6rem .9rem; border-radius:8px; margin:.5rem 0; }
 .msg.user { background:#0b1530; border:1px solid var(--line); }
 .msg.assistant { background:#10305e; border:1px solid #1f5fae; }
@@ -195,4 +195,14 @@ abbr.gl:hover::after, abbr.gl:focus::after { content:attr(data-tip); position:ab
   .flash { padding-bottom:5rem; backdrop-filter:none; } /* a backdrop-filter would pin the fixed bar to the card instead of the screen */
   .flashbar { position:fixed; left:0; right:0; bottom:calc(3.6rem + env(safe-area-inset-bottom)); z-index:5; margin:0; padding:.6rem 1rem; background:rgba(15,27,53,.97); border-top:1px solid var(--line); }
   .flashbar button { flex:1; min-height:3rem; }
+}
+/* Right and wrong answers are marked, not only coloured. */
+.opt.right::before { content:"✓ "; color:var(--green); font-weight:700; } .opt.wrong::before { content:"✗ "; color:var(--red); font-weight:700; }
+/* Journal checkboxes and the emotion slider: big enough for a thumb. */
+.jchecks input[type=checkbox], .jform .row input[type=checkbox] { width:1.25rem; height:1.25rem; accent-color:var(--blue); flex:none; }
+.jchecks label, .jform .row label { min-height:2.4rem; align-items:center; }
+.jform input[type=range] { padding:0; background:none; border:none; accent-color:var(--blue); height:2.2rem; }
+@media (max-width:720px) {
+  .grid { grid-template-columns:1fr 1fr; gap:.6rem; } .stat b { font-size:1.3rem; } /* stat tiles two per row */
+  .form { grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:0 .6rem; } /* calculator inputs two per row */
 }

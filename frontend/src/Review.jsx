@@ -4,7 +4,7 @@ import { LESSONS } from "./lessons.js";
 import { PageHero } from "./pages.jsx";
 import { SCENARIOS } from "./scenarios.js";
 import { TERMS } from "./glossary-terms.js";
-import { useStore, read, save, answer, PASS, fmt, today, shuffle, GENS } from "./util.js";
+import { useStore, read, save, answer, PASS, fmt, today, shuffle, GENS, SMOOTH } from "./util.js";
 import { buildExam, MIX } from "./exam.js";
 
 // Spaced review of quiz questions from lessons you've started, and a final exam across the whole curriculum.
@@ -137,7 +137,7 @@ function Exam() {
     </div>}
     {qs.map((q, i) => <Question key={i} q={q} i={i} pick={picks[i]} reveal={!!result} onPick={oi => !result && setPicks(p => ({ ...p, [i]: oi }))} />)}
     {!result && <div className="card row exambar"><span><b>{answered} / {qs.length}</b> answered</span><span style={{ flex: 1 }} />
-      {answered < qs.length && <button className="ghost" onClick={() => document.getElementById(`q${qs.findIndex((_, i) => picks[i] === undefined)}`).scrollIntoView({ behavior: "smooth", block: "center" })}>Next unanswered ↓</button>}
+      {answered < qs.length && <button className="ghost" onClick={() => document.getElementById(`q${qs.findIndex((_, i) => picks[i] === undefined)}`).scrollIntoView({ behavior: SMOOTH, block: "center" })}>Next unanswered ↓</button>}
       <button onClick={finish} disabled={answered < qs.length}>Hand it in</button></div>}
   </>;
 }

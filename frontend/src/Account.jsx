@@ -45,7 +45,7 @@ function Backup() {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob([JSON.stringify(localProgress(), null, 1)], { type: "application/json" }));
     a.download = `tradeticum-progress-${today()}.json`;
-    a.click(); URL.revokeObjectURL(a.href);
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); // revoking at once breaks the download on iOS Safari
   };
   const upload = async e => {
     const file = e.target.files[0]; e.target.value = "";

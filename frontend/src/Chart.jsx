@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createChart } from "lightweight-charts";
 import { Link } from "react-router-dom";
-import { useStore, fmt, pick, rnd, askAI, loadCandles, read, save, today, edgeStats, num, TOUCH, tapWords } from "./util.js";
+import { useStore, fmt, pick, rnd, askAI, loadCandles, read, save, today, edgeStats, num, TOUCH, tapWords, SMOOTH } from "./util.js";
 import { PageHero, EdgeGate } from "./pages.jsx";
 import { simulate, randomSide, goodSkip, higherTF, htfTrend, coach, breakdown, biggestGap, regime, oneRegime, FEE, MAKER, FILLWAIT, SLIP } from "./trainer-sim.js";
 
@@ -48,7 +48,7 @@ export default function Chart() {
   const [game, setGame] = useState(null);
   const [st, setSt] = useState({ phase: "side" });
   const result = useRef();
-  useEffect(() => { if (TOUCH && st.phase === "done") result.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }); }, [st.phase]); // side → order → (entry) → stop → target → ready → reveal → done
+  useEffect(() => { if (TOUCH && st.phase === "done") result.current?.scrollIntoView({ behavior: SMOOTH, block: "nearest" }); }, [st.phase]); // side → order → (entry) → stop → target → ready → reveal → done
   const [msg, setMsg] = useState("");
   const [trades, setTrades] = useStore("trades", []);
   const [skips, setSkips] = useStore("skips", []);
@@ -135,7 +135,7 @@ export default function Chart() {
   g.current.choosePrice = choosePrice;
   const place = () => {
     const gm = game, s = st, res = simulate(gm.future, gm.atr, s);
-    if (TOUCH) scrollTo({ top: box.current.getBoundingClientRect().top + scrollY - (h => (getComputedStyle(h).position === "sticky" ? h.offsetHeight : 0))(document.querySelector("header.top")) - 8, behavior: "smooth" }); // watch the candles play out
+    if (TOUCH) scrollTo({ top: box.current.getBoundingClientRect().top + scrollY - (h => (getComputedStyle(h).position === "sticky" ? h.offsetHeight : 0))(document.querySelector("header.top")) - 8, behavior: SMOOTH }); // watch the candles play out
     if (res.unfilled) return reveal(s, gm.future.length, null, () => update({ ...s, phase: "done", unfilled: true }));
     const risk = Math.abs(s.entry - s.stop), trend = htfTrend(gm.htf?.rows);
     reveal(s, res.bars, res.path, () => {

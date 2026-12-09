@@ -65,6 +65,7 @@ function SyncNote({ user }) {
 
 // New pages open at the top; going back, or tapping a tab you were on, returns to where you were (this visit only).
 const SPOT = {};
+const TITLES = Object.fromEntries([...TABS.map(([to, , label]) => [to, label === "Trainer" ? "Chart trainer" : label]), ...MORE].filter(([to]) => to !== "/"));
 function ScrollMemory() {
   const { pathname } = useLocation(), how = useNavigationType(), at = useRef(pathname);
   useEffect(() => {
@@ -74,6 +75,7 @@ function ScrollMemory() {
   }, []);
   useEffect(() => {
     at.current = pathname;
+    if (!pathname.startsWith("/lesson/")) document.title = TITLES[pathname] ? `${TITLES[pathname]} — Tradeticum` : "Tradeticum — learn to trade crypto properly";
     const y = how === "POP" || TABS.some(([to]) => to === pathname) ? SPOT[pathname] || 0 : 0;
     window.scrollTo(0, y);
     let last = scrollY;

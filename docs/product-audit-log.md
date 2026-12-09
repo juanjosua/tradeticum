@@ -131,3 +131,5 @@ Diminishing returns: the big phone problems are fixed. Measured at 375×812: no 
 - Answered counter on the lesson quiz — only 4–6 questions.
 - Trade list above Stats on phones — item 3's heading and filter fix the finding; stats stay first.
 - Pre-disabling AI buttons while offline — a clear message on failure (item 1) is enough.
+
+**Shipped 2026-12-10 (third mobile quick wins):** backup and CSV downloads keep their object URL for a minute (iOS Safari); each page has its own title ("Gym — Tradeticum", lessons by name); Home and trainer stat tiles two per row on phones; calculator and simulator inputs two per row; journal checkboxes 20px with accent colour and a thumb-sized emotion slider; ✓/✗ marks on right and wrong options; smooth scrolling respects reduced motion; no keyboard pop-up in the stop-and-size exercise on touch; focus outline for textareas, selects and summaries; Gym skill links jump to the exercise; Daily shows "Next chart (N) ↓" after each answer (a button, not an auto-jump, so the explanation can be read). Top 5 not started.

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import ChartExercise from "./ChartExercise.jsx";
 import { PageHero } from "./pages.jsx";
-import { read, pick, fmt, today, streak, DAILY_GOAL } from "./util.js";
+import { read, pick, fmt, today, streak, DAILY_GOAL, goTo } from "./util.js";
 
 // Chart gym: endless mixed chart exercises, grouped by skill, with per-skill accuracy so you can train weak spots.
 import { NAMES, GROUPS, ALL, SKILL_LESSON } from "./skills.js";
@@ -47,7 +47,7 @@ export default function Gym() {
       <p className="muted">Weakest first. Click one to drill it.</p>
       <table className="jtable"><thead><tr><th>Skill</th><th>Tries</th><th>Accuracy</th><th>Lesson</th></tr></thead>
         <tbody>{skills.map(([k, n, ok]) => <tr key={k}>
-          <td><a href="#" onClick={e => { e.preventDefault(); next(k); window.scrollTo({ top: 0, behavior: "smooth" }); }}>{NAMES[k]}</a></td>
+          <td><a href="#" onClick={e => { e.preventDefault(); next(k); goTo(document.querySelector(".practice")); }}>{NAMES[k]}</a></td>
           <td>{n}</td><td className={!n ? "muted" : ok / n >= 0.8 ? "good" : ok / n < 0.5 ? "bad" : ""}>{n ? fmt(ok / n * 100, 0) + "%" : "not tried"}</td><td><Link to={`/lesson/${SKILL_LESSON[k]}`}>Read →</Link></td></tr>)}</tbody></table>
     </section>
   </>;

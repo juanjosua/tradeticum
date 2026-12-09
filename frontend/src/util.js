@@ -114,6 +114,9 @@ export const install = { prompt: null };
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); install.prompt = e; dispatchEvent(new Event("tt-install")); });
 addEventListener("appinstalled", () => { install.prompt = null; localStorage.setItem("tt_hideinstall", "1"); dispatchEvent(new Event("tt-install")); });
 // Touch screen (phone, tablet): charts don't pan or zoom under a finger, prompts say "tap", trainer levels wait for a confirm.
+export const SMOOTH = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+// Scroll an element to the top of the screen; a layout change mid-scroll (a chart loading) cancels smooth scrolling, so finish the jump after.
+export const goTo = el => { if (!el) return; el.scrollIntoView({ behavior: SMOOTH, block: "start" }); setTimeout(() => Math.abs(el.getBoundingClientRect().top) > 40 && el.scrollIntoView({ block: "start" }), 800); };
 export const TOUCH = typeof matchMedia !== "undefined" && matchMedia("(pointer: coarse)").matches;
 export const tapWords = s => (TOUCH && s ? s.replace(/\bClick/g, "Tap").replace(/\bclick/g, "tap") : s);
 // Record a right/wrong answer for a quiz question, scenario or flashcard (see recordAnswer in gates.js).

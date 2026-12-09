@@ -364,7 +364,7 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
       {K.options.map((o, i) => <button key={o} className="ghost" onClick={() => record({ ok: i === ex.answer, msg: ex.explain })}>{keys && <kbd>{i + 1}</kbd>} {o}</button>)}</div>}
     {ex && !res && K.mode === "stopsize" && step.stop !== undefined && <form className="row" onSubmit={checkSize} style={{ marginTop: ".6rem" }}>
       <span>Stop at {fmt(step.stop, 2)}. Size for $10 risk:</span>
-      <input value={size} onChange={e => setSize(e.target.value)} inputMode="decimal" style={{ maxWidth: 140 }} aria-label="Position size" autoFocus />
+      <input value={size} onChange={e => setSize(e.target.value)} inputMode="decimal" style={{ maxWidth: 140 }} aria-label="Position size" autoFocus={!TOUCH} />
       <span className="muted">units</span><button>Check</button></form>}
     {ex && !res && K.mode === "plan" && <p className="muted">{tapWords(step.stop === undefined ? "Click below the entry line for your stop." : `Stop ${fmt(step.stop, 2)} set — now click your target above the entry.`)}</p>}
     {res && <p><b className={res.ok ? "good" : "bad"}>{res.ok ? "Correct." : "Not quite."}</b> {res.msg}</p>}
