@@ -62,3 +62,24 @@ Each `/audit-all` run appends a block here. Before proposing upgrades, check thi
 - Retrying a lesson quiz with different questions — needs new questions (already cut); mastery memory covers the retry loophole.
 
 **Shipped 2026-12-09 (second audit quick wins):** drawdown and typical-trade spread next to every edge result; chart gym and daily challenge accuracy feed weak spots (links to /gym?skill= and the lesson), and the gym skill table links each skill to its lesson; journal headline stats and weekly review count paper and real trades only; "exit vs plan" line in the journal (share of planned reward kept on winners with a target); "New here?" guide stays until the first lesson is passed or it is dismissed; MAX_PROGRESS comment corrected. Calculator fees needed no change: it already uses 0.05% per side, the same as the trainer. Top 5: items 1 (tamper-evident journal), 2 (checkable risk + scaling stage) 3 (mastery memory), 4 (regime variety in the trainer) and 5 (offline and sync safety) shipped 2026-12-09. Second-audit roadmap complete.
+
+## 2026-12-10 — Mobile UI/UX audit (phones 360–414px, touch)
+
+Measured at 375×812 in the browser: the sticky header is 91px; the nav row cuts off at "Re…" with no hint it scrolls; only /journal overflows the page sideways (the stats table, 706px wide, has no scroll wrapper); no input is under 16px, so iOS won't zoom on focus. The trainer chart keeps lightweight-charts' default touch pan and zoom (Chart.jsx createChart), unlike the exercise and higher-timeframe charts.
+
+**Top 5 roadmap:**
+1. Touch-safe chart trainer: turn off touch pan and zoom on the trainer chart, shorter charts on phones, show the tapped price with nudge/undo before it commits, "tap" wording on touch, scroll back to the chart after placing a trade. Accidental stops corrupt the stop-size and R data every analysis relies on.
+2. Phone navigation: a bottom tab bar under 720px (with safe-area padding) and a slimmer, non-sticky top header, so every section, including the cheat sheet, is one tap away.
+3. Journal on the phone: "+ Log a trade" at the top, a quick "close" (exit price only) on open rows that still runs the tamper-evident stamp, Edit scrolls to the form, delete moves into the form, the checklist collapses.
+4. Exam and lesson flow on phones: a sticky "answered N / 40" bar with "jump to first unanswered", a "Jump to quiz" link at the top of lessons, page header images hidden under 720px.
+5. Installable app: maskable icon, manifest id/scope/description, iOS web-app meta tags, viewport-fit=cover with safe-area insets, and an "Install" button on Home (beforeinstallprompt).
+
+**Quick wins:** every .jtable and lesson table scrolls sideways inside its card; nav links get 44px tap height and an edge fade; username field gets autoCapitalize="none"; glossary tooltip clamped inside the screen; cheat-sheet columns min(320px, 100%); stats tiles two per row on phones; faded "later" gates and locked badges at higher contrast (opacity .55 → .75).
+
+**Cut list:**
+- Native or React Native app — the PWA (offline cache shipped, install in item 4) covers it.
+- Push-notification reminders — needs a push service and VAPID keys on the server; against the minimal-backend constraint.
+- Swipe gestures for flashcards and quizzes — conflict with page scrolling; buttons already work.
+- Landscape-specific layouts — rare on a learning site; charts auto-size.
+- Haptic feedback — no learning value.
+- Tap-to-show heatmap day counts — low value; the Today card already shows today's count.
