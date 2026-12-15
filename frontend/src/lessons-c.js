@@ -23,8 +23,8 @@ body:`
 <div class="key">Takeaway: execution is a cost you can measure and reduce — fees, slippage and errors are all part of your results.</div>`,
 quiz:[
 {q:"0.05% taker fee per side, 100 round trips. Total fees as % of notional traded?", o:["0.05%","5%","10%","50%"], a:2, why:"0.1% per round trip × 100 = 10%."},
-{q:"Why use reduce-only on exit orders?", o:["Lower fees","A mistake can't open a reverse position","Faster fills","Higher leverage"], a:1},
-{q:"Your internet drops mid-trade. What protects you?", o:["A mental stop","A stop order already on the exchange","Nothing","The chart"], a:1}]},
+{q:"Why use reduce-only on exit orders?", o:["Lower fees on exits marked as reduce-only","A mistake can't open a reverse position","Faster fills","Higher leverage"], a:1},
+{q:"Your internet drops mid-trade. What protects you?", o:["A mental stop you watch from your phone","A stop order already on the exchange","Nothing","The chart"], a:1}]},
 
 { id:"biases", title:"Cognitive biases that cost traders money",
 body:`
@@ -45,9 +45,9 @@ body:`
 <p>Written rules, pre-placed orders, checklists, journals that record reasoning <b>before</b> the outcome, and fixed risk per trade. Systems beat willpower.</p>
 <div class="key">Takeaway: you can't delete biases, but you can build a process they can't override.</div>`,
 quiz:[
-{q:"Selling winners early and holding losers is called…", o:["Recency bias","The disposition effect","Anchoring","Herding"], a:1},
+{q:"Selling winners early and holding losers is called…", o:["Recency bias (overweighting the latest trades)","The disposition effect","Anchoring","Herding"], a:1},
 {q:"'I've lost 5 in a row, so the next one must win.' This is…", o:["Correct statistics","The gambler's fallacy","Confirmation bias","Good risk management"], a:1},
-{q:"Best defence against biases?", o:["Willpower","Written rules, pre-placed orders, journaling","More indicators","Trading faster"], a:1}]},
+{q:"Best defence against biases?", o:["Willpower and staying focused during the session","Written rules, pre-placed orders, journaling","More indicators","Trading faster"], a:1}]},
 
 { id:"routine", title:"Building a trading routine",
 body:`
@@ -75,9 +75,9 @@ body:`
 <p>Sleep, exercise and not trading when tired, sick, angry or drunk measurably improve decisions. Late-night US data releases in WIB time are a trap if you trade them exhausted.</p>
 <div class="key">Takeaway: plan the day, trade the plan with alerts, review every day and week.</div>`,
 quiz:[
-{q:"Best use of price alerts?", o:["Replace stops","Let you step away until price reaches a planned level","Signal random entries","Nothing"], a:1},
+{q:"Best use of price alerts?", o:["Replace stops","Let you step away until price reaches a planned level","Signal random entries whenever price moves fast enough","Nothing"], a:1},
 {q:"When should a trade be journaled?", o:["At month end","When you enter it","Only if it wins","Never"], a:1},
-{q:"It's 2 a.m. WIB, you're exhausted, and the FOMC rate decision just dropped. Best action?", o:["Trade it big","Skip it — fatigue hurts decisions","Remove stops","Double leverage"], a:1}]},
+{q:"It's 2 a.m. WIB, you're exhausted, and the FOMC rate decision just dropped. Best action?", o:["Trade it big — the news move is the opportunity","Skip it — fatigue hurts decisions","Remove stops","Double leverage"], a:1}]},
 
 { id:"backtest", title:"Backtesting properly",
 body:`
@@ -103,7 +103,7 @@ body:`
 quiz:[
 {q:"Testing only on coins listed today creates…", o:["Look-ahead bias","Survivorship bias","Recency bias","No bias"], a:1},
 {q:"A strategy only works with an EMA of exactly 37 and fails at 35 or 40. This suggests…", o:["A robust edge","Overfitting","Perfect parameters","Low fees"], a:1},
-{q:"What is out-of-sample testing?", o:["Testing on data not used to build the strategy","Testing without fees","Testing on one coin","Live trading only"], a:0},
+{q:"What is out-of-sample testing?", o:["Testing on data not used to build the strategy","Testing without fees first to see the raw strategy edge","Testing on one coin","Live trading only"], a:0},
 {q:"Deciding to enter at a candle's open based on its close is…", o:["Look-ahead bias","Fine","Survivorship bias","Slippage"], a:0}]},
 
 { id:"metrics", title:"Performance metrics professionals use",
@@ -127,8 +127,8 @@ body:`
 <div class="key">Takeaway: judge performance by expectancy, drawdown and risk-adjusted return — never by win rate or a single great month.</div>`,
 quiz:[
 {q:"Gross profit $3,000, gross loss $2,000. Profit factor?", o:["0.67","1.5","1,000","5"], a:1},
-{q:"What does max drawdown measure?", o:["Worst single trade","Largest peak-to-trough fall in equity","Average loss","Fees paid"], a:1},
-{q:"Sharpe ratio measures…", o:["Win rate","Return per unit of volatility","Total profit","Number of trades"], a:1},
+{q:"What does max drawdown measure?", o:["Worst single trade in the whole history","Largest peak-to-trough fall in equity","Average loss","Fees paid"], a:1},
+{q:"Sharpe ratio measures…", o:["Win rate","Return per unit of volatility","Total profit divided by the number of trades","Number of trades"], a:1},
 {q:"Strategy A: +80%/year with 70% max drawdown. B: +30% with 10% drawdown. Which is better risk-adjusted?", o:["A","B","Equal","Can't compare"], a:1}]},
 
 { id:"stats", title:"Statistics for traders: luck vs skill",
@@ -150,8 +150,8 @@ body:`
 <div class="key">Takeaway: judge your edge with sample size and uncertainty, not with excitement.</div>`,
 quiz:[
 {q:"Trade standard deviation 2R, 100 trades. Standard error of expectancy?", o:["0.02R","0.2R","2R","20R"], a:1, why:"2 ÷ √100 = 0.2R."},
-{q:"Measured +0.2R over 100 trades with standard error 0.15R. Conclusion?", o:["Proven edge","Promising but not statistically proven","Definitely losing","Stop trading"], a:1},
-{q:"What does Monte Carlo reshuffling of your trades show?", o:["Future prices","Range of possible equity curves and drawdowns","Exact next trade","Fees"], a:1}]},
+{q:"Measured +0.2R over 100 trades with standard error 0.15R. Conclusion?", o:["Proven edge, since the average is above zero","Promising but not statistically proven","Definitely losing","Stop trading"], a:1},
+{q:"What does Monte Carlo reshuffling of your trades show?", o:["Future prices, based on how your trades behaved before","Range of possible equity curves and drawdowns","Exact next trade","Fees"], a:1}]},
 
 { id:"automation", title:"Systematic and automated trading",
 body:`
@@ -179,9 +179,9 @@ body:`
 <p>Bots don't create an edge. An edge proven by testing can be automated; no edge automated is just faster losing.</p>
 <div class="key">Takeaway: automate execution of a proven edge, start with alerts, and always have a kill switch.</div>`,
 quiz:[
-{q:"When does a grid bot lose most?", o:["In a range","When price trends strongly out of the range","At low volatility","Never"], a:1},
-{q:"Does automating a strategy create an edge?", o:["Yes","No — it only executes rules; the edge must already exist","Only on weekends","Only with AI"], a:1},
-{q:"First step before a live bot?", o:["Max size","Paper or testnet trading with tiny size and monitoring","Giving it withdrawal rights","Skipping logs"], a:1}]},
+{q:"When does a grid bot lose most?", o:["In a range","When price trends strongly out of the range","At low volatility, when price barely moves at all","Never"], a:1},
+{q:"Does automating a strategy create an edge?", o:["Yes","No — it only executes rules; the edge must already exist","Only on weekends, when human traders are less active and slower","Only with AI"], a:1},
+{q:"First step before a live bot?", o:["Max size","Paper or testnet trading with tiny size and monitoring","Giving it withdrawal rights so it can rebalance across exchanges","Skipping logs"], a:1}]},
 
 { id:"scams", title:"Scams and market manipulation",
 body:`
@@ -211,7 +211,7 @@ body:`
 <div class="key">Takeaway: no legitimate trader guarantees returns. Protect your capital from people as well as from markets.</div>`,
 quiz:[
 {q:"A token lets you buy but blocks selling. This is a…", o:["Rug pull","Honeypot","Wash trade","Airdrop"], a:1},
-{q:"A new online friend shows you a platform with big profits, but withdrawal needs a 'tax' first. This is…", o:["Normal","A pig-butchering scam","Exchange KYC","Funding fee"], a:1},
+{q:"A new online friend shows you a platform with big profits, but withdrawal needs a 'tax' first. This is…", o:["Normal","A pig-butchering scam","Exchange KYC checks before a payout","Funding fee"], a:1},
 {q:"A service promises to recover your scammed crypto for an upfront fee. This is likely…", o:["Legit","Another scam","Government help","Insurance"], a:1}]},
 
 { id:"taxes", title:"Records, taxes and the business side",
@@ -233,9 +233,9 @@ body:`
 </ul>
 <div class="key">Takeaway: good records make taxes easy and your statistics honest. Trading is a business — run it like one.</div>`,
 quiz:[
-{q:"Why export exchange statements regularly?", o:["They expire legally","Exchanges can close or limit history","Required to trade","Lower fees"], a:1},
-{q:"Where should you check current crypto tax rules?", o:["Old blog posts","The tax authority or a tax adviser","Influencers","Exchange chat"], a:1},
-{q:"Trading capital should be…", o:["Money needed for rent","Separate money you can afford to lose","Borrowed money","All savings"], a:1}]},
+{q:"Why export exchange statements regularly?", o:["They expire legally after one year and can't be used","Exchanges can close or limit history","Required to trade","Lower fees"], a:1},
+{q:"Where should you check current crypto tax rules?", o:["Old blog posts","The tax authority or a tax adviser","Influencers who trade crypto full-time","Exchange chat"], a:1},
+{q:"Trading capital should be…", o:["Money needed for rent, so you trade carefully","Separate money you can afford to lose","Borrowed money","All savings"], a:1}]},
 
 { id:"career", title:"Scaling up and trading professionally",
 body:`
@@ -256,7 +256,7 @@ body:`
 </ul>
 <div class="key">Takeaway: scale slowly by rule, be sceptical of shortcuts, and judge success over years, not weeks.</div>`,
 quiz:[
-{q:"When should you increase risk per trade?", o:["After a big win","After meeting a defined milestone over many trades","When bored","After a loss to recover"], a:1},
-{q:"A common prop firm business-model risk?", o:["They pay too much","Much revenue comes from evaluation fees; payout terms vary","They're illegal everywhere","No rules"], a:1},
-{q:"Sensible step-up of risk per trade?", o:["0.25% → 5%","Gradual, e.g. 0.25% → 0.5% → 0.75%","Double every week","Max from day one"], a:1}]},
+{q:"When should you increase risk per trade?", o:["After a big win","After meeting a defined milestone over many trades","When bored","After a loss, to recover faster while you still have the setup"], a:1},
+{q:"A common prop firm business-model risk?", o:["They pay too much","Much revenue comes from evaluation fees; payout terms vary","They're illegal in most countries, so payouts can be seized","No rules"], a:1},
+{q:"Sensible step-up of risk per trade?", o:["0.25% → 5%","Gradual, e.g. 0.25% → 0.5% → 0.75%","Double every week until you reach your target","Max from day one"], a:1}]},
 ];

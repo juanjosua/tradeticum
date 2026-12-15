@@ -25,7 +25,7 @@ body:`
 <p>Nobody can promise how long this takes. Some people pass the trainer gate in a few months; many never do — and finding that out on practice charts is the cheapest lesson in trading. A gate failed is information, not a disaster.</p>
 <div class="key">Takeaway: learn → drill → prove it in practice → paper → tiny real → scale. Move forward only when the numbers say so.</div>`,
 quiz:[
-{q:"When are you ready to move from the chart trainer to paper trading?", o:["After 20 winning trades","After 100+ trades with expectancy − 2 standard errors above 0","When you feel confident","After one month"], a:1, why:"Feelings and short streaks are mostly luck. The gate is statistical: enough trades that even the pessimistic end of the error band is profitable."},
+{q:"When are you ready to move from the chart trainer to paper trading?", o:["After 20 winning trades in a row, since a streak that long can't be luck","After 100+ trades with expectancy − 2 standard errors above 0","When you feel confident","After one month"], a:1, why:"Feelings and short streaks are mostly luck. The gate is statistical: enough trades that even the pessimistic end of the error band is profitable."},
 {q:"Capital Rp 5,000,000, risk 0.25%, stop 2% below entry. Position size?", o:["Rp 12,500","Rp 100,000","Rp 625,000","Rp 5,000,000"], a:2, why:"Risk = Rp 5,000,000 × 0.25% = Rp 12,500. Position = risk ÷ stop distance = 12,500 ÷ 0.02 = Rp 625,000."},
 {q:"Your first real-money trades should be…", o:["Perps with 10× to make it worthwhile","Spot, no leverage, 0.25% risk","All capital in one coin","Whatever your friends trade"], a:1, why:"The first real stage tests your behaviour with real money. Spot and tiny risk keep mistakes cheap; leverage adds liquidation risk you don't need yet."},
 {q:"You are down 10% from your equity peak after scaling to 0.75% risk. Your plan says…", o:["Double risk to win it back","Drop back one step to 0.5%","Stop journaling","Switch to a new strategy today"], a:1, why:"A drawdown at a new size is a sign the size or the edge hasn't held up. Stepping back protects the account while you check your journal."}]},
@@ -56,7 +56,7 @@ body:`
 quiz:[
 {q:"What is a coin's market cap?", o:["Its price","Price × circulating supply","Total volume traded today","Price × maximum supply"], a:1, why:"Price × circulating supply. Price × maximum supply is the fully diluted valuation (FDV)."},
 {q:"BTC drops 5%. What typically happens to most altcoins?", o:["They rise","They drop less","They drop more","They don't move"], a:2, why:"Alts usually have higher beta to BTC — they fall (and rise) harder."},
-{q:"Can a stablecoin lose its $1 peg?", o:["Never","Yes, temporarily or permanently","Only on weekends","Only USDT"], a:1, why:"USDC fell to ~$0.87 in March 2023; algorithmic stablecoins like UST collapsed completely in 2022."},
+{q:"Can a stablecoin lose its $1 peg?", o:["Never — it is always backed 1:1 by dollars in a bank","Yes, temporarily or permanently","Only on weekends","Only USDT"], a:1, why:"USDC fell to ~$0.87 in March 2023; algorithmic stablecoins like UST collapsed completely in 2022."},
 {q:"Why can weekend price action be erratic?", o:["Markets are closed","Liquidity is thinner","Fees are higher","Funding stops"], a:1}]},
 
 { id:"custody", title:"Exchanges, custody and security",
@@ -83,9 +83,9 @@ body:`
 </ul>
 <div class="key">Takeaway: your edge means nothing if your funds sit somewhere unsafe. Security is part of risk management.</div>`,
 quiz:[
-{q:"What is counterparty risk on a centralised exchange?", o:["Price going against you","The exchange failing or freezing your funds","High fees","Slippage"], a:1},
-{q:"Best 2FA option?", o:["SMS code","Authenticator app or hardware key","Email only","None"], a:1, why:"SMS can be hijacked via SIM-swap."},
-{q:"An API key for a trading journal should have…", o:["Withdrawal permission","Read or trade permission only, IP-restricted","Full admin rights","No restrictions"], a:1},
+{q:"What is counterparty risk on a centralised exchange?", o:["Price going against you after you've entered a trade","The exchange failing or freezing your funds","High fees","Slippage"], a:1},
+{q:"Best 2FA option?", o:["SMS code sent to your phone number","Authenticator app or hardware key","Email only","None"], a:1, why:"SMS can be hijacked via SIM-swap."},
+{q:"An API key for a trading journal should have…", o:["Withdrawal permission, so it can move funds for you","Read or trade permission only, IP-restricted","Full admin rights","No restrictions"], a:1},
 {q:"'Support' asks for your seed phrase to fix an issue. You…", o:["Send it","Refuse — it's a scam","Send half","Send it by email only"], a:1}]},
 
 { id:"ordertypes", title:"Advanced order types and settings",
@@ -115,10 +115,10 @@ body:`
 <p><b>TWAP</b> splits an order over time; <b>iceberg</b> orders show only a small part of the size. Useful once your size moves the market.</p>
 <div class="key">Takeaway: stops as stop-market on mark price, exits as reduce-only, entries as post-only limits when you are not in a hurry.</div>`,
 quiz:[
-{q:"Why can a stop-limit fail as a stop-loss?", o:["It costs more","In a fast move price can skip past the limit and it never fills","It triggers too early","It is not allowed on perps"], a:1},
-{q:"What does 'reduce-only' do?", o:["Reduces fees","Ensures the order can only shrink your position","Reduces leverage","Halves the order size"], a:1},
+{q:"Why can a stop-limit fail as a stop-loss?", o:["It costs more","In a fast move price can skip past the limit and it never fills","It always triggers too early, before price actually reaches your stop","It is not allowed on perps"], a:1},
+{q:"What does 'reduce-only' do?", o:["Reduces fees","Ensures the order can only shrink your position","Reduces leverage","Halves the order size each time it is sent to the exchange"], a:1},
 {q:"You want the maker fee for sure. Which option?", o:["IOC","FOK","Post-only","Market"], a:2},
-{q:"Why trigger perp stops on mark price?", o:["It's always lower","It avoids stops from a single exchange's abnormal wick","It's faster","It has no fees"], a:1}]},
+{q:"Why trigger perp stops on mark price?", o:["It's always lower","It avoids stops from a single exchange's abnormal wick","It's faster, because mark price updates before the last traded price","It has no fees"], a:1}]},
 
 { id:"derivatives", title:"Derivatives: margin, perps, futures and funding",
 body:`
@@ -142,7 +142,7 @@ quiz:[
 {q:"Which price do exchanges use for liquidations?", o:["Last traded price","Mark price","Your entry price","Order book mid"], a:1},
 {q:"Futures trading above spot is called…", o:["Backwardation","Contango","Funding","Deleveraging"], a:1},
 {q:"BTC future at $103,000, spot at $100,000, 90 days to expiry. Annualised basis?", o:["~3%","~12%","~30%","~3.65%"], a:1, why:"3% × 365/90 ≈ 12.2%."},
-{q:"Why is a long on an inverse (coin-margined) contract riskier when BTC falls?", o:["Higher fees","Your collateral (BTC) also loses value","It has no stop-loss","Funding doubles"], a:1}]},
+{q:"Why is a long on an inverse (coin-margined) contract riskier when BTC falls?", o:["Higher fees","Your collateral (BTC) also loses value","It has no stop-loss option on most exchanges","Funding doubles"], a:1}]},
 
 { id:"ruin", title:"Risk of ruin, losing streaks and portfolio heat",
 body:`
@@ -158,8 +158,8 @@ body:`
 <div class="key">Takeaway: plan for the 9-loss streak, cap total open risk, and treat correlated positions as one bet.</div>`,
 quiz:[
 {q:"Win rate 40%. Expected longest losing streak in ~100 trades?", o:["2–3","About 9","About 30","60"], a:1, why:"ln(100)/ln(1/0.6) ≈ 9."},
-{q:"What is portfolio heat?", o:["Total margin used","Total loss if all open stops are hit","Number of open trades","Daily P&L"], a:1},
-{q:"You're long 3 altcoins risking 1% each. Effective risk in a market-wide dump?", o:["About 1%","Close to 3%, since they are correlated","0%","Impossible to say"], a:1},
+{q:"What is portfolio heat?", o:["Total margin used across all your open positions","Total loss if all open stops are hit","Number of open trades","Daily P&L"], a:1},
+{q:"You're long 3 altcoins risking 1% each. Effective risk in a market-wide dump?", o:["About 1%, because each trade has its own stop","Close to 3%, since they are correlated","0%","Impossible to say"], a:1},
 {q:"How does risk of ruin change as risk per trade increases?", o:["Linearly","It barely changes","It rises explosively","It falls"], a:2}]},
 
 { id:"volsizing", title:"Volatility-based sizing, Kelly and scaling",
@@ -181,8 +181,8 @@ body:`
 quiz:[
 {q:"ATR doubles on a coin. With ATR-based stops and fixed dollar risk, position size should…", o:["Double","Halve","Stay the same","Go to zero"], a:1},
 {q:"Kelly fraction for W = 50%, R = 2?", o:["10%","25%","50%","75%"], a:1, why:"0.5 − 0.5/2 = 0.25."},
-{q:"Why do pros use a fraction of Kelly?", o:["Kelly is illegal","Full Kelly causes huge drawdowns and inputs are uncertain","Exchanges cap it","It lowers fees"], a:1},
-{q:"Pyramiding correctly means…", o:["Adding to losers","Adding to winners while keeping total risk ≤ 1R","Doubling after each loss","Removing stops"], a:1}]},
+{q:"Why do pros use a fraction of Kelly?", o:["Kelly is illegal","Full Kelly causes huge drawdowns and inputs are uncertain","Exchanges cap position size at a fraction of the Kelly amount","It lowers fees"], a:1},
+{q:"Pyramiding correctly means…", o:["Adding to losers","Adding to winners while keeping total risk ≤ 1R","Doubling after each loss until a win recovers everything","Removing stops"], a:1}]},
 
 { id:"charttypes", title:"Chart types, scales and data",
 body:`
@@ -203,8 +203,8 @@ body:`
 </ul>
 <div class="key">Takeaway: candles for trading, log scale for the long run, and real prices (never Heikin Ashi) for every number you act on.</div>`,
 quiz:[
-{q:"Why not use Heikin Ashi prices for stops?", o:["They are delayed one day","They are averaged, not real traded prices","They show no wicks","They are illegal"], a:1},
-{q:"Which scale shows equal percentage moves at equal height?", o:["Linear","Logarithmic","Renko","Volume"], a:1},
+{q:"Why not use Heikin Ashi prices for stops?", o:["They are delayed one full day behind the real market","They are averaged, not real traded prices","They show no wicks","They are illegal"], a:1},
+{q:"Which scale shows equal percentage moves at equal height?", o:["Linear (the default)","Logarithmic","Renko","Volume"], a:1},
 {q:"When does the daily candle close on most platforms (WIB)?", o:["00:00 WIB","07:00 WIB","12:00 WIB","Depends on the coin"], a:1, why:"00:00 UTC = 07:00 WIB (UTC+7)."}]},
 
 { id:"mtf", title:"Multi-timeframe analysis",
@@ -231,8 +231,8 @@ body:`
 <div class="key">Takeaway: higher timeframe for "what", middle for "where", lower for "when" — chosen before you look.</div>`,
 quiz:[
 {q:"For a swing trade, a sensible timeframe set is…", o:["1m / 3m / 5m","1D / 4H / 1H","1W / 1M / 1Y","1H only"], a:1},
-{q:"Daily trend is down; the 15m chart shows a strong rally. Sensible action?", o:["Big long","Smaller size or wait — you're against the HTF","Max leverage long","Ignore the daily"], a:1},
-{q:"What is 'timeframe hopping'?", o:["Using three timeframes","Switching charts until one confirms what you want","Trading weekends","Using log scale"], a:1}]},
+{q:"Daily trend is down; the 15m chart shows a strong rally. Sensible action?", o:["Big long","Smaller size or wait — you're against the HTF","Max leverage long, since the 15m rally is strong","Ignore the daily"], a:1},
+{q:"What is 'timeframe hopping'?", o:["Using three timeframes to plan one trade: higher, middle, lower","Switching charts until one confirms what you want","Trading weekends","Using log scale"], a:1}]},
 
 { id:"trendlines", title:"Trendlines and channels",
 body:`
@@ -252,9 +252,9 @@ body:`
 <p>Trendlines are subjective: two traders draw two different lines. Use them alongside horizontal levels and structure, not alone.</p>
 <div class="key">Takeaway: trendlines show slope and rhythm; structure and horizontal levels decide.</div>`,
 quiz:[
-{q:"How many touches confirm a trendline?", o:["One","Two draw it; a third confirms","Ten","None needed"], a:1},
-{q:"An uptrend line breaks. Most accurate reading?", o:["Guaranteed reversal","The trend is changing pace; check structure","Buy more","Nothing happened"], a:1},
-{q:"Why use log scale for multi-year crypto trendlines?", o:["It looks nicer","Percentage moves are shown consistently","Exchanges require it","It removes wicks"], a:1}]},
+{q:"How many touches confirm a trendline?", o:["One","Two draw it; a third confirms","Ten","None needed if the line looks right to you"], a:1},
+{q:"An uptrend line breaks. Most accurate reading?", o:["A guaranteed reversal — flip your position to short","The trend is changing pace; check structure","Buy more","Nothing happened"], a:1},
+{q:"Why use log scale for multi-year crypto trendlines?", o:["It looks nicer","Percentage moves are shown consistently","Exchanges require it for charts longer than a year","It removes wicks"], a:1}]},
 
 { id:"patterns", title:"Classic chart patterns",
 body:`
@@ -282,8 +282,8 @@ body:`
 quiz:[
 {q:"When is a head and shoulders top confirmed?", o:["When the right shoulder forms","On a close below the neckline","At the head","Never"], a:1},
 {q:"A flag usually breaks…", o:["Against the pole","In the direction of the pole","Sideways","Randomly with no tendency"], a:1},
-{q:"A breakout above a triangle quickly falls back inside. This is…", o:["Meaningless","A failed pattern — often a signal the other way","A guaranteed rally","A reason to remove your stop"], a:1},
-{q:"Best stop for a triangle breakout long?", o:["At entry","Back inside the triangle, beyond the last swing","10% below","No stop"], a:1}]},
+{q:"A breakout above a triangle quickly falls back inside. This is…", o:["Meaningless","A failed pattern — often a signal the other way","A guaranteed rally","A reason to remove your stop and give the trade more room"], a:1},
+{q:"Best stop for a triangle breakout long?", o:["At entry","Back inside the triangle, beyond the last swing","10% below entry, so normal volatility can't touch it","No stop"], a:1}]},
 
 { id:"volume", title:"Volume, VWAP and volume profile",
 body:`
@@ -307,7 +307,7 @@ body:`
 <div class="key">Takeaway: volume confirms or questions price. Where volume traded heavily, price tends to react.</div>`,
 quiz:[
 {q:"A breakout on very high volume compared to one on low volume is…", o:["Less reliable","More reliable","Identical","Always fake"], a:1},
-{q:"What is the POC in a volume profile?", o:["Highest price","Price level with the most volume traded","The opening price","A type of order"], a:1},
+{q:"What is the POC in a volume profile?", o:["Highest price","Price level with the most volume traded","The opening price of the session the profile covers","A type of order"], a:1},
 {q:"Price tends to move quickly through…", o:["High-volume nodes","Low-volume nodes","VWAP","The POC"], a:1},
 {q:"Why be careful with volume on small exchanges?", o:["It's delayed","It can be inflated by wash trading","It's in a different currency","It's always zero"], a:1}]},
 
@@ -332,7 +332,7 @@ quiz:[
 {q:"Price makes a higher high, RSI a lower high. This is…", o:["Regular bearish divergence","Hidden bullish divergence","Regular bullish divergence","Nothing"], a:0},
 {q:"In a strong uptrend, RSI often ranges between…", o:["0–30","20–60","40–80","Exactly 50"], a:2},
 {q:"MACD line is calculated as…", o:["RSI − 50","12 EMA − 26 EMA","Volume × price","High − low"], a:1},
-{q:"You see bearish divergence. Best action?", o:["Short immediately","Wait for a price trigger like a structure break","Buy more","Ignore price"], a:1}]},
+{q:"You see bearish divergence. Best action?", o:["Short immediately, before the reversal gets going","Wait for a price trigger like a structure break","Buy more","Ignore price"], a:1}]},
 
 { id:"fibonacci", title:"Fibonacci and other measuring tools",
 body:`
@@ -353,7 +353,7 @@ body:`
 quiz:[
 {q:"Most-watched Fibonacci retracement zone?", o:["0–10%","38.2–61.8%","90–100%","161.8%"], a:1},
 {q:"Is 50% a Fibonacci ratio?", o:["Yes","No, but traders watch it","Only on BTC","Only on weekly charts"], a:1},
-{q:"A 61.8% retracement lines up with prior resistance-turned-support and the 50 MA. This is…", o:["Confluence — a stronger zone","Meaningless","A reason to skip","Guaranteed bounce"], a:0}]},
+{q:"A 61.8% retracement lines up with prior resistance-turned-support and the 50 MA. This is…", o:["Confluence — a stronger zone","Meaningless","A reason to skip","A guaranteed bounce from that level"], a:0}]},
 
 { id:"theories", title:"Classic market theories: Dow, Wyckoff, Elliott",
 body:`
@@ -375,7 +375,7 @@ body:`
 <div class="key">Takeaway: Dow gives you trend logic, Wyckoff gives you range logic, Elliott gives you trend maturity — none gives certainty.</div>`,
 quiz:[
 {q:"In Wyckoff terms, a false break below a range that quickly reverses up is a…", o:["Upthrust","Spring","Fifth wave","Neckline"], a:1},
-{q:"Elliott Wave's main weakness?", o:["Too few waves","Highly subjective counts that change after the fact","Only works on BTC","Requires options data"], a:1},
-{q:"Dow Theory's idea that a trend continues until clear reversal signals is the root of…", o:["RSI","Higher highs / higher lows structure","Funding rates","Fibonacci"], a:1},
+{q:"Elliott Wave's main weakness?", o:["Too few waves","Highly subjective counts that change after the fact","Only works on BTC","It requires options data that most retail traders can't access"], a:1},
+{q:"Dow Theory's idea that a trend continues until clear reversal signals is the root of…", o:["RSI","Higher highs / higher lows structure","Funding rates staying positive or negative","Fibonacci"], a:1},
 {q:"Market cycle phase order?", o:["Markup → accumulation → markdown → distribution","Accumulation → markup → distribution → markdown","Distribution → accumulation → markup → markdown","There are no phases"], a:1}]},
 ];

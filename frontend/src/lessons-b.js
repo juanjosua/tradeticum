@@ -25,7 +25,7 @@ body:`
 <div class="key">Takeaway: liquidity is a cost and a risk. Trade where it is deep; size down where it is thin.</div>`,
 quiz:[
 {q:"Your market order is larger than the size at the best ask. What happens?", o:["It's rejected","It fills through worse prices (slippage)","It fills at the best ask for the whole size","It becomes a limit order"], a:1},
-{q:"Why do spreads widen during big news?", o:["Fees rise","Market makers pull quotes when risk rises","Exchanges close","Funding resets"], a:1},
+{q:"Why do spreads widen during big news?", o:["Exchange fees rise automatically during news events","Market makers pull quotes when risk rises","Exchanges close","Funding resets"], a:1},
 {q:"Where are stop hunts more common?", o:["Deep BTC books","Thin, illiquid markets","Stablecoin pairs","Nowhere"], a:1}]},
 
 { id:"volatility", title:"Volatility: measuring and trading it",
@@ -52,7 +52,7 @@ body:`
 quiz:[
 {q:"Implied volatility comes from…", o:["Past prices","Options prices","Funding rates","Volume"], a:1},
 {q:"A long, very tight range with low ATR often leads to…", o:["Continued silence forever","A large move (direction unknown)","A guaranteed rally","Exchange delisting"], a:1},
-{q:"Volatility rises sharply. With fixed dollar risk you should…", o:["Increase size","Reduce size (wider stops)","Remove stops","Ignore it"], a:1},
+{q:"Volatility rises sharply. With fixed dollar risk you should…", o:["Increase size to make up for the bigger moves","Reduce size (wider stops)","Remove stops","Ignore it"], a:1},
 {q:"Why annualise crypto volatility with √365 rather than √252?", o:["Tradition","Crypto trades every day of the year","It gives smaller numbers","Exchanges require it"], a:1}]},
 
 { id:"derivdata", title:"Reading derivatives data: funding, open interest, liquidations",
@@ -76,8 +76,8 @@ body:`
 <div class="key">Takeaway: use positioning data as context. High OI + extreme funding + price into a level = conditions for a squeeze, not a signal by itself.</div>`,
 quiz:[
 {q:"Price rising while open interest falls usually means…", o:["New longs","Short covering","New shorts","Nothing"], a:1},
-{q:"Funding is very high and OI at record levels after a rally. Main risk?", o:["Longs are crowded — a long squeeze is possible","Shorts are crowded","No risk","Exchange downtime"], a:0},
-{q:"What is a liquidation cascade?", o:["Exchange fee schedule","Forced closes pushing price, triggering more forced closes","A type of limit order","Daily funding"], a:1},
+{q:"Funding is very high and OI at record levels after a rally. Main risk?", o:["Longs are crowded — a long squeeze is possible","Shorts are crowded and will be forced to cover soon","No risk","Exchange downtime"], a:0},
+{q:"What is a liquidation cascade?", o:["Exchange fee schedule","Forced closes pushing price, triggering more forced closes","A type of limit order that fills in several steps as price falls","Daily funding"], a:1},
 {q:"Which rally is usually healthier?", o:["Driven by spot buying","Driven only by leveraged perp longs","Both identical","Neither"], a:0}]},
 
 { id:"orderflow", title:"Order flow and the order book",
@@ -102,8 +102,8 @@ body:`
 <p>Large visible orders can be <b>spoofing</b> — placed to influence others, then cancelled before they fill. Illegal in regulated markets, common in crypto. Never trust a wall just because it is big.</p>
 <div class="key">Takeaway: order flow shows the fight behind each candle. Powerful for timing; noisy and easy to over-read for swing traders.</div>`,
 quiz:[
-{q:"Delta for a candle is…", o:["High − low","Aggressive buy volume − aggressive sell volume","Close − open","Funding × OI"], a:1},
-{q:"Heavy market selling but price holds steady suggests…", o:["Absorption by passive buyers","Imminent crash","Exchange error","High funding"], a:0},
+{q:"Delta for a candle is…", o:["High − low","Aggressive buy volume − aggressive sell volume","Close − open","Funding rate × open interest at the candle's close"], a:1},
+{q:"Heavy market selling but price holds steady suggests…", o:["Absorption by passive buyers","An imminent crash as sellers overwhelm the book","Exchange error","High funding"], a:0},
 {q:"A huge bid wall disappears as price approaches. Likely…", o:["Spoofing","Liquidation","Funding payment","Normal market making only"], a:0}]},
 
 { id:"options", title:"Options basics for crypto traders",
@@ -135,9 +135,9 @@ body:`
 <div class="key">Takeaway: buy options only with money you'd risk anyway; read options data for sentiment and expected volatility.</div>`,
 quiz:[
 {q:"Maximum loss when buying an option?", o:["Unlimited","The premium paid","The strike price","Twice the premium"], a:1},
-{q:"Theta hurts option…", o:["Buyers (value decays each day)","Sellers","Nobody","Only puts"], a:0},
-{q:"Puts much more expensive than calls (negative skew) signals…", o:["Demand for downside protection","Euphoria","No information","Low volatility"], a:0},
-{q:"Why should beginners avoid selling uncovered options?", o:["Fees","Rare but huge (even unlimited) losses","They never pay","It's illegal"], a:1}]},
+{q:"Theta hurts option…", o:["Buyers (value decays each day)","Sellers, because they must pay it each day","Nobody","Only puts"], a:0},
+{q:"Puts much more expensive than calls (negative skew) signals…", o:["Demand for downside protection","Euphoria — traders expect prices to rise","No information","Low volatility"], a:0},
+{q:"Why should beginners avoid selling uncovered options?", o:["Fees","Rare but huge (even unlimited) losses","They never pay out because the premium is too small","It's illegal"], a:1}]},
 
 { id:"macro", title:"Macro: rates, liquidity and the dollar",
 body:`
@@ -159,7 +159,7 @@ body:`
 quiz:[
 {q:"Rising interest rates are generally…", o:["Good for speculative assets","Bad for speculative assets","Irrelevant to crypto","Only good for altcoins"], a:1},
 {q:"A rising US dollar index (DXY) tends to…", o:["Support crypto","Weigh on crypto","Have no relation","Pause trading"], a:1},
-{q:"What moves markets on a CPI release?", o:["The number itself","The surprise versus expectations","The time of day","Funding"], a:1},
+{q:"What moves markets on a CPI release?", o:["The number itself, whether it is high or low","The surprise versus expectations","The time of day","Funding"], a:1},
 {q:"Best role for macro in your trading?", o:["Exact entries","Bias and position size","Stop placement","Choosing indicators"], a:1}]},
 
 { id:"cycles", title:"Crypto cycles: halvings, dominance, alt seasons",
@@ -175,9 +175,9 @@ body:`
 <p>Within cycles, money chases stories (DeFi, NFTs, L2s, AI, memes, RWA). Narratives rotate quickly; being early matters, holding too long hurts.</p>
 <div class="key">Takeaway: know which phase of the cycle you are probably in, and adjust aggression — but never bet the account on history repeating.</div>`,
 quiz:[
-{q:"How often does Bitcoin's block reward halve?", o:["Every year","About every 4 years (210,000 blocks)","Every 10 years","Randomly"], a:1},
-{q:"Typical sequence of rotation in past bull markets?", o:["Small caps → BTC","BTC → ETH → large caps → small caps","Stablecoins → BTC only","No pattern"], a:1},
-{q:"Why not treat the 4-year cycle as a calendar?", o:["It's illegal","Very few data points and changing market structure","It always works","Exchanges ban it"], a:1}]},
+{q:"How often does Bitcoin's block reward halve?", o:["Every year","About every 4 years (210,000 blocks)","Every 10 years, on a fixed calendar date","Randomly"], a:1},
+{q:"Typical sequence of rotation in past bull markets?", o:["Small caps → BTC","BTC → ETH → large caps → small caps","Stablecoins → BTC only, never into altcoins","No pattern"], a:1},
+{q:"Why not treat the 4-year cycle as a calendar?", o:["It's illegal","Very few data points and changing market structure","It always works","Exchanges ban trading strategies based on halving dates"], a:1}]},
 
 { id:"tokenomics", title:"Tokenomics: supply, unlocks and valuation",
 body:`
@@ -202,7 +202,7 @@ body:`
 <div class="key">Takeaway: before holding an alt for weeks, check FDV vs market cap and the unlock calendar. Supply you can see coming is supply that will hit the market.</div>`,
 quiz:[
 {q:"FDV is…", o:["Price × circulating supply","Price × maximum supply","Daily volume","Treasury balance"], a:1},
-{q:"Market cap $500M, FDV $10B. What does this imply?", o:["Low future supply","Most supply is not yet circulating — dilution ahead","The coin is cheap","Nothing"], a:1},
+{q:"Market cap $500M, FDV $10B. What does this imply?", o:["Low future supply","Most supply is not yet circulating — dilution ahead","The coin is cheap because its market cap is far below its FDV","Nothing"], a:1},
 {q:"A large cliff unlock (8% of circulating supply) is next week. Typical risk?", o:["Selling pressure","Guaranteed pump","None","Lower fees"], a:0}]},
 
 { id:"onchain", title:"On-chain analysis basics",
@@ -228,8 +228,8 @@ body:`
 <div class="key">Takeaway: on-chain data tells you about holders' behaviour and cycle position — a backdrop for bias, not a trigger for entries.</div>`,
 quiz:[
 {q:"Large BTC exchange inflows from whale wallets often suggest…", o:["Potential selling","Long-term accumulation","Nothing","Mining difficulty change"], a:0},
-{q:"MVRV below 1 has historically coincided with…", o:["Cycle tops","Deep bear-market lows","Halvings","Nothing"], a:1},
-{q:"Best use of on-chain data?", o:["Scalping entries","Backdrop for swing/position bias","Setting leverage","Choosing fees"], a:1}]},
+{q:"MVRV below 1 has historically coincided with…", o:["Cycle tops and euphoric peaks","Deep bear-market lows","Halvings","Nothing"], a:1},
+{q:"Best use of on-chain data?", o:["Scalping entries on the 1-minute chart","Backdrop for swing/position bias","Setting leverage","Choosing fees"], a:1}]},
 
 { id:"events", title:"News, events and sentiment",
 body:`
@@ -253,8 +253,8 @@ body:`
 </ul>
 <div class="key">Takeaway: know what's scheduled, reduce risk into big events, and treat crowd sentiment extremes as warnings.</div>`,
 quiz:[
-{q:"What does 'buy the rumour, sell the news' mean?", o:["Good news always pumps","Expected news is often priced in before it happens","Never read news","Only trade on rumours"], a:1},
-{q:"Sensible approach right before a major CPI release?", o:["Max leverage","Flat or reduced size","Remove stops","Add to losers"], a:1},
+{q:"What does 'buy the rumour, sell the news' mean?", o:["Good news always pumps the price after it is announced","Expected news is often priced in before it happens","Never read news","Only trade on rumours"], a:1},
+{q:"Sensible approach right before a major CPI release?", o:["Max leverage to catch the move","Flat or reduced size","Remove stops","Add to losers"], a:1},
 {q:"Extreme greed readings are best treated as…", o:["A buy signal","A contrarian warning","Irrelevant","A guaranteed top"], a:1}]},
 
 { id:"styles", title:"Trading styles and timeframes",
@@ -274,7 +274,7 @@ body:`
 <p>Stick to one style while learning. Mixing them leads to scalps that turn into "investments" when they go wrong.</p>
 <div class="key">Takeaway: your style must fit your life; most part-time traders do best swing trading.</div>`,
 quiz:[
-{q:"Why are fees more damaging for scalpers?", o:["Higher fee rates","Small targets make fees a large share of each trade","They pay funding","They can't use limits"], a:1},
+{q:"Why are fees more damaging for scalpers?", o:["Higher fee rates","Small targets make fees a large share of each trade","They pay funding","They can't use limit orders, so they always pay taker fees"], a:1},
 {q:"Usually the most practical style for someone with a full-time job?", o:["Scalping","Day trading","Swing trading","None"], a:2},
 {q:"A scalp goes against you and you decide to 'hold it long term'. This is…", o:["Good flexibility","A style-mixing mistake","Professional practice","Required by exchanges"], a:1}]},
 
@@ -302,7 +302,7 @@ body:`
 quiz:[
 {q:"Typical win rate of trend-following systems?", o:["80–90%","30–40%","100%","5%"], a:1},
 {q:"How does trend following usually exit winners?", o:["Fixed 1R target","Trailing stop","Never","Random"], a:1},
-{q:"When does trend following struggle?", o:["Strong trends","Sideways, choppy markets","High volume","Bull markets"], a:1}]},
+{q:"When does trend following struggle?", o:["Strong trends","Sideways, choppy markets","High volume after a breakout","Bull markets"], a:1}]},
 
 { id:"meanrev", title:"Mean reversion and range trading",
 body:`
@@ -324,8 +324,8 @@ body:`
 <p>Adding to a fading position as it moves further against you turns a mean-reversion trade into an account killer. Plan entries in advance with a total risk cap.</p>
 <div class="key">Takeaway: mean reversion = high win rate with hidden tail risk. Know the regime, and keep a hard stop.</div>`,
 quiz:[
-{q:"Typical profile of mean-reversion strategies?", o:["Low win rate, big wins","High win rate, small wins, tail risk","No losses","Random"], a:1},
-{q:"Biggest risk to a mean-reversion trade?", o:["The range turns into a trend","Low fees","Too many wins","Weekends"], a:0},
+{q:"Typical profile of mean-reversion strategies?", o:["Low win rate, big wins, and no tail risk","High win rate, small wins, tail risk","No losses","Random"], a:1},
+{q:"Biggest risk to a mean-reversion trade?", o:["The range turns into a trend","Low fees making you trade too often","Too many wins","Weekends"], a:0},
 {q:"Price breaks above a range and closes back inside. A mean-reversion trader may…", o:["Buy the breakout","Fade it toward the range low","Ignore it","Double leverage long"], a:1}]},
 
 { id:"regimes", title:"Market regimes: matching strategy to conditions",
@@ -372,6 +372,6 @@ body:`
 <div class="key">Takeaway: market-neutral isn't risk-free — it swaps price risk for funding, liquidation and exchange risk.</div>`,
 quiz:[
 {q:"Funding arbitrage position?", o:["Long perp + long spot","Long spot + short perp","Short spot + short perp","Long options only"], a:1},
-{q:"Main risk if funding turns negative?", o:["You start paying instead of receiving","Price risk doubles","Nothing","Exchange closes"], a:0},
-{q:"Why is a cash-and-carry profit 'locked in'?", o:["Futures converge to spot at expiry","Exchanges guarantee it","Funding is fixed","Spot can't move"], a:0}]},
+{q:"Main risk if funding turns negative?", o:["You start paying instead of receiving","Price risk doubles on both legs of the trade","Nothing","Exchange closes"], a:0},
+{q:"Why is a cash-and-carry profit 'locked in'?", o:["Futures converge to spot at expiry","Exchanges guarantee the spread to hedged traders","Funding is fixed","Spot can't move"], a:0}]},
 ];

@@ -24,7 +24,7 @@ body:`
 <p>A typical taker fee is ~0.05% per side on perps, 0.1% on spot. Entering and exiting with market orders costs ~0.1% round trip. If your stop is 0.5% away, fees alone eat <b>a fifth of your risk</b> on every trade.</p>
 <div class="key">Takeaway: every trade starts slightly negative (spread + fees + slippage). Your edge has to beat those costs before it makes a cent.</div>`,
 quiz:[
-{q:"You place a buy limit order below the current price. What happens?", o:["It fills immediately at market","It waits and only fills if price drops to your level or lower","It turns into a stop order","It is rejected"], a:1, why:"A limit order fills only at your price or better. Below market, it waits for price to come down."},
+{q:"You place a buy limit order below the current price. What happens?", o:["It fills immediately at the current market price, like a market order","It waits and only fills if price drops to your level or lower","It turns into a stop order","It is rejected"], a:1, why:"A limit order fills only at your price or better. Below market, it waits for price to come down."},
 {q:"Which order type does a stop-loss usually use?", o:["Limit order","Stop-market order","Maker order","Funding order"], a:1, why:"A stop-market becomes a market order when triggered, so it exits even if price is moving fast (with possible slippage)."},
 {q:"Funding is positive and high. Who pays whom?", o:["Shorts pay longs","Longs pay shorts","The exchange pays both","Nobody, it is just information"], a:1, why:"Positive funding means perps trade above spot because longs are crowded, so longs pay shorts."},
 {q:"Round-trip fees are 0.1% and your stop is 0.4% away. Roughly what share of your risk is fees?", o:["2.5%","10%","25%","40%"], a:2, why:"0.1 / 0.4 = 25%. Tight stops make fees a big share of every loss and every win."},
@@ -46,9 +46,9 @@ body:`
 quiz:[
 {q:"You lose 50% of your account. What gain do you need to break even?", o:["50%","75%","100%","150%"], a:2, why:"0.5 / (1 − 0.5) = 1 → 100%."},
 {q:"With a $2,000 account and 1% risk, how much may you lose if the stop is hit?", o:["$2","$20","$200","Depends on leverage"], a:1, why:"1% of $2,000 = $20. Leverage does not change how much you lose at the stop — position size does."},
-{q:"'Risk' per trade means…", o:["Your position size","The margin you put up","What you lose if your stop is hit","Your leverage"], a:2, why:"Risk is the loss at the stop. Size is then calculated so that loss equals your chosen risk."},
+{q:"'Risk' per trade means…", o:["Your position size","The margin you put up to open the position","What you lose if your stop is hit","Your leverage"], a:2, why:"Risk is the loss at the stop. Size is then calculated so that loss equals your chosen risk."},
 {q:"Why stop after 3 losses in a row on a day?", o:["The market is closed","Losing streaks make decisions worse (tilt)","Exchanges limit trades","It improves win rate mathematically"], a:1, why:"It is a behavioural safety rule: tilted traders size up and break rules."},
-{q:"Which risk per trade is reasonable for a learner?", o:["0.5–1%","5%","10%","25%"], a:0}]},
+{q:"Which risk per trade is reasonable for a learner?", o:["0.5–1%","5% (to grow faster)","10%","25%"], a:0}]},
 
 { id:"sizing", unit:"2 · Risk first", title:"Position sizing — the one formula you must know",
 body:`
@@ -67,8 +67,8 @@ quiz:[
 {q:"Account $5,000, risk 1%, entry $100, stop $95. How many coins?", o:["10","50","100","500"], a:0, why:"Risk $50 ÷ $5 distance = 10 coins ($1,000 position)."},
 {q:"You widen the stop but keep the same risk %. The position size should…", o:["Increase","Decrease","Stay the same","Double"], a:1, why:"Size = risk ÷ distance. Bigger distance → smaller size."},
 {q:"Risk $20, stop 2% from entry. Position value?", o:["$40","$400","$1,000","$2,000"], a:2, why:"$20 ÷ 0.02 = $1,000."},
-{q:"What should you decide FIRST when planning a trade?", o:["Leverage","Position size","Where the idea is invalidated (stop)","Profit target in $"], a:2},
-{q:"The correct size is tiny and feels pointless. Best response?", o:["Double the risk this once","Remove the stop","Skip it or find a tighter, valid entry","Use max leverage"], a:2}]},
+{q:"What should you decide FIRST when planning a trade?", o:["Leverage","Position size","Where the idea is invalidated (stop)","Profit target in dollars you want to make today"], a:2},
+{q:"The correct size is tiny and feels pointless. Best response?", o:["Double the risk this once so the trade is worth it","Remove the stop","Skip it or find a tighter, valid entry","Use max leverage"], a:2}]},
 
 { id:"leverage", unit:"2 · Risk first", title:"Leverage and liquidation",
 body:`
@@ -87,9 +87,9 @@ body:`
 quiz:[
 {q:"Same position size and stop, 5× vs 20× leverage. Loss if the stop is hit?", o:["4× bigger at 20×","Same","4× smaller at 20×","Depends on funding"], a:1, why:"Loss at stop = size × distance. Leverage only changes margin locked."},
 {q:"Approximate liquidation for a 10× long from $200 with MMR 0.5%?", o:["$180","$181","$190","$199"], a:1, why:"200 × (1 − 0.1 + 0.005) = 181."},
-{q:"Your stop is at $95 but liquidation is at $96 (long from $100). What happens on a drop?", o:["Stop fills first","You are liquidated before your stop","Both fill","Nothing"], a:1, why:"Price hits $96 first. Lower the leverage so liquidation sits far beyond the stop."},
+{q:"Your stop is at $95 but liquidation is at $96 (long from $100). What happens on a drop?", o:["Stop fills first, because stops always take priority","You are liquidated before your stop","Both fill","Nothing"], a:1, why:"Price hits $96 first. Lower the leverage so liquidation sits far beyond the stop."},
 {q:"Safer margin mode while learning?", o:["Cross","Isolated","Portfolio","It makes no difference"], a:1},
-{q:"What does leverage actually change?", o:["Your risk per trade","Your win rate","The margin required to open a position","The coin's volatility"], a:2}]},
+{q:"What does leverage actually change?", o:["Your risk per trade (more leverage, more risk)","Your win rate","The margin required to open a position","The coin's volatility"], a:2}]},
 
 { id:"expectancy", unit:"2 · Risk first", title:"R-multiples, win rate and expectancy",
 body:`
@@ -108,7 +108,7 @@ quiz:[
 {q:"You risked $25 and made $75. Result in R?", o:["+1R","+2R","+3R","+75R"], a:2},
 {q:"Break-even win rate at 2:1 reward-to-risk?", o:["25%","33%","50%","66%"], a:1, why:"1 / (1 + 2) = 33.3%."},
 {q:"Win rate 40%, average win +2R, average loss −1R. Expectancy?", o:["−0.2R","+0.2R","+0.4R","+0.8R"], a:1, why:"0.4×2 − 0.6×1 = 0.2R."},
-{q:"A strategy wins 70% of trades. Is it profitable?", o:["Yes, always","Not enough info — depends on win and loss sizes","No","Only on 1h"], a:1, why:"70% wins of +0.3R with 30% losses of −1R = −0.09R. Win rate alone means nothing."},
+{q:"A strategy wins 70% of trades. Is it profitable?", o:["Yes — a 70% win rate is always profitable over time","Not enough info — depends on win and loss sizes","No","Only on 1h"], a:1, why:"70% wins of +0.3R with 30% losses of −1R = −0.09R. Win rate alone means nothing."},
 {q:"Minimum sample to start trusting your stats?", o:["5 trades","10 trades","100+ trades","1 month regardless"], a:2}]},
 
 { id:"candles", unit:"3 · Reading charts", title:"Candles and timeframes",
@@ -127,8 +127,8 @@ body:`
 quiz:[
 {q:"A long upper wick at resistance usually shows…", o:["Strong buying","Rejection of higher prices","Nothing","A guaranteed reversal"], a:1},
 {q:"Which timeframe's level carries more weight?", o:["5m","15m","1D","They are equal"], a:2},
-{q:"Daily trend is strongly up. On 5m you see a bearish candle. Sensible reading?", o:["Short immediately","Noise against the bigger trend — look for longs on pullbacks","Close all positions","Daily trend is now down"], a:1},
-{q:"Why do beginners often do better on higher timeframes?", o:["Higher win rate is guaranteed","Less noise, fewer trades, fewer fees, more time to think","Exchanges charge less","Indicators work only there"], a:1}]},
+{q:"Daily trend is strongly up. On 5m you see a bearish candle. Sensible reading?", o:["Short immediately","Noise against the bigger trend — look for longs on pullbacks","Close all positions","The daily trend has now turned down, so switch to shorting rallies"], a:1},
+{q:"Why do beginners often do better on higher timeframes?", o:["A higher win rate is guaranteed because the signals are slower","Less noise, fewer trades, fewer fees, more time to think","Exchanges charge less","Indicators work only there"], a:1}]},
 
 { id:"structure", unit:"3 · Reading charts", title:"Market structure: trends and ranges",
 body:`
@@ -146,9 +146,9 @@ body:`
 <div class="key">Takeaway: before anything else ask "trend up, trend down, or range?" on the timeframe you trade and one above it.</div>`,
 quiz:[
 {q:"Higher highs and higher lows describe…", o:["Downtrend","Uptrend","Range","Crash"], a:1},
-{q:"In an uptrend, which event is the first warning the trend may end?", o:["A red candle","Price breaking below the last higher low","RSI above 70","A new high"], a:1},
-{q:"Logical place for a stop on a long in an uptrend?", o:["Exactly at entry","Just below the last higher low","1% away regardless","No stop needed"], a:1},
-{q:"The chart has no clear swings. Best action?", o:["Trade more to find out","Use more leverage","Wait — no trade is a valid decision","Short it"], a:2}]},
+{q:"In an uptrend, which event is the first warning the trend may end?", o:["A red candle","Price breaking below the last higher low","RSI above 70, which shows the trend is overbought","A new high"], a:1},
+{q:"Logical place for a stop on a long in an uptrend?", o:["Exactly at entry","Just below the last higher low","1% away from entry regardless of the chart","No stop needed"], a:1},
+{q:"The chart has no clear swings. Best action?", o:["Trade more often to find out which way it goes","Use more leverage","Wait — no trade is a valid decision","Short it"], a:2}]},
 
 { id:"levels", unit:"3 · Reading charts", title:"Support, resistance and liquidity",
 body:`
@@ -165,7 +165,7 @@ body:`
 quiz:[
 {q:"Support and resistance are best treated as…", o:["Exact prices","Zones","Indicators","Random"], a:1},
 {q:"Price breaks above resistance, then comes back to it. That old resistance often acts as…", o:["Support","More resistance","Nothing","Liquidation"], a:0},
-{q:"Why do obvious lows often get swept before a bounce?", o:["Exchanges are broken","Many stops sit there, providing liquidity","Funding resets","Indicators force it"], a:1},
+{q:"Why do obvious lows often get swept before a bounce?", o:["Exchanges are broken","Many stops sit there, providing liquidity","Funding resets","Indicators like RSI force price down to those levels"], a:1},
 {q:"Better stop placement for a long at support?", o:["Exactly at the support line","With a buffer beyond the zone/wick","Above entry","No stop"], a:1}]},
 
 { id:"indicators", unit:"3 · Reading charts", title:"Indicators: few, and for a reason",
@@ -181,8 +181,8 @@ body:`
 <p>Breakouts on rising volume are more trustworthy; breakouts on low volume often fail.</p>
 <div class="key">Takeaway: structure and levels first; indicators only to filter (trend), confirm (volume) or measure (ATR). Five indicators on one chart = analysis paralysis.</div>`,
 quiz:[
-{q:"RSI is 78 during a strong uptrend. Correct reading?", o:["Guaranteed sell","Momentum is strong; overbought alone is not a reason to short","Bearish crash coming","Indicator is broken"], a:1},
-{q:"Main use of ATR?", o:["Picking coins","Measuring volatility to set stop distance","Predicting direction","Counting volume"], a:1},
+{q:"RSI is 78 during a strong uptrend. Correct reading?", o:["Guaranteed sell","Momentum is strong; overbought alone is not a reason to short","A bearish crash is coming: RSI above 70 always marks a major top","Indicator is broken"], a:1},
+{q:"Main use of ATR?", o:["Picking coins","Measuring volatility to set stop distance","Predicting the direction of the next big move","Counting volume"], a:1},
 {q:"ATR on 1h is $300. A $90 stop is…", o:["Very safe","Probably inside normal noise","Too wide","Required by exchanges"], a:1},
 {q:"A breakout on very low volume is…", o:["More reliable","More likely to fail","Irrelevant","A guaranteed trend"], a:1}]},
 
@@ -199,9 +199,9 @@ body:`
 <ul><li>A higher-timeframe reason (trend or level).</li><li>A precise invalidation → tight-enough stop.</li><li>Room to a target of at least ~2R before the next obstacle.</li></ul>
 <div class="key">Takeaway: if you cannot say in one sentence where you are wrong, there is no setup.</div>`,
 quiz:[
-{q:"Why is chasing the breakout candle usually worse than buying the retest?", o:["Fees are higher","Entry is far from invalidation → poor R:R","Exchanges forbid it","It never works"], a:1},
-{q:"In a trend pullback long, the stop goes…", o:["Above the prior high","Below the pullback low with a buffer","At entry","Nowhere"], a:1},
-{q:"A setup with nearby resistance only 0.8R away is…", o:["Great","Poor — not enough room to target","Neutral","Better with leverage"], a:1},
+{q:"Why is chasing the breakout candle usually worse than buying the retest?", o:["Fees are higher","Entry is far from invalidation → poor R:R","Exchanges forbid buying during a breakout candle","It never works"], a:1},
+{q:"In a trend pullback long, the stop goes…", o:["Above the prior high, where the trend is strongest","Below the pullback low with a buffer","At entry","Nowhere"], a:1},
+{q:"A setup with nearby resistance only 0.8R away is…", o:["Great","Poor — not enough room to target","Neutral","Better with leverage to make the small move worth it"], a:1},
 {q:"Best approach as a beginner?", o:["Trade every setup you read about","Master one setup first","Use only indicators","Copy signals"], a:1}]},
 
 { id:"plan", unit:"4 · Trading", title:"The trade plan and checklist",
@@ -225,7 +225,7 @@ body:`
 quiz:[
 {q:"When should the stop-loss order be placed?", o:["When the trade goes against you","Immediately on entry","Only if price drops 10%","Never, use mental stops"], a:1},
 {q:"You can't name which setup a trade is. You should…", o:["Take it smaller","Skip it","Take it bigger","Ask a group chat"], a:1},
-{q:"Target is 1.2R away from entry before a strong resistance. By your checklist…", o:["Take it","Skip or find a better entry","Double size","Remove the target"], a:1}]},
+{q:"Target is 1.2R away from entry before a strong resistance. By your checklist…", o:["Take it","Skip or find a better entry","Double size","Remove the target and let it run instead"], a:1}]},
 
 { id:"manage", unit:"4 · Trading", title:"Managing an open trade",
 body:`
@@ -242,8 +242,8 @@ body:`
 <div class="key">Takeaway: the plan decides exits. Your mood during the trade does not.</div>`,
 quiz:[
 {q:"Price is near your stop. You think it will bounce. You should…", o:["Move the stop lower","Leave the stop where it is","Remove the stop","Add more"], a:1},
-{q:"Risk of moving the stop to break-even too early?", o:["None","Normal pullbacks stop you out of trades that would have won","Higher fees","Liquidation"], a:1},
-{q:"Averaging down on a loser…", o:["Lowers risk","Raises risk beyond the plan","Is a pro technique","Guarantees profit"], a:1}]},
+{q:"Risk of moving the stop to break-even too early?", o:["None","Normal pullbacks stop you out of trades that would have won","Higher fees, because break-even stops are always charged at taker","Liquidation"], a:1},
+{q:"Averaging down on a loser…", o:["Lowers risk","Raises risk beyond the plan","Is a pro technique for improving your entry price","Guarantees profit"], a:1}]},
 
 { id:"psychology", unit:"5 · You", title:"Psychology: FOMO, revenge and tilt",
 body:`
@@ -274,9 +274,9 @@ body:`
 <p>Often the biggest improvement comes from simply removing your worst trade type.</p>
 <div class="key">Takeaway: no journal, no improvement. The Chart trainer here keeps your practice stats; do the same for real trades.</div>`,
 quiz:[
-{q:"Most important field to analyse in your journal?", o:["Coin price","Result in R per setup and plan-followed yes/no","Time of day only","Account balance"], a:1},
+{q:"Most important field to analyse in your journal?", o:["Coin price","Result in R per setup and plan-followed yes/no","Time of day only, since that's when edges appear","Account balance"], a:1},
 {q:"Your journal shows breakout trades are −0.3R expectancy over 60 trades. You should…", o:["Trade them more","Stop or rework that setup","Increase size on them","Ignore it"], a:1},
-{q:"When should you record why you took a trade?", o:["Before or at entry, before knowing the outcome","After it closes","Only for winners","Never"], a:0, why:"Writing it after the outcome lets hindsight rewrite your reasoning."}]},
+{q:"When should you record why you took a trade?", o:["Before or at entry, before knowing the outcome","After it closes, so you can describe the whole trade","Only for winners","Never"], a:0, why:"Writing it after the outcome lets hindsight rewrite your reasoning."}]},
 
 { id:"edge", unit:"6 · Going live", title:"Proving an edge before risking real money",
 body:`
@@ -295,10 +295,10 @@ body:`
 <ul><li>Trade money you need for rent, debt or emergencies.</li><li>Pay for "signal groups" or "guaranteed returns".</li><li>Share API keys with withdrawal permission.</li></ul>
 <div class="key">Takeaway: trading is a skill built on risk control and honest statistics. Earn the right to go bigger with data.</div>`,
 quiz:[
-{q:"You won 8 of your first 10 practice trades. Conclusion?", o:["Proven edge, go big","Too small a sample to conclude anything","Quit your job","Increase leverage"], a:1},
-{q:"Recommended first live risk per trade?", o:["0.25–0.5%","2%","5%","10%"], a:0},
-{q:"Someone offers 'guaranteed 10% per week' signals. This is…", o:["A great deal","A red flag / likely scam","Normal","Low risk"], a:1},
-{q:"Why can replays and backtests look better than live trading?", o:["Hindsight and no emotion or slippage","Live markets are fake","Exchanges cheat","They can't"], a:0}]},
+{q:"You won 8 of your first 10 practice trades. Conclusion?", o:["Proven edge, go big while the method is working","Too small a sample to conclude anything","Quit your job","Increase leverage"], a:1},
+{q:"Recommended first live risk per trade?", o:["0.25–0.5%","2% (the classic rule)","5%","10%"], a:0},
+{q:"Someone offers 'guaranteed 10% per week' signals. This is…", o:["A great deal","A red flag / likely scam","Normal","Low risk if the provider shows past results"], a:1},
+{q:"Why can replays and backtests look better than live trading?", o:["Hindsight and no emotion or slippage","Live markets are fake and prices are manipulated","Exchanges cheat","They can't"], a:0}]},
 ];
 
 // Units run from the basics to professional practice. Each lesson id appears exactly once.
