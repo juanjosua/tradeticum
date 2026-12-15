@@ -30,7 +30,8 @@ export function mcq(g) {
 export function buildExam({ lessons, scenarios, gens, shuffle }) {
   const byId = Object.fromEntries(lessons.map(l => [l.id, l]));
   const quiz = shuffle(lessons.flatMap(l => l.quiz.map((q, qi) => ({ ...q, lesson: l, key: `${l.id}:${qi}` })))).slice(0, MIX.lesson);
-  const drills = shuffle(Object.keys(gens)).slice(0, MIX.drill).map(k => ({ ...mcq(gens[k]()), lesson: byId[DRILL_LESSON[k]], kind: "calculation" }));
-  const scen = shuffle(scenarios).slice(0, MIX.scenario).map(s => ({ ...s, lesson: byId[s.lesson], kind: "decision" }));
+  // gen and key let a miss count where it belongs: drill topic stats, and the missed list Mixed review brings back
+  const drills = shuffle(Object.keys(gens)).slice(0, MIX.drill).map(k => ({ ...mcq(gens[k]()), lesson: byId[DRILL_LESSON[k]], kind: "calculation", gen: k }));
+  const scen = shuffle(scenarios.map((s, idx) => ({ ...s, key: `${s.lesson}:s${idx}` }))).slice(0, MIX.scenario).map(s => ({ ...s, lesson: byId[s.lesson], kind: "decision" }));
   return shuffle([...quiz, ...drills, ...scen]).map(q => ({ ...q, order: shuffle(q.o.map((_, i) => i)) }));
 }

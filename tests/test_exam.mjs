@@ -20,4 +20,7 @@ const ex = buildExam({ lessons: LESSONS, scenarios: SCENARIOS, gens: GENS, shuff
 const kinds = k => ex.filter(q => q.kind === k).length;
 if (ex.length !== MIX.lesson + MIX.drill + MIX.scenario || kinds("calculation") !== MIX.drill || kinds("decision") !== MIX.scenario) throw new Error("mix");
 if (ex.some(q => !q.lesson || q.order.length !== q.o.length || q.o[q.a] === undefined)) throw new Error("question shape");
+// misses must be traceable: decisions by their scenario key (the same one Scenarios mode uses), calculations by their drill topic
+if (ex.filter(q => q.kind === "decision").some(q => { const m = /^(.+):s(\d+)$/.exec(q.key || ""); return !m || SCENARIOS[+m[2]]?.q !== q.q || m[1] !== q.lesson.id; })) throw new Error("decision key");
+if (ex.filter(q => q.kind === "calculation").some(q => !GENS[q.gen])) throw new Error("calculation topic");
 console.log("ok");

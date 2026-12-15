@@ -233,7 +233,7 @@ function Tutor({ lesson }) {
 
 // One generated number exercise; counts toward the risk-drill score.
 // one more answer in the "drill" store, keeping the per-topic counts
-const addDrill = (key, ok) => d => { const m = d.k?.[key] || [0, 0]; return { n: d.n + 1, ok: d.ok + ok, k: { ...d.k, [key]: [m[0] + 1, m[1] + ok] } }; };
+export const addDrill = (key, ok) => d => { const m = d.k?.[key] || [0, 0]; return { n: d.n + 1, ok: d.ok + ok, k: { ...d.k, [key]: [m[0] + 1, m[1] + ok] } }; };
 function CalcExercise({ gen }) {
   const [p, setP] = useState(() => GENS[gen]());
   const [val, setVal] = useState("");

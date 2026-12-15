@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { LESSONS } from "./lessons.js";
-import { PageHero } from "./pages.jsx";
+import { PageHero, addDrill } from "./pages.jsx";
 import { SCENARIOS } from "./scenarios.js";
 import { TERMS } from "./glossary-terms.js";
 import { useStore, read, save, answer, PASS, fmt, today, shuffle, GENS, SMOOTH } from "./util.js";
@@ -21,13 +21,19 @@ function Question({ q, i, pick, onPick, reveal }) {
   </div>;
 }
 
+// a missed quiz question ("lesson:3") or scenario ("lesson:s7") as a question again; flashcard misses ("lesson:c:Term") come back in Flashcards instead
+const retake = k => {
+  const [id, n] = k.split(":"), l = LESSONS.find(x => x.id === id), q = /^\d+$/.test(n) ? l?.quiz[+n] : /^s\d+$/.test(n) ? SCENARIOS[+n.slice(1)] : null;
+  return q && l && { ...q, lesson: l, key: k, kind: n[0] === "s" ? "decision" : undefined, order: shuffle(q.o.map((_, i) => i)) };
+};
+
 function Mixed() {
   const [quiz] = useStore("quiz", {});
   const started = LESSONS.filter(l => quiz[l.id] !== undefined);
   const [round, setRound] = useState(0);
   // questions you got wrong come back first, until you answer them right
   const qs = useMemo(() => {
-    const missed = shuffle(read("missed", [])).map(k => { const [id, qi] = k.split(":"), l = LESSONS.find(x => x.id === id), q = l?.quiz[+qi]; return q && { ...q, lesson: l, key: k, order: shuffle(q.o.map((_, i) => i)) }; }).filter(Boolean).slice(0, 6);
+    const missed = shuffle(read("missed", [])).map(retake).filter(Boolean).slice(0, 6);
     const rest = deal(started.length ? started : LESSONS.slice(0, 5), 10).filter(q => !missed.some(m => m.key === q.key));
     return [...missed, ...rest].slice(0, 10);
   }, [round]);
@@ -39,7 +45,7 @@ function Mixed() {
   const [picks, setPicks] = useState({});
   const right = qs.filter((q, i) => picks[i] === q.a).length, done = Object.keys(picks).length === qs.length;
   return <>
-    {read("missed", []).length > 0 && <p><span className="pill">{read("missed", []).length} missed questions</span> come first until you get them right.</p>}
+    {(n => n > 0 && <p><span className="pill">{n} missed question{n === 1 ? "" : "s"}</span> come first until you get each right twice in a row.</p>)(read("missed", []).filter(k => retake(k)).length)}
     <p className="muted">{started.length ? `10 random questions from the ${started.length} lessons you've taken.` : "Take a lesson quiz first — until then these come from the first lessons."}</p>
     {qs.map((q, i) => <Question key={round + "-" + i} q={q} i={i} pick={picks[i]} reveal onPick={oi => pickQ(i, oi)} />)}
     {done && <div className="card"><b className={right / qs.length >= PASS ? "good" : "bad"}>{right} / {qs.length}</b> — {right / qs.length >= PASS ? "solid." : "re-read the lessons you missed."}
@@ -69,6 +75,7 @@ const addDays = (d, n) => { const x = new Date(d + "T00:00"); x.setDate(x.getDat
 function Flashcards() {
   const [cards, setCards] = useStore("cards", {});
   const [shown, setShown] = useState(false);
+  const [last, setLast] = useState(null); // the last grade, so a mis-tap in the bar can be undone
   const d = today();
   const newToday = Object.values(cards).filter(c => c.added === d).length; // stored, so the daily cap survives tab switches and reloads
   const due = TERMS.filter(([t]) => cards[t] && cards[t].due <= d);
@@ -77,8 +84,13 @@ function Flashcards() {
   const queue = due.length ? due : newToday < NEW_PER_DAY ? fresh : [];
   const card = queue[0];
   const learned = Object.values(cards).filter(c => c.box >= 3).length;
+  const undo = () => {
+    setCards(cur => { const nx = { ...cur }; if (last.prev) nx[last.t] = last.prev; else delete nx[last.t]; return nx; });
+    save("mastery", last.mastery); save("missed", last.missed); setLast(null); setShown(true);
+  };
   const grade = knew => {
     const [t] = card, box = knew ? Math.min((cards[t]?.box || 0) + 1, GAPS.length - 1) : 1;
+    setLast({ t, knew, box, prev: cards[t], mastery: read("mastery", {}), missed: read("missed", []) });
     setCards(cur => ({ ...cur, [t]: { box, due: knew ? addDays(d, GAPS[box]) : d, added: cur[t]?.added || d } }));
     answer(`${card[2]}:c:${t}`, knew); // misses count toward the lesson's weak spot
     setShown(false);
@@ -86,6 +98,7 @@ function Flashcards() {
   return <>
     <p className="muted">{TERMS.length} glossary terms. Say the meaning out loud, then flip. Cards you know come back after 1, 3, 7, 16 and 35 days.</p>
     <p><span className="pill">{due.length} due</span> <span className="pill">{fresh.length} new</span> <span className="pill">{learned} learned</span></p>
+    {last && <p className="muted" role="status">“{last.t}”: {last.knew ? `knew it — back in ${GAPS[last.box]} day${GAPS[last.box] === 1 ? "" : "s"}` : "didn't know — back later today"}. <button className="ghost" onClick={undo}>Undo</button></p>}
     {card ? <div className="card flash">
       <p className="muted" style={{ margin: 0 }}>{cards[card[0]] ? `Box ${cards[card[0]].box}` : "New card"}</p>
       <h2>{card[0]}</h2>
@@ -101,24 +114,28 @@ function Flashcards() {
 const loadDraft = () => {
   try {
     const d = JSON.parse(localStorage.getItem("tt_examdraft")), qs = d.qs.map(q => ({ ...q, lesson: LESSONS.find(l => l.id === q.lesson) }));
-    return qs.every(q => q.lesson) ? { qs, picks: d.picks } : null; // a lesson was renamed since: drop the draft
+    return qs.every(q => q.lesson) ? { qs, picks: d.picks, result: d.result || null } : null; // a lesson was renamed since: drop the draft
   } catch { return null; }
 };
 
 function Exam() {
   const [exam, setExam] = useStore("exam", null);
-  const [qs, setQs] = useState(null);
-  const [picks, setPicks] = useState({});
-  const [result, setResult] = useState(null);
-  const [draft, setDraft] = useState(loadDraft);
-  useEffect(() => { if (qs && !result) localStorage.setItem("tt_examdraft", JSON.stringify({ qs: qs.map(q => ({ ...q, lesson: q.lesson.id })), picks })); }, [qs, picks, result]);
+  // a handed-in exam stays (with its result) until a new one starts, so "Lesson →" and Back don't lose the explanations
+  const [d0] = useState(loadDraft), done0 = d0?.result ? d0 : null;
+  const [qs, setQs] = useState(done0?.qs || null);
+  const [picks, setPicks] = useState(done0?.picks || {});
+  const [result, setResult] = useState(done0?.result || null);
+  const [draft, setDraft] = useState(done0 ? null : d0);
+  useEffect(() => { if (qs) localStorage.setItem("tt_examdraft", JSON.stringify({ qs: qs.map(q => ({ ...q, lesson: q.lesson.id })), picks, result })); }, [qs, picks, result]);
   const resume = () => { setQs(draft.qs); setPicks(draft.picks); setResult(null); setDraft(null); window.scrollTo(0, 0); };
   const start = () => { setDraft(null); setQs(buildExam({ lessons: LESSONS, scenarios: SCENARIOS, gens: GENS, shuffle })); setPicks({}); setResult(null); window.scrollTo(0, 0); };
   const finish = () => {
     const right = qs.filter((q, i) => picks[i] === q.a).length, score = right / qs.length;
-    setResult({ right, score }); localStorage.removeItem("tt_examdraft");
+    setResult({ right, score });
     if (!exam || score > exam.best) setExam({ best: score, date: today() });
-    qs.forEach((q, i) => q.key && answer(q.key, picks[i] === q.a)); // wrong lesson-quiz answers come back in Mixed review
+    qs.forEach((q, i) => q.key && answer(q.key, picks[i] === q.a)); // wrong quiz and decision answers come back in Mixed review
+    const calc = qs.map((q, i) => [q, i]).filter(([q]) => q.gen);
+    if (calc.length) save("drill", calc.reduce((d, [q, i]) => addDrill(q.gen, picks[i] === q.a ? 1 : 0)(d), read("drill", { n: 0, ok: 0 }))); // and calculation misses count toward that drill topic's weak spot
     window.scrollTo(0, 0);
   };
   if (!qs) return <div className="card">
