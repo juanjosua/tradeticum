@@ -79,7 +79,7 @@ quiz:[
 {q:"When should a trade be journaled?", o:["At month end","When you enter it","Only if it wins","Never"], a:1},
 {q:"It's 2 a.m. WIB, you're exhausted, and the FOMC rate decision just dropped. Best action?", o:["Trade it big — the news move is the opportunity","Skip it — fatigue hurts decisions","Remove stops","Double leverage"], a:1}]},
 
-{ id:"backtest", title:"Backtesting properly",
+{ id:"backtest", slot:{ after:2, w:"luck" }, title:"Backtesting properly",
 body:`
 <p>Backtesting = testing rules on past data. Done badly, it produces beautiful results that vanish live.</p>
 <h3>Manual vs automated</h3>
@@ -106,7 +106,7 @@ quiz:[
 {q:"What is out-of-sample testing?", o:["Testing on data not used to build the strategy","Testing without fees first to see the raw strategy edge","Testing on one coin","Live trading only"], a:0},
 {q:"Deciding to enter at a candle's open based on its close is…", o:["Look-ahead bias","Fine","Survivorship bias","Slippage"], a:0}]},
 
-{ id:"metrics", title:"Performance metrics professionals use",
+{ id:"metrics", slot:{ after:1, w:"luck" }, title:"Performance metrics professionals use",
 body:`
 <table><tr><th>Metric</th><th>What it means</th></tr>
 <tr><td>Win rate</td><td>% of trades that win. Meaningless alone.</td></tr>
@@ -131,7 +131,9 @@ quiz:[
 {q:"Sharpe ratio measures…", o:["Win rate","Return per unit of volatility","Total profit divided by the number of trades","Number of trades"], a:1},
 {q:"Strategy A: +80%/year with 70% max drawdown. B: +30% with 10% drawdown. Which is better risk-adjusted?", o:["A","B","Equal","Can't compare"], a:1}]},
 
-{ id:"stats", title:"Statistics for traders: luck vs skill",
+{ id:"stats", slot:{ after:2, w:"luck" },
+hook:{ q:"Four traders take 50 trades each. One has a real edge (+0.15R a trade). How often is the one with the best results the skilled one?", o:["Nearly always (9 in 10)","About half the time","Almost never"], a:1,
+  why:"In simulation, about 47% of the time at 50 trades, and still only 84% at 400. Short records mostly measure luck; the rest of this lesson puts numbers on that." }, title:"Statistics for traders: luck vs skill",
 body:`
 <p>Trading results are noisy. Statistics tell you how much of your results could be luck.</p>
 <h3>Standard error of expectancy</h3>

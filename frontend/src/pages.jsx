@@ -9,7 +9,8 @@ import { NAMES as SKILLS, SKILL_LESSON } from "./skills.js";
 import { PRACTICE, CHARTS } from "./practice.js";
 import { TERMS } from "./glossary-terms.js";
 const ChartExercise = lazy(() => import("./ChartExercise.jsx")); // pulls in the charting library only when a chart is shown
-import Simulator from "./Simulator.jsx";
+import Simulator, { simulate } from "./Simulator.jsx";
+import { LUCK, rOf } from "./luck.js";
 
 export function PageHero({ kicker, title, img, children }) {
   return <header className="lesson-hero">
@@ -345,6 +346,7 @@ function Slot({ w, lessonId }) {
   return <div className="card exercise-inline">
     {type === "chart" ? <Suspense fallback={<p className="muted">Loading chart…</p>}><ChartExercise kind={arg} /></Suspense>
       : type === "calc" ? <><p className="muted">Try it now</p><CalcExercise gen={arg} /></>
+      : type === "luck" ? <LuckOrSkill />
       : <ScenarioCard lessonId={lessonId} />}
   </div>;
 }
@@ -417,6 +419,42 @@ const DRILL_NAMES = { size: "Position size", posval: "Position value", breakeven
   recovery: "Recovery after a loss", rmult: "R multiple", funding: "Funding cost", basis: "Futures basis", kelly: "Kelly fraction", streak: "Losing streaks",
   atrsize: "ATR sizing", fees: "Fee drag", feeshare: "Fees vs risk", rr: "Reward : risk", profitfactor: "Profit factor", stderr: "Standard error",
   fdv: "Locked supply", mcap: "Market cap", annvol: "Annualised volatility" };
+
+// Spot the skilled trader: four simulated records, one with a real edge. Short samples can't tell them apart.
+function LuckOrSkill() {
+  const [round, setRound] = useState(0), [n, setN] = useState(LUCK.steps[0]), [pickd, setPick] = useState(null);
+  const traders = useMemo(() => shuffle([LUCK.skilled, LUCK.zero, LUCK.zero, LUCK.zero]).map(win =>
+    ({ skilled: win === LUCK.skilled, rs: rOf(simulate({ win, rr: LUCK.rr, risk: LUCK.risk, trades: LUCK.max, fee: LUCK.fee }, 1).curves[0], LUCK.risk) })), [round]);
+  const mine = useMemo(() => read("trades", []).filter(t => !t.arch).map(t => t.r).filter(r => Number.isFinite(r)), []);
+  const L = "ABCD", sk = traders.findIndex(t => t.skilled), you = mine.length >= 30 ? mine.slice(0, n) : null;
+  const cum = rs => rs.reduce((a, r) => (a.push(a.at(-1) + r), a), [0]);
+  const lines = traders.map(t => cum(t.rs.slice(0, n))), yl = you && cum(you);
+  const all = [...lines, ...(yl ? [yl] : [])].flat(), lo = Math.min(-5, ...all), hi = Math.max(5, ...all);
+  const W = innerWidth < 720 ? 380 : 700, H = 240, PAD = 22, x = t => t / n * (W - PAD), y = v => H - 8 - (v - lo) / (hi - lo) * (H - 16);
+  const path = c => c.map((v, t) => `${t ? "L" : "M"}${x(t).toFixed(1)},${y(v).toFixed(1)}`).join("");
+  const COL = ["#0e93fb", "#f59e0b", "#a78bfa", "#10b981"];
+  return <>
+    <p className="muted">Luck or skill?</p>
+    <p>One of these traders has a real edge: <b>+0.15R per trade after fees</b> (40% winners at +2R, 0.05R fees). The other three have none: <b>0R</b>. Which one is skilled?</p>
+    <div className="row" role="group" aria-label="Number of trades">{LUCK.steps.map(s => <button key={s} className={s === n ? "" : "ghost"} aria-pressed={s === n} onClick={() => setN(s)}>{s} trades</button>)}</div>
+    <svg viewBox={`0 0 ${W} ${H}`} className="simchart" role="img" aria-label={`Total R of four traders after ${n} trades`}>
+      <line x1="0" x2={W - PAD} y1={y(0)} y2={y(0)} stroke="#93a4c3" strokeDasharray="4 4" />
+      <text x="4" y={y(0) - 4} fill="#93a4c3" fontSize="11">0R</text>
+      {lines.map((c, i) => <g key={i}><path d={path(c)} fill="none" stroke={COL[i]} strokeWidth={pickd !== null && i === sk ? 3 : 1.8} />
+        <text x={W - PAD + 4} y={y(c.at(-1)) + 4} fill={COL[i]} fontSize="13" fontWeight="700">{L[i]}</text></g>)}
+      {yl && <g><path d={path(yl)} fill="none" stroke="#e5e7eb" strokeWidth="2" strokeDasharray="6 4" /><text x={x(yl.length - 1) + 4} y={y(yl.at(-1)) - 4} fill="#e5e7eb" fontSize="12">You</text></g>}
+    </svg>
+    {pickd === null ? <div className="row" role="group" aria-label="Pick the skilled trader">{[...L].map((c, i) => <button key={c} className="ghost" onClick={() => setPick(i)}>{c}</button>)}</div>
+      : <div aria-live="polite">
+        <p><b className={pickd === sk ? "good" : "bad"}>{pickd === sk ? `Right — ${L[sk]} was skilled.` : `You picked ${L[pickd]}; the skilled trader was ${L[sk]}.`}</b> Switch between 50 and 400 trades: the gap only opens slowly.</p>
+        {traders.map((t, i) => <EdgeGate key={i} e={edgeStats(t.rs.slice(0, n))} label={`${L[i]}${t.skilled ? " (skilled)" : ""}: `} />)}
+        <button className="ghost" onClick={() => { setPick(null); setRound(r => r + 1); }}>New traders</button>
+      </div>}
+    {you ? <p>Dashed line: your own chart-trainer trades (first {you.length} of {mine.length}). {mine.length < 100 ? <span className="pill">too short to judge</span> : <EdgeGate e={edgeStats(mine)} label="You, all trades: " />}</p>
+      : <p className="muted">Your own trainer curve joins at 30 trades (you have {mine.length}). <Link to="/chart">Chart trainer →</Link></p>}
+    <p>This is why the edge gate waits for 100 trades — and even at 400, a real +0.15R edge is only just provable. <Link to="/chart">Build your sample →</Link></p>
+  </>;
+}
 
 // Verdict on a series of R results: expectancy ± 2 standard errors, the same test as the lessons and milestones.
 export function EdgeGate({ e, label = "" }) {

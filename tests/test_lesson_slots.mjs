@@ -21,7 +21,7 @@ for (const l of LESSONS) {
   const sections = (l.body.match(/<h3/g) || []).length;
   if (!(s.after >= 1 && s.after <= sections)) fail(`${l.id}: slot must come after the intro (after 1..${sections})`);
   const [type, arg] = s.w.split(":");
-  const ok = type === "scen" ? SCENARIOS.some(x => x.lesson === l.id) : type === "chart" ? !!KINDS[arg] : type === "calc" ? !!GENS[arg] : false;
+  const ok = type === "scen" ? SCENARIOS.some(x => x.lesson === l.id) : type === "chart" ? !!KINDS[arg] : type === "calc" ? !!GENS[arg] : type === "luck";
   if (!ok) fail(`${l.id}: slot ${s.w} doesn't resolve`);
 }
 console.log("ok");
