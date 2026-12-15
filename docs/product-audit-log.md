@@ -200,3 +200,41 @@ The layout work is done: measured at 360×740, no page scrolls sideways on any r
 **Shipped 2026-12-15 (council winner P5 — Luck or skill?):** a `luck` slot type mounts a game inside the stats, metrics and backtest lessons: four simulated traders (via `simulate()`), one with +0.15R a trade after fees (40% winners at +2R, 0.05R fees) and three at 0R, letters shuffled; 50 / 100 / 200 / 400-trade buttons slice the same traders; curves labelled A–D at the line ends; after a pick, the edge-gate verdict for each trader. The learner's own trainer trades join as a dashed "You" line from 30 trades, marked "too short to judge" below 100, with the edge gate on all their trades from 100. The stats lesson opens with a "Predict first" question (simulation: the best-looking of four after 50 trades is the skilled one about 47% of the time, 84% at 400). New pure module luck.js; new test tests/test_luck.mjs (skilled mean ≈ +0.15R, others ≈ 0R, R recovered exactly from equity curves).
 
 **Shipped 2026-12-16 (hooks + slots across the curriculum):** every lesson except "Your path" now has something to do inside its text. 41 more lessons got a slot (rule: the lesson's scenario first, else its first chart exercise, else its first calculation; always after the first section): 14 scenarios, 23 chart exercises (all of Unit 3), 4 calculations. Moved chart exercises and calculations drop out of Practice automatically. 8 more "Predict first" hooks — options, macro, cycles, onchain, automation, career, scams, edge — built only from each lesson's own text or plain arithmetic, with the right answer never the longest option (longest-is-right share across quizzes + hooks: 24%). The journal hook's options were rebalanced so its answer isn't the longest either. Totals: 11 hooks, 48 slots.
+
+## 2026-12-16 — Tradeticum council: Unit 2 "Risk first" interactive sandbox
+
+**Focus:** replace Unit 2's static worked maths with a reusable sandbox slot where beginners change leverage, risk %, stop distance or win rate and see liquidation and survival consequences before the formulas.
+
+**Proposals:** P1 sandbox slot (`w:"sandbox:<kind>"`, one config-driven component, six kinds); P2 guess first, then controls unlock; P3 "Show the math" with live values replacing static examples; P4 "Use my numbers" presets from calculator, trainer and drills; P5 your setting vs the 1% reference.
+
+**Vote tally (+1 / 0 / −1; Expansionist seats count as +1 for their own proposals):**
+
+| | 2A | 2B | 2C | 3A | 3B | 3C | 4A | 4B | 4C | Approve | Vetoes |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| P1 Sandbox slot | +1 | 0 | 0 | +1 | 0 | 0 | 0 | +1 | 0 | 6/12* | 0 |
+| P2 Guess first | +1 | +1 | 0 | +1 | −1 | −1 | −1 | −1 | 0 | 6/12 | 4 (3B, 3C, 4A, 4B) |
+| P3 Show the math | 0 | +1 | +1 | +1 | +1 | +1 | 0 | −1 | +1 | 9/12 | 1 (4B) |
+| P4 Use my numbers | 0 | +1 | −1 | 0 | −1 | −1 | 0 | +1 | 0 | 5/12 | 3 (2C, 3B, 3C) |
+| P5 You vs 1% rule | +1 | +1 | 0 | +1 | +1 | 0 | +1 | +1 | 0 | 9/12 | 0 |
+
+*P1 has no vetoes and every conditional seat named a concrete fix; P3 and P5 pass and are features of P1, so P1 passes as their carrier with conditions adopted. No 2B or 3A vetoes on any proposal.
+
+**Winners:** P1 sandbox slot carrying P3 (Show the math) and P5 (1% reference caption). P2 is replaced by plain `hook`s (existing mechanism) on leverage and expectancy.
+
+**Conditions adopted:**
+- Scope: leverage kind first, then sizing, then volsizing (no Kelly row; Kelly stays in the text). Survival, expectancy and ruin keep their current slots (they overlap the Simulator) unless data says otherwise.
+- Code: kinds live in a plain `sandbox.js` (controls, compute, math, caption) rendered by a lazy `Sandbox.jsx`; liquidation and size maths extracted into util.js and reused by the Calculator so they can't drift. When a sandbox displaces a scenario slot, Practice shows that ScenarioCard so it doesn't vanish from the lesson.
+- Leverage sandbox: default 1×; steps 1/3/10/25/50/100 (100× captioned "what exchanges allow, not what you should use"); stop 1/3/5%; headline "Loss if your stop is hit" above the controls; when liquidation comes before the stop the headline says you lose the whole margin plus fees (and on cross margin your account is at risk); liquidation labelled "approx. — real exchanges add fees and tiered maintenance margin"; clamp when MMR ≥ 1/leverage; no red flash, shake or sound; price ruler ≥200px with 13px+ labels kept apart; ruler line named in words ("Liq. = where the exchange force-closes you"). Placed before the "Liquidation" heading.
+- At most 2 control groups per kind; result visible without scrolling at 360px; outputs two per row in the existing `.stats` grid with plain-English subtitles.
+- P3: one full static worked example stays in each body; "Show the math" adds to it (44px summary row); sandbox defaults match the body's example numbers.
+- P5: one muted "1% rule" line under the headline plus a conditional caption (never claims liquidation moved inside the stop when it didn't); fixed-seed simulation and rounded shares if any kind simulates; footnote that losses are modelled as exactly −1R.
+- Hooks: leverage and expectancy; state MMR or space options so the MMR assumption can't decide the answer (ChartExercise `liq` ignores MMR: $98.00 vs $98.50 at 50×).
+- Tests: every `sandbox:` kind resolves; loss at stop identical at every leverage while the stop is inside liquidation; 50× with a 3% stop liquidates first; new hooks pass the answer-length check.
+
+**Not passed:**
+- P2 Guess first — vetoed by 3B (duplicates the Hook mechanism), 3C (hook text costs no code), 4A (a liquidation guess before liquidation is taught is a coin flip), 4B (gating six lessons in a row adds fatigue). Replaced by plain hooks.
+- P4 Use my numbers — vetoed by 2C (a win rate from 30 trades has a ±18pp 95% range, so a preset teaches a false precise number), 3B (duplicates the Simulator's "Use my trainer stats"), 3C (most branches for least value). Cut.
+
+**Findings to fix separately:** the ruin lesson's longest-streak formula `log(n)/log(1/q)` overstates the expected longest run by about one trade (Schilling: `log(n·p)/log(1/q)`; n=100, q=0.55: 7.7 vs 6.4) and should be shown as a range; the lesson's liquidation approximation `Entry×(1−1/L+MMR)` is first-order (exact isolated long ≈ `Entry×(1−1/L)/(1−MMR)` plus fees) and breaks when MMR ≥ 1/L.
+
+**Evidence (seat 2A):** interactive simulations vs the same teaching without them — SRI, Simulations for STEM Learning (2014) (https://www.sri.com/wp-content/uploads/2021/12/simulations-for-stem-learning-full-report.pdf); worked examples help novices, fade with expertise — Kalyuga 2007, expertise reversal (https://www.uky.edu/~gmswan3/EDC608/Kalyuga2007_Article_ExpertiseReversalEffectAndItsI.pdf); guessing before teaching — Richland, Kornell & Kao 2009 (https://pubmed.ncbi.nlm.nih.gov/19751074/); problem solving before instruction — Sinha & Kapur 2021 meta-analysis; contrasting cases — Schwartz & Bransford 1998; exchange liquidation formulas — Binance USDⓈ-M leverage and margin FAQ (https://www.binance.com/th/support/faq/360033162192), Bybit isolated-mode liquidation (https://www.bybit.com/en/help-center/article/Liquidation-Price-Calculation-under-Isolated-Mode-Unified-Trading-Account).
