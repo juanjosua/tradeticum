@@ -175,8 +175,8 @@ export const GENS = {
     return { q: `Spot $${fmt(spot)}, future $${fmt(fut)}, ${days} days to expiry. Annualised basis in %?`, ans, unit: "%", how: `${prem}% × 365 ÷ ${days} = ${fmt(ans, 1)}%.` }; },
   kelly: () => { const w = pick([40, 45, 50, 55, 60]), r = pick([1.5, 2, 2.5, 3]); const ans = (w / 100 - (1 - w / 100) / r) * 100;
     return { q: `Win rate ${w}%, average win ÷ average loss = ${r}. Full Kelly fraction in %?`, ans, unit: "%", how: `${w / 100} − ${fmt(1 - w / 100)} ÷ ${r} = ${fmt(ans, 1)}%. Pros use a quarter of this or less.` }; },
-  streak: () => { const n = pick([50, 100, 200, 500]), wr = pick([35, 40, 45, 50, 55]); const q = 1 - wr / 100, ans = Math.log(n) / Math.log(1 / q);
-    return { q: `Win rate ${wr}%. Roughly the longest losing streak to expect in ${n} trades?`, ans, unit: "losses", tol: 0.12, how: `ln(${n}) ÷ ln(1 ÷ ${fmt(q)}) ≈ ${fmt(ans, 1)}.` }; },
+  streak: () => { const n = pick([50, 100, 200, 500]), wr = pick([35, 40, 45, 50, 55]); const q = 1 - wr / 100, ans = Math.log(n * wr / 100) / Math.log(1 / q); // Schilling's longest-run estimate
+    return { q: `Win rate ${wr}%. Roughly the longest losing streak to expect in ${n} trades?`, ans, unit: "losses", tol: 0.12, how: `ln(${n} × ${fmt(1 - q)}) ÷ ln(1 ÷ ${fmt(q)}) ≈ ${fmt(ans, 1)}; ±2 either way is normal luck.` }; },
   atrsize: () => { const risk = pick([10, 20, 25, 50, 100]), atr = pick([0.8, 1.5, 2, 3.2, 4.5, 120, 250]), k = pick([1.5, 2, 3]); const ans = risk / (k * atr);
     return { q: `Risk $${risk}, stop = ${k} × ATR, ATR = ${atr}. Position size in coins?`, ans, unit: "coins", how: `$${risk} ÷ (${k} × ${atr}) = ${fmt(ans, 4)} coins.` }; },
   fees: () => { const fee = pick([0.02, 0.04, 0.05, 0.075, 0.1]), n = pick([20, 50, 100, 200]); const ans = fee * 2 * n;

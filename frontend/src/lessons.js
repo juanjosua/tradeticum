@@ -70,7 +70,7 @@ quiz:[
 {q:"What should you decide FIRST when planning a trade?", o:["Leverage","Position size","Where the idea is invalidated (stop)","Profit target in dollars you want to make today"], a:2},
 {q:"The correct size is tiny and feels pointless. Best response?", o:["Double the risk this once so the trade is worth it","Remove the stop","Skip it or find a tighter, valid entry","Use max leverage"], a:2}]},
 
-{ id:"leverage", slot:{ after:1, w:"scen" }, unit:"2 · Risk first", title:"Leverage and liquidation",
+{ id:"leverage", slot:{ after:1, w:"sandbox:leverage" }, hook:{ q:"Same trade, same stop. You raise leverage from 1× to 10×. What happens to your loss if the stop is hit?", o:["It's 10 times bigger", "It stays the same", "It's 10 times smaller", "It depends on the coin"], a:1, why:"Loss = position size × stop distance, and leverage changes neither. It only changes the margin the exchange locks up, until liquidation moves inside your stop." }, unit:"2 · Risk first", title:"Leverage and liquidation",
 body:`
 <p>Leverage is the most misunderstood tool in crypto. Here is the truth: <b>leverage does not change your risk — your position size and stop do.</b> Leverage only changes how much <b>margin</b> (collateral) the exchange locks up.</p>
 <h3>Example</h3>
@@ -79,6 +79,7 @@ body:`
 <p>With <b>isolated margin</b>, if price moves against you far enough to eat almost all the margin, the exchange force-closes you. Approximate liquidation price:</p>
 <ul><li>Long: <code>Entry × (1 − 1/Leverage + MMR)</code></li><li>Short: <code>Entry × (1 + 1/Leverage − MMR)</code></li></ul>
 <p>MMR (maintenance margin rate) is often ~0.5% for majors. At 10× long from $100, liquidation ≈ 100 × (1 − 0.1 + 0.005) = <b>$90.50</b>. At 50× it is ≈ $98.50 — a normal wick.</p>
+<p>This is a first-order approximation: exchanges add fees and tiered maintenance margin. If the maintenance margin is at or above 1/leverage (for example 100× on a coin with 1% maintenance margin), the formula puts liquidation at or beyond your entry, so the position is effectively liquidated as soon as it opens.</p>
 <h3>Rules</h3>
 <ul><li>Your stop must be hit <b>well before</b> liquidation. If liquidation is closer than your stop, the stop is fiction.</li>
 <li>Use only the leverage needed to open the size your formula gives (and keep the rest of the account off the exchange or in reserve).</li>
@@ -91,7 +92,7 @@ quiz:[
 {q:"Safer margin mode while learning?", o:["Cross","Isolated","Portfolio","It makes no difference"], a:1},
 {q:"What does leverage actually change?", o:["Your risk per trade (more leverage, more risk)","Your win rate","The margin required to open a position","The coin's volatility"], a:2}]},
 
-{ id:"expectancy", slot:{ after:1, w:"chart:rr" }, unit:"2 · Risk first", title:"R-multiples, win rate and expectancy",
+{ id:"expectancy", slot:{ after:1, w:"chart:rr" }, hook:{ q:"You win 60% of your trades. Can you still lose money overall?", o:["No, winning 60% of the time always profits", "Yes, if wins are small", "Only when fees are very high", "No, anything above 50% is a winning system"], a:1, why:"Expectancy = win rate × average win − loss rate × average loss. Win 60% at +0.5R and lose 40% at −1R: 0.3 − 0.4 = −0.1R a trade." }, unit:"2 · Risk first", title:"R-multiples, win rate and expectancy",
 body:`
 <p>Measure trades in <b>R</b>, where <b>1R = the amount you risked</b>. A trade that wins twice what it risked is +2R; a stopped-out trade is −1R. R lets you compare trades regardless of account size.</p>
 <h3>Reward-to-risk and break-even win rate</h3>

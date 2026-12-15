@@ -2,6 +2,7 @@
 import fs from "fs";
 import { LESSONS } from "../frontend/src/lessons.js";
 import { SCENARIOS } from "../frontend/src/scenarios.js";
+import { PRESETS } from "../frontend/src/sandbox.js";
 const load = (file, from, to, names, args = {}) => {
   const src = fs.readFileSync(new URL(file, import.meta.url), "utf8");
   const body = src.slice(src.indexOf(from), to(src)).replace(/^export /gm, "").replace(/export async function/g, "async function");
@@ -21,7 +22,7 @@ for (const l of LESSONS) {
   const sections = (l.body.match(/<h3/g) || []).length;
   if (!(s.after >= 1 && s.after <= sections)) fail(`${l.id}: slot must come after the intro (after 1..${sections})`);
   const [type, arg] = s.w.split(":");
-  const ok = type === "scen" ? SCENARIOS.some(x => x.lesson === l.id) : type === "chart" ? !!KINDS[arg] : type === "calc" ? !!GENS[arg] : type === "luck";
+  const ok = type === "scen" ? SCENARIOS.some(x => x.lesson === l.id) : type === "chart" ? !!KINDS[arg] : type === "calc" ? !!GENS[arg] : type === "luck" || (type === "sandbox" && !!PRESETS[arg]);
   if (!ok) fail(`${l.id}: slot ${s.w} doesn't resolve`);
 }
 console.log("ok");

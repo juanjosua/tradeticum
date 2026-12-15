@@ -11,6 +11,8 @@ import { TERMS } from "./glossary-terms.js";
 const ChartExercise = lazy(() => import("./ChartExercise.jsx")); // pulls in the charting library only when a chart is shown
 import Simulator, { simulate } from "./Simulator.jsx";
 import { LUCK, rOf } from "./luck.js";
+import { sizeTrade, liqPrice, liqFirst } from "./risk.js";
+import { PRESETS } from "./sandbox.js";
 
 export function PageHero({ kicker, title, img, children }) {
   return <header className="lesson-hero">
@@ -278,6 +280,7 @@ function Practice({ id, skip }) {
       <h3>Work it out</h3>
       {calcs.map(g => <CalcExercise key={g} gen={g} />)}
     </>}
+    {skip?.startsWith("sandbox") && SCENARIOS.some(s => s.lesson === id) && <><h3>What would you do?</h3><ScenarioCard lessonId={id} /></>}
     <h3>Do it yourself</h3>
     <ul className="tasks">{pr.tasks.map((task, i) =>
       <li key={i} className={mine.includes(i) ? "done" : ""}>
@@ -347,6 +350,7 @@ function Slot({ w, lessonId }) {
     {type === "chart" ? <Suspense fallback={<p className="muted">Loading chart…</p>}><ChartExercise kind={arg} /></Suspense>
       : type === "calc" ? <><p className="muted">Try it now</p><CalcExercise gen={arg} /></>
       : type === "luck" ? <LuckOrSkill />
+      : type === "sandbox" ? <Sandbox preset={arg} />
       : <ScenarioCard lessonId={lessonId} />}
   </div>;
 }
@@ -419,6 +423,42 @@ const DRILL_NAMES = { size: "Position size", posval: "Position value", breakeven
   recovery: "Recovery after a loss", rmult: "R multiple", funding: "Funding cost", basis: "Futures basis", kelly: "Kelly fraction", streak: "Losing streaks",
   atrsize: "ATR sizing", fees: "Fee drag", feeshare: "Fees vs risk", rr: "Reward : risk", profitfactor: "Profit factor", stderr: "Standard error",
   fdv: "Locked supply", mcap: "Market cap", annvol: "Annualised volatility" };
+
+// Tap-to-change sandbox: the consequence first, the formula after. Presets and maths live in sandbox.js.
+function Sandbox({ preset }) {
+  const P = PRESETS[preset], [v, setV] = useState(P.start), o = P.compute(v);
+  const H = 220, lo = o.entry * 0.89, hi = o.entry * 1.01, y = p => (hi - p) / (hi - lo) * H;
+  const onScale = o.liq !== null && o.liq >= lo;
+  return <>
+    <p className="muted">Try it: change leverage and stop</p>
+    <div aria-live="polite">{o.first
+      ? <p><b>Liquidated {o.liq === null ? o.liqText : `at about ${o.liqText}`}, before your stop at ${fmt(o.stopPrice)}.</b> A normal wick closes you out before your idea is proven wrong, and you lose the whole ${fmt(o.margin)} margin plus a liquidation fee. On cross margin the rest of your account is at risk too.</p>
+      : <p>Loss if your stop is hit: <b style={{ fontSize: "1.3rem" }}>${fmt(o.loss)}</b></p>}</div>
+    {P.controls.map(c => <div key={c.key} className="sbrow"><span className="muted">{c.label}</span>
+      <div className="row" role="group" aria-label={c.label}>{c.steps.map(s =>
+        <button key={s} className={v[c.key] === s ? "" : "ghost"} aria-pressed={v[c.key] === s} onClick={() => setV(cur => ({ ...cur, [c.key]: s }))}>{s}{c.unit}</button>)}</div></div>)}
+    {v.lev === 100 && <p className="muted">100× is what some exchanges allow, not what you should use.</p>}
+    <div className="stats">
+      <div><b>${fmt(o.value)}</b><span>position value</span></div>
+      <div><b>${fmt(o.margin)}</b><span>margin locked</span></div>
+      <div><b>{o.liq === null ? "instant" : o.liqText}</b><span>{o.liq !== null && o.liq < 1 ? "liquidation: price would have to nearly vanish" : "liquidation (approx.)"}</span></div>
+    </div>
+    <svg viewBox={`0 0 250 ${H + 10}`} className="simchart" role="img" aria-label={`Price ruler: entry ${o.entry}, stop ${fmt(o.stopPrice)}, liquidation ${o.liqText}`}>
+      <g transform="translate(0,5)">
+        <line x1="118" x2="118" y1="0" y2={H} stroke="#334155" strokeWidth="2" />
+        <line x1="92" x2="144" y1={y(o.entry)} y2={y(o.entry)} stroke="#93a4c3" strokeWidth="2" /><text x="86" y={y(o.entry) + 4} fill="#93a4c3" fontSize="13" textAnchor="end">Entry ${fmt(o.entry)}</text>
+        <line x1="92" x2="144" y1={y(o.stopPrice)} y2={y(o.stopPrice)} stroke="#f59e0b" strokeWidth="2" /><text x="86" y={y(o.stopPrice) + 4} fill="#f59e0b" fontSize="13" textAnchor="end">Stop ${fmt(o.stopPrice)}</text>
+        {o.liq === null ? <text x="150" y={y(o.entry) + 4} fill="#ef4444" fontSize="13">Liq. at entry</text>
+          : onScale ? <><line x1="92" x2="144" y1={y(o.liq)} y2={y(o.liq)} stroke="#ef4444" strokeWidth="2" strokeDasharray="5 3" />
+            <text x="150" y={y(o.liq) + 4} fill="#ef4444" fontSize="13">Liq. ≈ {o.liqText}</text></>
+          : <text x="150" y={H - 4} fill="#ef4444" fontSize="13">↓ liq. {o.liqText}</text>}
+      </g>
+    </svg>
+    <p className="muted">Liq. = where the exchange force-closes you. Approximate: real exchanges add fees and tiered maintenance margin (0.5% assumed).</p>
+    <p>{o.caption}</p>
+    <details className="sbmath"><summary>Show the math</summary>{o.math.map((m, i) => <p key={i}><code>{m}</code></p>)}</details>
+  </>;
+}
 
 // Spot the skilled trader: four simulated records, one with a real edge. Short samples can't tell them apart.
 function LuckOrSkill() {
@@ -527,14 +567,14 @@ export function Calc() {
   let out;
   if (![acc, risk, entry, stop, lev].every(x => x > 0) || entry === stop) out = <p>Fill in account, risk, entry, stop and leverage.</p>;
   else {
-    const long = stop < entry, riskUsd = acc * risk / 100, size = riskUsd / Math.abs(entry - stop), value = size * entry, margin = value / lev;
-    const liq = long ? entry * (1 - 1 / lev + 0.005) : entry * (1 + 1 / lev - 0.005), liqFirst = long ? liq >= stop : liq <= stop;
+    const long = stop < entry, { riskUsd, size, value } = sizeTrade(acc, risk, entry, stop), margin = value / lev;
+    const liq = liqPrice(entry, lev, long), first = liqFirst(liq, stop, long);
     const fees = value * 0.001, rr = target > 0 ? (long ? target - entry : entry - target) / Math.abs(entry - stop) : null;
     out = <>
       <p><span className="pill">{long ? "LONG" : "SHORT"}</span></p>
       <p>Risk: <b>${fmt(riskUsd)}</b> · Size: <b>{fmt(size, 6)}</b> coins · Position value: <b>${fmt(value)}</b></p>
       <p>Margin at {lev}×: <b>${fmt(margin)}</b> {margin > acc && <span className="bad">— more than your account; raise leverage or skip</span>}</p>
-      <p>Liquidation ≈ <b>${fmt(liq, 4)}</b> {liqFirst ? <span className="bad">— hit BEFORE your stop. Lower the leverage.</span> : <span className="good">— beyond your stop ✓</span>}</p>
+      <p>Liquidation ≈ <b>{liq === null ? "at or beyond entry (instant liquidation)" : "$" + fmt(liq, 4)}</b> {first ? <span className="bad">— hit BEFORE your stop. Lower the leverage.</span> : <span className="good">— beyond your stop ✓</span>}</p>
       <p>Round-trip taker fees (0.05% per side, futures; spot is often 0.1% per side) ≈ ${fmt(fees)} ({fmt(fees / riskUsd * 100, 1)}% of your risk)</p>
       {rr !== null && <p>Reward : risk = <b className={rr >= 2 ? "good" : "bad"}>{fmt(rr)} : 1</b> {rr < 2 && "— below 2R, check your setup"}</p>}
     </>;

@@ -148,7 +148,7 @@ quiz:[
 body:`
 <p>Single-trade risk is only half the story. You also need to survive <b>sequences</b> of trades and <b>several positions at once</b>.</p>
 <h3>Losing streaks are normal</h3>
-<p>The longest losing streak you should expect in n trades is about <code>log(n) ÷ log(1 ÷ loss rate)</code>. With a 40% win rate (60% losses), over 100 trades that is ≈ <b>9 losses in a row</b>. If 9 straight losses would break you or your discipline, your risk is too high.</p>
+<p>The longest losing streak you should expect in n trades is about <code>log(n × win rate) ÷ log(1 ÷ loss rate)</code>. With a 40% win rate (60% losses), over 100 trades that is ≈ <b>7 losses in a row</b>, and anywhere from 5 to 9 is normal luck. If 9 straight losses would break you or your discipline, your risk is too high.</p>
 <h3>Risk of ruin</h3>
 <p>Risk of ruin is the chance of losing so much you can't (or won't) continue. It rises explosively with risk per trade. With a modest edge, 1% risk per trade gives a near-zero ruin chance; 10% gives a very real one, even with the same strategy.</p>
 <h3>Portfolio heat</h3>
@@ -157,7 +157,7 @@ body:`
 <p>Crypto assets are highly correlated: in a sell-off most alts fall with BTC. Being long SOL, AVAX and LINK at 1% each is closer to one 3% bet on "crypto up" than three independent trades. Count correlated positions together, or reduce size on each.</p>
 <div class="key">Takeaway: plan for the 9-loss streak, cap total open risk, and treat correlated positions as one bet.</div>`,
 quiz:[
-{q:"Win rate 40%. Expected longest losing streak in ~100 trades?", o:["2–3","About 9","About 30","60"], a:1, why:"ln(100)/ln(1/0.6) ≈ 9."},
+{q:"Win rate 40%. Expected longest losing streak in ~100 trades?", o:["2–3","About 7","About 30","60"], a:1, why:"ln(100 × 0.4) ÷ ln(1 ÷ 0.6) ≈ 7, and 5–9 is a normal range."},
 {q:"What is portfolio heat?", o:["Total margin used across all your open positions","Total loss if all open stops are hit","Number of open trades","Daily P&L"], a:1},
 {q:"You're long 3 altcoins risking 1% each. Effective risk in a market-wide dump?", o:["About 1%, because each trade has its own stop","Close to 3%, since they are correlated","0%","Impossible to say"], a:1},
 {q:"How does risk of ruin change as risk per trade increases?", o:["Linearly","It barely changes","It rises explosively","It falls"], a:2}]},
