@@ -1,4 +1,6 @@
 import { lazy, Suspense, useMemo, useState, useRef, useEffect } from "react";
+import { createPortal } from "react-dom";
+import { SCENARIOS } from "./scenarios.js";
 import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
 import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF, shuffle, liveClosed, modeOf, tradeR, journalRows, deletedRows, riskPct, answer, install, TOUCH, SMOOTH } from "./util.js";
@@ -258,21 +260,22 @@ function CalcExercise({ gen }) {
   </div>;
 }
 
-function Practice({ id }) {
+function Practice({ id, skip }) {
   const pr = PRACTICE[id];
+  const charts = (CHARTS[id] || []).filter(k => skip !== "chart:" + k), calcs = (pr?.calc || []).filter(g => skip !== "calc:" + g); // an exercise already shown in the lesson isn't repeated here
   const [done, setDone] = useStore("practice", {});
   if (!pr) return null;
   const mine = done[id] || [];
   const toggle = i => setDone(cur => { const m = cur[id] || []; return { ...cur, [id]: m.includes(i) ? m.filter(x => x !== i) : [...m, i] }; });
   return <section className="card practice">
     <h2>Practice <small className="muted">{mine.length} / {pr.tasks.length} tasks done</small></h2>
-    {CHARTS[id] && <>
+    {charts.length > 0 && <>
       <h3>On the chart</h3>
-      <Suspense fallback={<p className="muted">Loading chart…</p>}>{CHARTS[id].map(k => <ChartExercise key={k} kind={k} />)}</Suspense>
+      <Suspense fallback={<p className="muted">Loading chart…</p>}>{charts.map(k => <ChartExercise key={k} kind={k} />)}</Suspense>
     </>}
-    {pr.calc?.length > 0 && <>
+    {calcs.length > 0 && <>
       <h3>Work it out</h3>
-      {pr.calc.map(g => <CalcExercise key={g} gen={g} />)}
+      {calcs.map(g => <CalcExercise key={g} gen={g} />)}
     </>}
     <h3>Do it yourself</h3>
     <ul className="tasks">{pr.tasks.map((task, i) =>
@@ -319,25 +322,88 @@ function Notes({ id }) {
   </section>;
 }
 
-function LessonBody({ body }) {
-  const ref = useRef();
-  useEffect(() => { addTooltips(ref.current); }, [body]);
-  return <article ref={ref} className="lesson" dangerouslySetInnerHTML={{ __html: body }} />;
+// slot.after = how many <h3> sections come first (≥1, so never in the intro); the exercise mounts before the next <h3>, or at the end
+const withSlot = (body, slot) => {
+  if (!slot) return body;
+  let at = -1;
+  for (let n = 0; n <= slot.after; n++) { at = body.indexOf("<h3", at + 1); if (at < 0) break; }
+  return at < 0 ? body + "<div data-slot></div>" : body.slice(0, at) + "<div data-slot></div>" + body.slice(at);
+};
+
+function LessonBody({ body, slot, lessonId }) {
+  const ref = useRef(), [target, setTarget] = useState(null);
+  const html = useMemo(() => withSlot(body, slot), [body, slot]);
+  useEffect(() => { addTooltips(ref.current); setTarget(ref.current.querySelector("[data-slot]")); }, [html]);
+  return <>
+    <article ref={ref} className="lesson" dangerouslySetInnerHTML={{ __html: html }} />
+    {target && createPortal(<Slot key={lessonId} w={slot.w} lessonId={lessonId} />, target)}
+  </>;
+}
+
+function Slot({ w, lessonId }) {
+  const [type, arg] = w.split(":");
+  return <div className="card exercise-inline">
+    {type === "chart" ? <Suspense fallback={<p className="muted">Loading chart…</p>}><ChartExercise kind={arg} /></Suspense>
+      : type === "calc" ? <><p className="muted">Try it now</p><CalcExercise gen={arg} /></>
+      : <ScenarioCard lessonId={lessonId} />}
+  </div>;
+}
+
+// The lesson's own "what would you do?" decision, recorded under the same key as Review and the exam.
+function ScenarioCard({ lessonId }) {
+  const idx = SCENARIOS.findIndex(s => s.lesson === lessonId), s = SCENARIOS[idx];
+  const order = useMemo(() => shuffle(s.o.map((_, i) => i)), [s]);
+  const [p, setP] = useState();
+  const choose = oi => { if (p !== undefined) return; setP(oi); answer(`${lessonId}:s${idx}`, oi === s.a); };
+  return <>
+    <p className="muted">What would you do?</p>
+    <p><b>{s.q}</b></p>
+    {order.map(oi => <button key={oi} className={"opt" + (p === undefined ? "" : oi === s.a ? " right" : oi === p ? " wrong" : "")} onClick={() => choose(oi)}>{s.o[oi]}</button>)}
+    <div aria-live="polite">{p !== undefined && <p className="muted">{p === s.a ? "Correct. " : "Not quite. "}{s.why} {p !== s.a && "It comes back in Review → Mixed."}</p>}</div>
+  </>;
+}
+
+// "Predict first": a guess before reading helps the lesson stick, even when it's wrong. Locked once picked; synced inside practice.
+function Hook({ lesson, mine, lock }) {
+  const [skipped, setSkipped] = useState(false);
+  const h = lesson.hook;
+  if (!h || (skipped && mine === undefined)) return null;
+  return <section className="card hook">
+    <p className="muted">Predict first — no penalty for being wrong</p>
+    <p><b>{h.q}</b></p>
+    {mine === undefined ? <>
+      {h.o.map((o, i) => <button key={i} className="opt" onClick={() => lock(i)}>{o}</button>)}
+      <button className="ghost" onClick={() => setSkipped(true)}>Skip</button>
+    </> : <p>Your prediction: <b>{h.o[mine]}</b>. The answer is at the end of the lesson.</p>}
+  </section>;
+}
+
+function HookReveal({ lesson, mine }) {
+  const h = lesson.hook;
+  if (!h || mine === undefined) return null;
+  return <section className="card hook" aria-live="polite">
+    <p className="muted">Your prediction</p>
+    <p><b className={mine === h.a ? "good" : "bad"}>{mine === h.a ? "You called it." : `You guessed "${h.o[mine]}". The answer: ${h.o[h.a]}.`}</b> {h.why}</p>
+  </section>;
 }
 
 export function Lesson() {
   const { id } = useParams();
   const i = LESSONS.findIndex(l => l.id === id);
+  const [prac, setPrac] = useStore("practice", {}), hk = "hook:" + id, mine = prac[hk]?.[0]; // before the early return: hooks run every render
   if (i < 0) return <Learn />;
   const l = LESSONS[i], prev = LESSONS[i - 1], next = LESSONS[i + 1];
+  const lock = oi => setPrac(cur => cur[hk] ? cur : { ...cur, [hk]: [oi] }); // first pick is final
   localStorage.setItem("tt_last", l.id); // device-local "resume" pointer
   document.title = `${l.title} — Tradeticum`;
   return <>
-    <PageHero kicker={`${l.unit} · lesson ${i + 1} of ${LESSONS.length} · ${Math.max(1, Math.round(l.body.replace(/<[^>]+>/g, " ").split(/\s+/).length / 200))} min read`} title={l.title} img={`/brand/${l.art}.svg`}>
+    <PageHero kicker={`${l.unit} · lesson ${i + 1} of ${LESSONS.length} · ${Math.max(1, Math.round(l.body.replace(/<[^>]+>/g, " ").split(/\s+/).length / 200))} min read${l.slot ? " + 1 exercise" : ""}`} title={l.title} img={`/brand/${l.art}.svg`}>
       <p className="row"><Link to="/learn">← All lessons</Link><a href="#quiz" onClick={e => { e.preventDefault(); document.getElementById("quiz").scrollIntoView({ behavior: SMOOTH }); }}>Jump to the quiz ↓</a></p>
     </PageHero>
-    <LessonBody body={l.body} />
-    <Practice key={l.id} id={l.id} />
+    <Hook key={"h" + l.id} lesson={l} mine={mine} lock={lock} />
+    <LessonBody body={l.body} slot={l.slot} lessonId={l.id} />
+    <HookReveal lesson={l} mine={mine} />
+    <Practice key={l.id} id={l.id} skip={l.slot?.w} />
     <Notes key={"n" + l.id} id={l.id} />
     <Tutor lesson={l} />
     <h2 id="quiz">Quiz</h2>

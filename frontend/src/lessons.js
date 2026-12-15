@@ -246,6 +246,9 @@ quiz:[
 {q:"Averaging down on a loser…", o:["Lowers risk","Raises risk beyond the plan","Is a pro technique for improving your entry price","Guarantees profit"], a:1}]},
 
 { id:"psychology", unit:"5 · You", title:"Psychology: FOMO, revenge and tilt",
+hook:{ q:"You follow your rules and lose 3 trades in a row. Your win rate is 40%. What's most likely?", o:["Your system stopped working","Normal bad luck","The market changed","You made a mistake"], a:1,
+  why:"With a 40% win rate, any 3 trades in a row all lose 0.6 × 0.6 × 0.6 ≈ 22% of the time — about 1 stretch in 5. Streaks like this are normal; tilt is treating them as a signal." },
+slot:{ after:1, w:"scen" },
 body:`
 <p>Most trading mistakes are not knowledge problems. You already know you shouldn't chase or revenge-trade — you do it anyway when emotional. So build systems that don't rely on willpower.</p>
 <h3>The usual suspects</h3>
@@ -264,7 +267,10 @@ quiz:[
 {q:"A coin pumped 30% without you. You should…", o:["Buy now before it goes higher","Let it go unless your setup appears","Short it","Use max leverage"], a:1},
 {q:"A good trade is one that…", o:["Made money","Followed your plan","Was very large","Was fast"], a:1}]},
 
-{ id:"journal", unit:"5 · You", title:"Journaling and review",
+{ id:"journal", unit:"5 · You",
+hook:{ q:"You've logged 20 trades with an average of +0.3R. How sure can you be that you have an edge?", o:["It's proven","Fairly sure","Too early to tell","Sure it's luck"], a:2,
+  why:"20 trades is far too few: with typical spread, ±2 standard errors around +0.3R still reaches below zero. That's why the edge gate waits for 100 trades — the journal is how you get there." },
+slot:{ after:1, w:"scen" }, title:"Journaling and review",
 body:`
 <p>Your journal is your data. Without it, you will remember the wins and forget the lessons.</p>
 <h3>Log every trade</h3>

@@ -26,7 +26,7 @@ quiz:[
 {q:"Why use reduce-only on exit orders?", o:["Lower fees on exits marked as reduce-only","A mistake can't open a reverse position","Faster fills","Higher leverage"], a:1},
 {q:"Your internet drops mid-trade. What protects you?", o:["A mental stop you watch from your phone","A stop order already on the exchange","Nothing","The chart"], a:1}]},
 
-{ id:"biases", title:"Cognitive biases that cost traders money",
+{ id:"biases", slot:{ after:1, w:"scen" }, title:"Cognitive biases that cost traders money",
 body:`
 <p>Behavioural finance shows that human brains make predictable mistakes with risk. Name them to catch them.</p>
 <ul>
@@ -49,7 +49,7 @@ quiz:[
 {q:"'I've lost 5 in a row, so the next one must win.' This is…", o:["Correct statistics","The gambler's fallacy","Confirmation bias","Good risk management"], a:1},
 {q:"Best defence against biases?", o:["Willpower and staying focused during the session","Written rules, pre-placed orders, journaling","More indicators","Trading faster"], a:1}]},
 
-{ id:"routine", title:"Building a trading routine",
+{ id:"routine", slot:{ after:1, w:"scen" }, title:"Building a trading routine",
 body:`
 <p>Professionals treat trading as a job with a routine. Consistency in process creates consistency in results.</p>
 <h3>Before trading (15–30 min)</h3>

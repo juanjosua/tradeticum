@@ -23,4 +23,9 @@ ok(m.deleted.some(t => t.id === "c"), "server delete kept");
 // quiz scores and activity take the best of both
 m = mergeProgress({ quiz: { x: 0.6 }, activity: { d1: 3 } }, { quiz: { x: 0.8, y: 1 }, activity: { d1: 5, d2: 1 } });
 ok(m.quiz.x === 0.8 && m.quiz.y === 1 && m.activity.d1 === 5 && m.activity.d2 === 1, "max of both");
+// a locked "Predict first" answer rides in practice and survives a merge from either side; this device's pick comes first
+m = mergeProgress({ practice: { "hook:x": [2] } }, { practice: { "hook:x": [0], y: [1] } });
+ok(m.practice["hook:x"][0] === 2 && m.practice.y[0] === 1, "hook kept, local first");
+m = mergeProgress({ practice: {} }, { practice: { "hook:x": [0] } });
+ok(m.practice["hook:x"][0] === 0, "hook from server kept");
 console.log("ok");
