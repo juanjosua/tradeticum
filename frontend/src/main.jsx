@@ -43,7 +43,8 @@ function TabBar({ user }) {
   const inMore = MORE.some(([to]) => pathname.startsWith(to));
   return <>
     {open && <div className="moresheet" onClick={() => setOpen(false)}><nav ref={sheet} role="dialog" aria-modal="true" aria-label="More sections" onClick={e => e.stopPropagation()}>
-      {MORE.map(([to, label]) => <NavLink key={to} to={to}>{to === "/account" && user ? "👤 " + user : label}</NavLink>)}</nav></div>}
+      {MORE.map(([to, label]) => <NavLink key={to} to={to}>{to === "/account" && user ? "👤 " + user : label}</NavLink>)}
+      <button className="ghost moreclose" onClick={() => { setOpen(false); btn.current?.focus(); }}>Close</button></nav></div>}
     <nav className="tabbar" aria-label="Main sections">
       {TABS.map(([to, icon, label]) => <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => isActive || (to === "/learn" && pathname.startsWith("/lesson/")) ? "active" : ""}><span aria-hidden="true">{icon}</span>{label}</NavLink>)}
       <button ref={btn} className={"tabmore" + (inMore || open ? " active" : "")} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(o => !o)}><span aria-hidden="true">☰</span>More</button>

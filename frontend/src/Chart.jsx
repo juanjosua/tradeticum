@@ -218,7 +218,7 @@ export default function Chart() {
             {st.phase === "entry" ? <>{tapWords("Click")} the chart where your <b>limit {st.side === "long" ? "buy" : "sell"}</b> goes. It must fill within {FILLWAIT} candles or there is no trade.</>
               : st.phase === "stop" ? <>{st.type === "limit" && <>Limit {fmt(st.entry, 3)} · </>}{tapWords("Click")} the chart where your <b>stop</b> goes.</>
               : <>{st.type === "limit" && <>Limit {fmt(st.entry, 3)} · </>}Stop {fmt(st.stop, 3)} ({fmt(risk / game.atr, 1)} ATR) · {st.phase === "target" ? <>Now {tapWords("click")} your <b>target</b>.</>
-                : <>{st.target == null ? "No target" : <>Target {fmt(st.target, 3)} · <b className={rr >= 2 ? "good" : "bad"}>{fmt(rr)}R</b></>} · fees ≈ {fmt(st.entry * FEE * 2 / risk)}R<br />Size for ${fmt(money.usd)} risk: <b>{fmt(coins, 4)}</b> units = <b>${fmt(coins * st.entry)}</b> position{coins * st.entry > money.acc && <span className="bad"> — bigger than your account: this needs leverage. A wider stop or a smaller risk keeps it spot.</span>}</>}</>}
+                : <>{st.target == null ? "No target" : <>Target {fmt(st.target, 3)} · <b className={rr >= 2 ? "good" : "bad"}>{fmt(rr)}R{rr < 2 && " (under 2R)"}</b></>} · fees ≈ {fmt(st.entry * FEE * 2 / risk)}R<br />Size for ${fmt(money.usd)} risk: <b>{fmt(coins, 4)}</b> units = <b>${fmt(coins * st.entry)}</b> position{coins * st.entry > money.acc && <span className="bad"> — bigger than your account: this needs leverage. A wider stop or a smaller risk keeps it spot.</span>}</>}</>}
             {msg && <span className="bad"> {msg}</span>}</p>
           {st.phase === "target" && <p><button className="ghost" onClick={() => update({ ...st, phase: "ready", target: null, manage: "trail" })}>No target — exit only by trailing stop</button></p>}
           {st.phase === "ready" && <p><label htmlFor="mg" style={{ display: "inline", margin: 0 }}>Stop management </label>
@@ -226,7 +226,7 @@ export default function Chart() {
               {Object.entries(MANAGE).filter(([k]) => st.target != null || k === "trail").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></p>}
           <div className="row">{st.phase === "ready" && <button onClick={place}>Place trade</button>}{st.phase !== "entry" || st.type === "limit" ? <button className="ghost" onClick={back}>Back one step</button> : null}<button className="ghost" onClick={() => (st.stop == null || confirm("Clear this setup and start the trade again?")) && update({ phase: "side" })}>Reset</button></div>
         </>}
-        {st.phase === "reveal" && <p>Revealing…</p>}
+        <div aria-live="polite">{st.phase === "reveal" && <p>Revealing…</p>}</div>
         {st.phase === "done" && <div ref={result} style={{ scrollMarginBottom: "5rem" }}>
           {st.skipped ? <p>Skipped. {st.good ? <span className="good">Good skip — a standard 2R trade either way would not have worked.</span> : <span className="muted">A standard 2R trade (1.5 ATR stop) would have worked one way here. Skipping is still fine if it wasn't your setup.</span>}</p>
             : st.unfilled ? <p>Your limit was not filled within {FILLWAIT} candles — no trade, no loss. Missed trades are the price of better entries; that's fine.</p>
@@ -235,7 +235,7 @@ export default function Chart() {
             : <p className="good">Decision checks passed: stop beyond normal noise, room to the target, not against the bigger trend. Judge this trade by its process, not this one result.</p>}</div>}
           <p className="muted">It was <b>{game.coin}/USDT {game.tf}</b>, {game.date}.</p>
           <div className="row"><button onClick={() => { start(); if (TOUCH) goTo(box.current); }}>Next chart</button>{!st.skipped && !st.unfilled && !review && <button className="ghost" onClick={askReview}>Ask the AI for more</button>}
-            {!st.skipped && !st.unfilled && <button className="ghost" onClick={toJournal} disabled={st.logged}>{st.logged ? "In your journal ✓" : "Log to journal"}</button>}</div>
+            {!st.skipped && !st.unfilled && <button className="ghost" onClick={toJournal} disabled={st.logged}>{st.logged ? "In your journal ✓" : "Log to journal"}</button>}{st.logged && <Link to="/journal">Open the journal →</Link>}</div>
           {review && <div className="msg assistant" style={{ marginTop: "1rem" }}>{review}</div>}
         </div>}
       </>}

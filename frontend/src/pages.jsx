@@ -225,7 +225,7 @@ function Tutor({ lesson }) {
     {msgs.map((m, i) => <div key={i} className={"msg " + m.role}>{m.content}</div>)}
     {busy && <div className="msg assistant muted">Thinking…</div>}
     <form className="row" onSubmit={send} ref={end} style={{ scrollMarginBottom: "5rem" }}>
-      <input value={q} onChange={e => setQ(e.target.value)} placeholder="e.g. Why is 1% risk better than 5% if I'm confident?" style={{ flex: 1 }} aria-label="Question for the tutor" />
+      <input value={q} onChange={e => setQ(e.target.value)} placeholder="e.g. Why is 1% risk better than 5% if I'm confident?" style={{ flex: 1 }} aria-label="Question for the tutor" enterKeyHint="send" autoComplete="off" />
       <button disabled={busy || !q.trim()}>Ask</button>
     </form>
   </div>;
@@ -250,11 +250,11 @@ function CalcExercise({ gen }) {
   return <div className="exercise">
     <p>{p.q}</p>
     <form className="row" onSubmit={check}>
-      <input value={val} onChange={e => setVal(e.target.value)} disabled={res !== null} inputMode="decimal" autoComplete="off" style={{ maxWidth: 180 }} aria-label="Your answer" />
+      <input value={val} onChange={e => setVal(e.target.value)} readOnly={res !== null} inputMode="decimal" enterKeyHint="go" autoComplete="off" style={{ maxWidth: 180 }} aria-label="Your answer" />
       <span className="muted">{p.unit}</span>
       {res === null ? <button>Check</button> : <button type="button" className="ghost" onClick={again}>New numbers</button>}
     </form>
-    {res !== null && <p><span className={res ? "good" : "bad"}>{res ? "Correct" : "Answer: " + fmt(p.ans, 4)}</span> — {p.how}</p>}
+    <div aria-live="polite">{res !== null && <p><span className={res ? "good" : "bad"}>{res ? "Correct" : "Answer: " + fmt(p.ans, 4)}</span> — {p.how}</p>}</div>
   </div>;
 }
 
@@ -302,6 +302,7 @@ function addTooltips(root) {
       const mid = n.splitText(m.index); mid.splitText(m[0].length);
       const ab = document.createElement("abbr");
       ab.className = "gl"; ab.tabIndex = 0; ab.dataset.tip = `${term}: ${def}`; ab.textContent = mid.data;
+      const sr = document.createElement("span"); sr.className = "sr"; sr.textContent = ` (${def})`; ab.append(sr); // the pop-up is CSS only, so screen readers get the meaning here
       mid.replaceWith(ab); used.add(term);
       break;
     }
@@ -409,7 +410,7 @@ export function Drills() {
         <span className="muted">{p.unit}</span>
         {res === null ? <button>Check</button> : <button>Next question</button>}
       </form>
-      {res !== null && <p><span className={res ? "good" : "bad"}>{res ? "Correct" : "Answer: " + fmt(p.ans, 4)}</span> — {p.how}</p>}
+      <div aria-live="polite">{res !== null && <p><span className={res ? "good" : "bad"}>{res ? "Correct" : "Answer: " + fmt(p.ans, 4)}</span> — {p.how}</p>}</div>
     </div>
   </>;
 }
@@ -439,7 +440,7 @@ export function Calc() {
       <p className="muted">Stop first, size second. Liquidation uses isolated margin with 0.5% maintenance margin (approximate).</p>
     </PageHero>
     <div className="card form">{fields.map(([k, t]) =>
-      <div key={k}><label htmlFor={"c_" + k}>{t}</label><input id={"c_" + k} inputMode="decimal" value={v[k] ?? ""} onChange={e => setV({ ...v, [k]: e.target.value })} /></div>)}</div>
+      <div key={k}><label htmlFor={"c_" + k}>{t}</label><input id={"c_" + k} inputMode="decimal" enterKeyHint="next" value={v[k] ?? ""} onChange={e => setV({ ...v, [k]: e.target.value })} /></div>)}</div>
     <div className="card">{out}</div>
     <Simulator />
   </>;

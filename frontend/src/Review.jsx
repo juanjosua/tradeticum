@@ -44,9 +44,10 @@ function Mixed() {
   };
   const [picks, setPicks] = useState({});
   const right = qs.filter((q, i) => picks[i] === q.a).length, done = Object.keys(picks).length === qs.length;
+  const missedN = qs.filter(q => read("missed", []).includes(q.key)).length;
   return <>
     {(n => n > 0 && <p><span className="pill">{n} missed question{n === 1 ? "" : "s"}</span> come first until you get each right twice in a row.</p>)(read("missed", []).filter(k => retake(k)).length)}
-    <p className="muted">{started.length ? `10 random questions from the ${started.length} lessons you've taken.` : "Take a lesson quiz first — until then these come from the first lessons."}</p>
+    <p className="muted">{started.length ? `${qs.length} questions from the ${started.length} lesson${started.length === 1 ? "" : "s"} you've taken${missedN ? ", missed ones first" : ""}.` : "Take a lesson quiz first — until then these come from the first lessons."}</p>
     {qs.map((q, i) => <Question key={round + "-" + i} q={q} i={i} pick={picks[i]} reveal onPick={oi => pickQ(i, oi)} />)}
     {done && <div className="card"><b className={right / qs.length >= PASS ? "good" : "bad"}>{right} / {qs.length}</b> — {right / qs.length >= PASS ? "solid." : "re-read the lessons you missed."}
       {" "}<button onClick={() => { setPicks({}); setRound(r => r + 1); window.scrollTo(0, 0); }}>New set</button></div>}
