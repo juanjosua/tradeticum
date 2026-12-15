@@ -133,3 +133,31 @@ Diminishing returns: the big phone problems are fixed. Measured at 375×812: no 
 - Pre-disabling AI buttons while offline — a clear message on failure (item 1) is enough.
 
 **Shipped 2026-12-10 (third mobile quick wins):** backup and CSV downloads keep their object URL for a minute (iOS Safari); each page has its own title ("Gym — Tradeticum", lessons by name); Home and trainer stat tiles two per row on phones; calculator and simulator inputs two per row; journal checkboxes 20px with accent colour and a thumb-sized emotion slider; ✓/✗ marks on right and wrong options; smooth scrolling respects reduced motion; no keyboard pop-up in the stop-and-size exercise on touch; focus outline for textareas, selects and summaries; Gym skill links jump to the exercise; Daily shows "Next chart (N) ↓" after each answer (a button, not an auto-jump, so the explanation can be read). Top 5: items 1 (crash and offline safety net), 2 (trainer controls next to the chart), 3 (journal list that scales), 4 (review modes in the URL) and 5 (Learn "you are here") shipped 2026-12-10. Third mobile roadmap complete.
+
+## 2026-12-15 — Mobile UI/UX audit, fourth pass (after three mobile roadmaps)
+
+The layout work is done: measured at 360×740, no page scrolls sideways on any route. Small tap targets remain: the base button is about 36px tall on phones, and 42 Gym links and 58 glossary "Lesson →" links are about 20px tall. This pass found integrity and data-loss bugs that matter more than layout. Confirmed in code:
+- An offline cold start counts the user as logged out, so changes never set `tt_dirty`, and the next online load overwrites them with the server copy (main.jsx:117, util.js:60).
+- The merge keeps the server's version of a trade edited on this device, and a trade deleted offline comes back (util.js:53).
+- The trainer saves a trade only after the reveal animation, so leaving during the reveal drops a losing trade from the stats (Chart.jsx:141).
+- In 138 of 199 lesson quiz questions the longest option is the right one (chance would be about 50).
+- Scenario and flashcard misses are counted in "N missed questions" but never come back in Mixed review (Review.jsx:30).
+
+**Top 5 roadmap:**
+1. Offline progress you can't lose: mark changes as unsynced even while logged out or offline; a trade edited on this device keeps that version in the merge, and a deleted trade stays deleted; returning to the foreground pulls and merges before pushing; "Last synced …" shown on Account and in the sync note; ask the browser to keep storage (navigator.storage.persist).
+2. Trainer trades you can't dodge: record the trade the moment it's placed (the result is already computed), not after the reveal; keep the in-progress setup when switching tabs; Reset asks first once a stop is set.
+3. Fair quiz answers: rewrite options so the right answer isn't the longest, plus a test that fails if more than about a third of the longest options are correct.
+4. Review that remembers: scenario and flashcard misses really come back (or the count only counts what can come back); the exam result and its explanations survive opening a lesson and pressing Back; exam decision and calculation misses feed weak spots; undo on the last flashcard grade.
+5. Journal that keeps your work: a half-filled trade is kept as a device-only draft (like the exam draft); "Saved" / "Closed BTC +1.2R" confirmation; risk and R:R warnings in words, not red alone; the stats table becomes rows that fit a phone; per-setup results show their sample size and a ± band.
+
+**Quick wins:** buttons at least 44px tall on phones; glossary "Lesson →" and Gym skill links padded to a thumb-sized target; enterKeyHint on calculator, simulator, exercise size and tutor ("send") inputs; the lesson calculation exercise keeps the keyboard open (readOnly instead of disabled, like Drills); trainer R:R in words, not colour alone; aria-live on trainer, exercise and drill results; "In your journal ✓" links to the journal; Mixed review's question count says what it really serves; a close button in the More sheet; bigger "Retry now" and gate rows; glossary tooltip text readable by screen readers; the simulator's "Use my trainer stats" also uses the calculator's risk %.
+
+**Cut list:**
+- Keeping tutor chats — answers are cheap to ask again, and storing them costs sync space.
+- Counting nudges before Confirm — little insight for the effort.
+- Browsing deleted trades — the honesty checks already summarise them.
+- Heatmap labels and a today marker — decorative; the Today card shows today's count.
+- Achievement progress counts — nice, not a phone problem.
+- Weekly review for last week on a Monday — rare; revisit if users ask.
+- Recording skipped Gym exercises — skipping a hard exercise isn't the edge-faking risk that dodging trainer losses is (item 2).
+- Fixing cheat-sheet print in the installed iOS app — not confirmed; Share → Print works.
