@@ -8,6 +8,7 @@ import { simulate, randomSide, goodSkip, higherTF, htfTrend, coach, breakdown, b
 const SHOW = 150, MAXHOLD = 60;
 const MANAGE = { fixed: "Fixed stop", be: "Move stop to break-even at +1R", trail: "Trail the stop 2 × ATR behind price" };
 let CANDLES = null; // fetched once per visit
+let KEPT = null; // the chart and setup in progress, so switching tabs mid-trade doesn't deal a fresh chart (this visit only)
 
 const ema = (rows, n) => { const k = 2 / (n + 1); let e = rows[0].close; return rows.map(r => ({ time: r.time, value: (e = r.close * k + e * (1 - k)) })); };
 const atr = (rows, n = 14) => rows.slice(-n).reduce((a, r, i, s) => { const pc = i ? s[i - 1].close : r.open; return a + Math.max(r.high - r.low, Math.abs(r.high - pc), Math.abs(r.low - pc)); }, 0) / n;
@@ -57,14 +58,14 @@ export default function Chart() {
   const [err, setErr] = useState("");
   const [pend, setPend] = useState(null); // touch: the tapped price, waiting for Confirm
 
-  const start = () => {
-    const gm = newGame(), c = g.current;
+  const start = (gm = newGame(), s = { phase: "side" }) => {
+    const c = g.current;
     c.series.setData(gm.past); c.vol.setData(gm.past.map(vol));
     c.e20.setData(ema(gm.past, 20)); c.e50.setData(ema(gm.past, 50));
     (c.lines || []).forEach(l => c.series.removePriceLine(l)); c.lines = [];
     c.chart.timeScale().fitContent();
-    c.game = gm; c.st = { phase: "side" };
-    setGame(gm); setSt(c.st); setMsg(""); setReview(null); setPend(null);
+    c.game = gm; c.st = s;
+    setGame(gm); setSt(s); setMsg(""); setReview(null); setPend(null); lines(s);
   };
   const lines = (s, stop = s.stop) => {
     const c = g.current;
@@ -111,10 +112,10 @@ export default function Chart() {
     });
     let alive = true;
     (async () => {
-      try { CANDLES ??= await loadCandles(); if (alive) start(); }
+      try { CANDLES ??= await loadCandles(); if (alive) KEPT && !["reveal", "done"].includes(KEPT.st.phase) ? start(KEPT.game, KEPT.st) : start(); }
       catch { setErr("Could not load chart data."); }
     })();
-    return () => { alive = false; clearInterval(g.current.tick); chart.remove(); };
+    return () => { alive = false; clearInterval(g.current.tick); chart.remove(); KEPT = g.current.game ? { game: g.current.game, st: g.current.st } : null; };
   }, []);
 
   // animate the future candles; path (optional) is the stop in force after each candle
@@ -138,19 +139,20 @@ export default function Chart() {
     if (TOUCH) scrollTo({ top: box.current.getBoundingClientRect().top + scrollY - (h => (getComputedStyle(h).position === "sticky" ? h.offsetHeight : 0))(document.querySelector("header.top")) - 8, behavior: SMOOTH }); // watch the candles play out
     if (res.unfilled) return reveal(s, gm.future.length, null, () => update({ ...s, phase: "done", unfilled: true }));
     const risk = Math.abs(s.entry - s.stop), trend = htfTrend(gm.htf?.rows);
-    reveal(s, res.bars, res.path, () => {
-      const t = { id: newId(), r: +res.r.toFixed(3), side: s.side, type: s.type, manage: s.manage, plannedRR: s.target == null ? null : +(Math.abs(s.target - s.entry) / risk).toFixed(2),
+    // recorded now, not after the animation: leaving while a loser plays out can't keep it out of your stats
+    const t = { id: newId(), r: +res.r.toFixed(3), side: s.side, type: s.type, manage: s.manage, plannedRR: s.target == null ? null : +(Math.abs(s.target - s.entry) / risk).toFixed(2),
         rand: +randomSide(gm.future, gm.atr, gm.entry, s).toFixed(3), coin: gm.coin, tf: gm.tf, regime: gm.regime, why: res.why,
         stopAtr: +(risk / gm.atr).toFixed(2), withHtf: trend && (trend === "up") === (s.side === "long"), riskUsd: +money.usd.toFixed(2) };
-      setTrades(cur => [...cur, t]);
+    setTrades(cur => [...cur, t]);
+    reveal({ ...s, hide: t.id }, res.bars, res.path, () => { // hide: keep the new result out of the stats until the candles have played
       const notes = coach({ ...t, feeR: s.entry * FEE * 2 / risk, htfName: gm.htf?.name });
       update({ ...s, phase: "done", exit: res.exit, why: res.why, bars: res.bars, r: res.r, rand: t.rand, notes, riskUsd: t.riskUsd });
     });
   };
   const skip = () => {
     const gm = game, good = goodSkip(gm.future, gm.atr, gm.entry);
+    setSkips(cur => [...cur, { id: newId(), good, coin: gm.coin, tf: gm.tf }]);
     reveal({ phase: "reveal" }, gm.future.length, null, () => {
-      setSkips(cur => [...cur, { id: newId(), good, coin: gm.coin, tf: gm.tf }]);
       update({ phase: "done", skipped: true, good });
     });
   };
@@ -222,7 +224,7 @@ export default function Chart() {
           {st.phase === "ready" && <p><label htmlFor="mg" style={{ display: "inline", margin: 0 }}>Stop management </label>
             <select id="mg" value={st.manage} onChange={e => update({ ...st, manage: e.target.value })} style={{ maxWidth: 320, display: "inline-block" }}>
               {Object.entries(MANAGE).filter(([k]) => st.target != null || k === "trail").map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></p>}
-          <div className="row">{st.phase === "ready" && <button onClick={place}>Place trade</button>}{st.phase !== "entry" || st.type === "limit" ? <button className="ghost" onClick={back}>Back one step</button> : null}<button className="ghost" onClick={() => update({ phase: "side" })}>Reset</button></div>
+          <div className="row">{st.phase === "ready" && <button onClick={place}>Place trade</button>}{st.phase !== "entry" || st.type === "limit" ? <button className="ghost" onClick={back}>Back one step</button> : null}<button className="ghost" onClick={() => (st.stop == null || confirm("Clear this setup and start the trade again?")) && update({ phase: "side" })}>Reset</button></div>
         </>}
         {st.phase === "reveal" && <p>Revealing…</p>}
         {st.phase === "done" && <div ref={result} style={{ scrollMarginBottom: "5rem" }}>
@@ -239,7 +241,7 @@ export default function Chart() {
       </>}
     </div>
     </div>
-    <Stats all={trades} skips={skips.filter(x => !x.arch)} reset={() => {
+    <Stats all={st.hide ? trades.filter(x => x.id !== st.hide) : trades} skips={skips.filter(x => !x.arch)} reset={() => {
       if (!confirm("Start a new sample? Your current trades are archived, not deleted, and stay visible as an earlier sample.")) return;
       const nextArch = cur => Math.max(0, ...cur.map(x => x.arch || 0)) + 1;
       // archived samples only feed the 'earlier samples' line, so keep just what it needs (progress syncs under a 1 MB limit)
