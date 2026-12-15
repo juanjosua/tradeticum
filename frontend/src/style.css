@@ -225,3 +225,10 @@ abbr.gl:hover::after, abbr.gl:focus::after { content:attr(data-tip); position:ab
 .unitdone > summary::-webkit-details-marker { display:none; }
 .unitdone > summary .unit-head small::after { content:" ▾"; }
 .unitdone[open] > summary .unit-head small::after { content:" ▴"; }
+/* Journal stats by group: on phones each group is a small block instead of a 5-column table */
+@media (max-width:720px) {
+  .jstats, .jstats tbody, .jstats tr, .jstats td { display:block; } .jstats thead { display:none; }
+  .jstats tr { padding:.5rem 0; border-bottom:1px solid var(--line); } .jstats td { border:0; padding:.1rem 0; white-space:normal; }
+  .jstats td:first-child { font-weight:700; } .jstats td[data-l] { display:inline-block; margin-right:1rem; }
+  .jstats td[data-l]::before { content:attr(data-l) " "; color:var(--muted); font-size:.85rem; }
+}

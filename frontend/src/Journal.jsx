@@ -38,7 +38,10 @@ function Stats({ list }) {
   const plan = t => { const e = num(t.entry), s = num(t.stop), x = num(t.target); return t.target ? Math.abs(x - e) / Math.abs(e - s) : null; };
   const kept = exitKept(live.map(t => ({ r: tradeR(t), planned: plan(t) })));
   const by = (f, l = live) => Object.entries(l.reduce((m, t) => ((m[f(t)] ||= []).push(t), m), {})).map(([k, v]) => [k, stats(v)]).filter(([, s]) => s);
-  const Row = ([k, s]) => <tr key={k}><td>{k}</td><td>{s.n}</td><td>{fmt(s.win * 100, 0)}%</td><td className={s.exp > 0 ? "good" : "bad"}>{fmt(s.exp, 2)}R</td><td>{fmt(s.total, 1)}R</td></tr>;
+  // ± is 2 standard errors: green or red only once the whole band is above or below zero, so 4 lucky trades don't look like an edge
+  const Row = ([k, s]) => { const e = edgeStats(s.rs), band = e.se === Infinity ? null : 2 * e.se;
+    return <tr key={k}><td>{k}</td><td data-l="Trades">{s.n}</td><td data-l="Win">{fmt(s.win * 100, 0)}%</td>
+      <td data-l="Expectancy" className={band !== null && e.low > 0 ? "good" : band !== null && s.exp + band < 0 ? "bad" : ""}>{fmt(s.exp, 2)}R{band !== null ? ` ± ${fmt(band, 2)}` : " (1 trade)"}</td><td data-l="Total">{fmt(s.total, 1)}R</td></tr>; };
   return <>
     {!all ? <p className="muted">No closed paper or real trades yet. Practice copies from the chart trainer are judged by their own line below.</p> : <div className="stats">
       <div><b>{all.n}</b><span>closed paper + real trades</span></div>
@@ -50,8 +53,9 @@ function Stats({ list }) {
     {kept && <p>Exit vs plan: your winners kept <b className={kept.kept >= 0.8 ? "good" : "bad"}>{fmt(kept.kept * 100, 0)}%</b> of their planned reward on average <span className="muted">({kept.n} winning paper/real trades with a target)</span>{kept.kept < 0.8 && " — cutting winners short? That needs a higher win rate to stay profitable."}</p>}
     {Object.keys(MODES).map(m => { const rs = list.filter(t => modeOf(t) === m).map(tradeR).filter(r => r !== null); return rs.length > 0 && <EdgeGate key={m} e={edgeStats(rs)} label={MODES[m] + ": "} />; })}
     <p className="muted">Judge each mode separately: real money should only grow once paper results match practice. <Link to="/lesson/path">The go-live gates →</Link></p>
-    <table className="jtable"><thead><tr><th>Group</th><th>Trades</th><th>Win</th><th>Expectancy</th><th>Total</th></tr></thead>
+    <table className="jtable jstats"><thead><tr><th>Group</th><th>Trades</th><th>Win</th><th>Expectancy</th><th>Total</th></tr></thead>
       <tbody>{by(t => "Setup: " + (t.setup || "none")).map(Row)}{by(t => MODES[modeOf(t)], list).map(Row)}{by(t => t.followed ? "Plan followed" : "Plan broken").map(Row)}</tbody></table>
+    <p className="muted">± is the likely range of the true expectancy (2 standard errors). With few trades it is wide: a group is only green or red once the whole range is above or below zero.</p>
   </>;
 }
 
@@ -79,8 +83,14 @@ function Weekly({ list }) {
   </section>;
 }
 
+// A half-filled trade is kept on this device (not synced) until it's saved or discarded, so switching tabs or the app closing doesn't lose it.
+const DRAFT = "tt_journaldraft";
+const loadDraft = () => { try { return JSON.parse(localStorage.getItem(DRAFT)); } catch { return null; } };
+
 function Form({ start, onSave, onCancel, onDelete }) {
-  const [t, setT] = useState(start), ref = useRef(null);
+  const [t, setT] = useState(() => { const d = loadDraft(); return d && (d.id || null) === (start.id || null) ? d : start; }), ref = useRef(null);
+  const changed = JSON.stringify(t) !== JSON.stringify(start);
+  useEffect(() => { if (changed) localStorage.setItem(DRAFT, JSON.stringify(t)); }, [t]);
   useEffect(() => { ref.current.scrollIntoView({ behavior: SMOOTH, block: "start" }); }, []); // Edit is tapped far down the table
   const set = k => e => setT({ ...t, [k]: e.target.type === "checkbox" ? e.target.checked : e.target.value });
   const locked = t.stop0 != null && t.logged && t.logged !== today(); // after the logging day the initial stop is fixed
@@ -132,27 +142,30 @@ function Form({ start, onSave, onCancel, onDelete }) {
     <div className="jsave">{/* stays in view: the risk % and any error show while you type */}
       {junk.length > 0 && <p className="bad">Not a valid number: {junk.join(", ")}.</p>}
       {bad && <p className="bad">The stop must be below entry for a long and above entry for a short.</p>}
-      {risk > 0 && <p className="muted">Risk {size > 0 ? `$${fmt(risk * size, 2)}` : `${fmt(risk, 4)} per unit`}{size > 0 && num(t.account) > 0 && <> = <b className={risk * size / num(t.account) * 100 > 1.05 ? "bad" : ""}>{fmt(risk * size / num(t.account) * 100, 2)}% of the account</b></>}{modeOf(t) === "real" && !(size > 0 && num(t.account) > 0) && <> · <span className="bad">add size and account size: real trades only count toward the gates when their risk % can be checked</span></>}{plannedR !== null && <> · planned reward <b className={plannedR >= 2 ? "good" : "bad"}>{fmt(plannedR, 2)}R</b></>}</p>}
-      <div className="row"><span style={{ flex: 1 }} />{onDelete && <button type="button" className="ghost red" onClick={onDelete}>Delete trade</button>}<button type="button" className="ghost" onClick={onCancel}>Cancel</button><button>Save trade</button></div>
+      {risk > 0 && <p className="muted">Risk {size > 0 ? `$${fmt(risk * size, 2)}` : `${fmt(risk, 4)} per unit`}{size > 0 && num(t.account) > 0 && <> = <b className={risk * size / num(t.account) * 100 > 1.05 ? "bad" : ""}>{fmt(risk * size / num(t.account) * 100, 2)}% of the account{risk * size / num(t.account) * 100 > 1.05 && " — above the 1% limit"}</b></>}{modeOf(t) === "real" && !(size > 0 && num(t.account) > 0) && <> · <span className="bad">add size and account size: real trades only count toward the gates when their risk % can be checked</span></>}{plannedR !== null && <> · planned reward <b className={plannedR >= 2 ? "good" : "bad"}>{fmt(plannedR, 2)}R{plannedR < 2 && " — under the 2R minimum"}</b></>}</p>}
+      <div className="row"><span style={{ flex: 1 }} />{onDelete && <button type="button" className="ghost red" onClick={onDelete}>Delete trade</button>}<button type="button" className="ghost" onClick={() => { if (changed && !confirm("Discard the changes to this trade?")) return; localStorage.removeItem(DRAFT); onCancel(); }}>Cancel</button><button>Save trade</button></div>
     </div>
   </form>;
 }
 
 export default function Journal() {
   const [list, setList] = useStore("journal", []);
-  const [edit, setEdit] = useState(null); // trade being edited, or a blank one
+  const [edit, setEdit] = useState(() => { const d = loadDraft(); return d && (!d.id || list.some(x => x.id === d.id)) ? d : null; }); // trade being edited, or a blank one; reopens an unsaved draft
+  const [note, setNote] = useState(""); // what the last save or close did
   const [show, setShow] = useState("all"), [all, setAll] = useState(false); // trade list: mode filter, and past the latest 20
   const [deleted, setDeleted] = useStore("deleted", []);
-  const save = t => { const old = list.find(x => x.id === t.id), s = stamp(old, t, today());
-    setList(old ? list.map(x => (x.id === t.id ? s : x)) : [{ ...s, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }, ...list]); setEdit(null); };
+  const save = (t, closing) => { const old = list.find(x => x.id === t.id), s = stamp(old, t, today()), r = tradeR(s);
+    setList(old ? list.map(x => (x.id === t.id ? s : x)) : [{ ...s, id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6) }, ...list]); setEdit(null);
+    localStorage.removeItem(DRAFT);
+    setNote(`${closing ? "Closed" : old ? "Updated" : "Saved"} ${s.coin} ${s.side}${r !== null ? `: ${r >= 0 ? "+" : ""}${fmt(r, 2)}R` : s.exit === "" ? " (open)" : ""}.`); };
   const del = t => {
     const kept = modeOf(t) !== "practice" && tradeR(t) !== null; // closed paper/real trades leave a record, so deleting a loser can't quietly improve the numbers
     if (!confirm(`Delete the ${t.coin} trade from ${t.date}?${kept ? " Closed paper and real trades are remembered: a deleted loser shows up in your honesty checks." : " This cannot be undone."}`)) return;
     if (kept) setDeleted(cur => [...cur, { ...t, deletedOn: today() }]);
-    setList(list.filter(x => x.id !== t.id)); setEdit(null);
+    setList(list.filter(x => x.id !== t.id)); setEdit(null); localStorage.removeItem(DRAFT);
   };
   const [exits, setExits] = useState({}); // quick close: exit price typed per open trade
-  const close = t => { const x = String(exits[t.id] ?? "").trim(); if (num(x) > 0) { save({ ...t, exit: String(num(x)) }); setExits(e => ({ ...e, [t.id]: "" })); } };
+  const close = t => { const x = String(exits[t.id] ?? "").trim(); if (num(x) > 0) { save({ ...t, exit: String(num(x)) }, true); setExits(e => ({ ...e, [t.id]: "" })); } };
   const open = list.filter(t => t.exit === "" || t.exit == null);
   // these rewrite the tamper-evident record, so each one says what it will do and waits for a yes
   const ASK = { practice: n => `Mark ${n} trade${n === 1 ? "" : "s"} as practice? ${n === 1 ? "It stops" : "They stop"} counting toward the paper and real gates.`,
@@ -178,8 +191,9 @@ export default function Journal() {
       Log every trade — paper or real — with the plan written before entry. Your expectancy by setup tells you what to keep. <Link to="/lesson/journal">How to journal →</Link>
     </PageHero>
     {edit ? <Form key={edit.id || "new"} start={edit} onSave={save} onCancel={() => setEdit(null)} onDelete={edit.id ? () => del(edit) : null} />
-      : <p className="row"><button onClick={() => setEdit(blank(list.find(x => x.account)?.account))}>+ Log a trade</button>
+      : <p className="row"><button onClick={() => setNote("") || setEdit(blank(list.find(x => x.account)?.account))}>+ Log a trade</button>
         {list.length > 0 && <button className="ghost" onClick={() => exportCSV(sorted)}>Export CSV</button>}</p>}
+    {note && !edit && <p className="good" role="status">✓ {note}</p>}
     {open.length > 0 && !edit && <section className="card"><h2>Open trades</h2>
       {open.map(t => <form key={t.id} className="row quickclose" onSubmit={e => { e.preventDefault(); close(t); }}>
         <span><b>{t.coin}</b> {t.side} @ {t.entry} · stop {t.stop}{t.target && <> · target {t.target}</>}</span>

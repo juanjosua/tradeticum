@@ -85,7 +85,7 @@ export const lastSynced = () => { const t = +localStorage.getItem("tt_synced"), 
   return !t ? "never" : m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
 export const isDirty = () => localStorage.getItem("tt_dirty") === "1";
 addEventListener("pagehide", () => { if (timer) { clearTimeout(timer); pushNow(); } });
-export const clearLocal = () => { [...KEYS, "dirty", "synced", "examdraft", "quizdraft"].forEach(k => localStorage.removeItem("tt_" + k)); };
+export const clearLocal = () => { [...KEYS, "dirty", "synced", "examdraft", "quizdraft", "journaldraft"].forEach(k => localStorage.removeItem("tt_" + k)); };
 export const localProgress = snapshot;
 // fetch, but a network failure says what happened instead of the browser's raw "Failed to fetch" / "Load failed"
 const reach = (url, opts, what) => fetch(url, opts).catch(() => {
