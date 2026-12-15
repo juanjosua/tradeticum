@@ -21,6 +21,24 @@ if (!P.compute({ lev: 50, stop: 3 }).first) fail("50× with a 3% stop must liqui
 if (P.compute({ lev: 1, stop: 1 }).first) fail("1× must not liquidate first");
 const n = P.compute({ lev: 100, stop: 1 }, 0.01);
 if (!n.first || n.liq !== null || /NaN|null/.test(n.liqText + n.math.join(" ") + n.caption)) fail("null liquidation shown as text");
+// every preset, every control combination: numbers finite, no broken text
+const combos = cs => cs.reduce((acc, c) => acc.flatMap(v => c.steps.map(s => ({ ...v, [c.key]: s }))), [{}]);
+for (const [k, p] of Object.entries(PRESETS)) for (const v of combos(p.controls)) {
+  const o = p.compute(v), txt = JSON.stringify([o.headline, o.extra ?? "", o.tiles, o.note, o.caption, o.math]);
+  if (/NaN|undefined|null|Infinity/.test(txt) || ![o.ruler.entry, o.ruler.stop].every(Number.isFinite)) fail(`${k} ${JSON.stringify(v)}: ${txt.slice(0, 120)}`);
+}
+// sizing: the loss is the risk, whatever the stop; leverage hint exactly when the position outgrows the account
+for (const v of combos(PRESETS.sizing.controls)) {
+  const o = PRESETS.sizing.compute(v);
+  if (!near(o.loss, 1000 * v.risk / 100) || !near(o.value * v.stop / 100, o.loss)) fail("sizing loss " + JSON.stringify(v));
+  if ((o.value > 1000) !== o.tiles[2][0].startsWith("≈")) fail("sizing leverage hint " + JSON.stringify(v));
+}
+const tight = PRESETS.sizing.compute({ stop: 0.25, risk: 1 }); if (!near(tight.value, 4000) || tight.lev !== 4) fail("0.25% stop: $4,000 at 4x");
+// volsizing: same loss in both markets; a wild market (3x ATR) gives a third of the size
+for (const k of [1, 1.5, 2, 3]) {
+  const calm = PRESETS.volsizing.compute({ k, atr: 2 }), wild = PRESETS.volsizing.compute({ k, atr: 6 });
+  if (!near(calm.loss, 10) || !near(wild.loss, 10) || !near(wild.size * 3, calm.size)) fail("volsizing " + k);
+}
 // losing streaks: Schilling's estimate, 40% win rate over 100 trades
 const streak = Math.log(100 * 0.4) / Math.log(1 / 0.6); if (Math.abs(streak - 7.2) > 0.1) fail("streak " + streak);
 if (MMR !== 0.005) fail("MMR");

@@ -162,7 +162,7 @@ quiz:[
 {q:"You're long 3 altcoins risking 1% each. Effective risk in a market-wide dump?", o:["About 1%, because each trade has its own stop","Close to 3%, since they are correlated","0%","Impossible to say"], a:1},
 {q:"How does risk of ruin change as risk per trade increases?", o:["Linearly","It barely changes","It rises explosively","It falls"], a:2}]},
 
-{ id:"volsizing", slot:{ after:1, w:"chart:stopatr" }, title:"Volatility-based sizing, Kelly and scaling",
+{ id:"volsizing", slot:{ after:1, w:"sandbox:volsizing" }, title:"Volatility-based sizing, Kelly and scaling",
 body:`
 <h3>Size to volatility</h3>
 <p>Volatile coins need wider stops; wider stops mean smaller size (from the sizing formula). Using <b>ATR</b> (Average True Range: the average full range of the last ~14 candles — how far price typically moves per bar) makes this automatic: stop = entry − k × ATR (often k = 1.5–3), then size = risk $ ÷ (k × ATR). Every trade then carries the same dollar risk whatever the coin's volatility.</p>

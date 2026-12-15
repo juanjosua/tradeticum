@@ -426,35 +426,32 @@ const DRILL_NAMES = { size: "Position size", posval: "Position value", breakeven
 
 // Tap-to-change sandbox: the consequence first, the formula after. Presets and maths live in sandbox.js.
 function Sandbox({ preset }) {
-  const P = PRESETS[preset], [v, setV] = useState(P.start), o = P.compute(v);
-  const H = 220, lo = o.entry * 0.89, hi = o.entry * 1.01, y = p => (hi - p) / (hi - lo) * H;
-  const onScale = o.liq !== null && o.liq >= lo;
+  const P = PRESETS[preset], [v, setV] = useState(P.start), o = P.compute(v), r = o.ruler;
+  const H = 220, hi = r.entry * 1.01, lo = r.lo ?? r.stop - r.entry * 0.01, y = p => (hi - p) / (hi - lo) * H;
+  const hasLiq = r.liq !== undefined, onScale = hasLiq && r.liq !== null && r.liq >= lo;
+  const line = (p, color, label, dash) => <><line x1="98" x2="150" y1={y(p)} y2={y(p)} stroke={color} strokeWidth="2" strokeDasharray={dash} />
+    <text x="92" y={y(p) + 4} fill={color} fontSize="13" textAnchor="end">{label}</text></>;
   return <>
-    <p className="muted">Try it: change leverage and stop</p>
-    <div aria-live="polite">{o.first
-      ? <p><b>Liquidated {o.liq === null ? o.liqText : `at about ${o.liqText}`}, before your stop at ${fmt(o.stopPrice)}.</b> A normal wick closes you out before your idea is proven wrong, and you lose the whole ${fmt(o.margin)} margin plus a liquidation fee. On cross margin the rest of your account is at risk too.</p>
-      : <p>Loss if your stop is hit: <b style={{ fontSize: "1.3rem" }}>${fmt(o.loss)}</b></p>}</div>
+    <p className="muted">{P.intro}</p>
+    <div aria-live="polite">{o.headline.warn ? <p><b>{o.headline.warn[0]}</b> {o.headline.warn[1]}</p>
+      : <p>{o.headline.label}: <b style={{ fontSize: "1.3rem" }}>{o.headline.value}</b></p>}</div>
     {P.controls.map(c => <div key={c.key} className="sbrow"><span className="muted">{c.label}</span>
-      <div className="row" role="group" aria-label={c.label}>{c.steps.map(s =>
-        <button key={s} className={v[c.key] === s ? "" : "ghost"} aria-pressed={v[c.key] === s} onClick={() => setV(cur => ({ ...cur, [c.key]: s }))}>{s}{c.unit}</button>)}</div></div>)}
-    {v.lev === 100 && <p className="muted">100× is what some exchanges allow, not what you should use.</p>}
-    <div className="stats">
-      <div><b>${fmt(o.value)}</b><span>position value</span></div>
-      <div><b>${fmt(o.margin)}</b><span>margin locked</span></div>
-      <div><b>{o.liq === null ? "instant" : o.liqText}</b><span>{o.liq !== null && o.liq < 1 ? "liquidation: price would have to nearly vanish" : "liquidation (approx.)"}</span></div>
-    </div>
-    <svg viewBox={`0 0 250 ${H + 10}`} className="simchart" role="img" aria-label={`Price ruler: entry ${o.entry}, stop ${fmt(o.stopPrice)}, liquidation ${o.liqText}`}>
+      <div className="row" role="group" aria-label={c.label}>{c.steps.map((s, i) =>
+        <button key={s} className={v[c.key] === s ? "" : "ghost"} aria-pressed={v[c.key] === s} onClick={() => setV(cur => ({ ...cur, [c.key]: s }))}>{c.labels ? c.labels[i] : s + (c.unit || "")}</button>)}</div></div>)}
+    {o.extra && <p className="muted">{o.extra}</p>}
+    <div className="stats">{o.tiles.map(([val, label]) => <div key={label}><b>{val}</b><span>{label}</span></div>)}</div>
+    <svg viewBox={`0 0 250 ${H + 10}`} className="simchart" role="img" aria-label={`Price ruler: entry ${fmt(r.entry)}, stop ${fmt(r.stop)}${hasLiq ? ", liquidation " + r.liqText : ""}`}>
       <g transform="translate(0,5)">
-        <line x1="118" x2="118" y1="0" y2={H} stroke="#334155" strokeWidth="2" />
-        <line x1="92" x2="144" y1={y(o.entry)} y2={y(o.entry)} stroke="#93a4c3" strokeWidth="2" /><text x="86" y={y(o.entry) + 4} fill="#93a4c3" fontSize="13" textAnchor="end">Entry ${fmt(o.entry)}</text>
-        <line x1="92" x2="144" y1={y(o.stopPrice)} y2={y(o.stopPrice)} stroke="#f59e0b" strokeWidth="2" /><text x="86" y={y(o.stopPrice) + 4} fill="#f59e0b" fontSize="13" textAnchor="end">Stop ${fmt(o.stopPrice)}</text>
-        {o.liq === null ? <text x="150" y={y(o.entry) + 4} fill="#ef4444" fontSize="13">Liq. at entry</text>
-          : onScale ? <><line x1="92" x2="144" y1={y(o.liq)} y2={y(o.liq)} stroke="#ef4444" strokeWidth="2" strokeDasharray="5 3" />
-            <text x="150" y={y(o.liq) + 4} fill="#ef4444" fontSize="13">Liq. ≈ {o.liqText}</text></>
-          : <text x="150" y={H - 4} fill="#ef4444" fontSize="13">↓ liq. {o.liqText}</text>}
+        <line x1="124" x2="124" y1="0" y2={H} stroke="#334155" strokeWidth="2" />
+        {line(r.entry, "#93a4c3", `Entry $${fmt(r.entry)}`)}
+        {line(r.stop, "#f59e0b", `Stop $${fmt(r.stop)}`)}
+        {hasLiq && (r.liq === null ? <text x="156" y={y(r.entry) + 4} fill="#ef4444" fontSize="13">Liq. at entry</text>
+          : onScale ? <><line x1="98" x2="150" y1={y(r.liq)} y2={y(r.liq)} stroke="#ef4444" strokeWidth="2" strokeDasharray="5 3" />
+            <text x="156" y={y(r.liq) + 4} fill="#ef4444" fontSize="13">Liq. ≈ {r.liqText}</text></>
+          : <text x="156" y={H - 4} fill="#ef4444" fontSize="13">↓ liq. {r.liqText}</text>)}
       </g>
     </svg>
-    <p className="muted">Liq. = where the exchange force-closes you. Approximate: real exchanges add fees and tiered maintenance margin (0.5% assumed).</p>
+    {o.note && <p className="muted">{o.note}</p>}
     <p>{o.caption}</p>
     <details className="sbmath"><summary>Show the math</summary>{o.math.map((m, i) => <p key={i}><code>{m}</code></p>)}</details>
   </>;
