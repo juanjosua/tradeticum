@@ -1,6 +1,6 @@
 // New lessons for units 7–10 (execution, you, testing, going professional).
 export const C = [
-{ id:"execution", title:"Execution quality: entries, fees and mistakes",
+{ id:"execution", slot:{ after:1, w:"scen" }, title:"Execution quality: entries, fees and mistakes",
 body:`
 <p>Two traders with the same strategy can get very different results from execution alone.</p>
 <h3>Entries</h3>
@@ -155,7 +155,7 @@ quiz:[
 {q:"Measured +0.2R over 100 trades with standard error 0.15R. Conclusion?", o:["Proven edge, since the average is above zero","Promising but not statistically proven","Definitely losing","Stop trading"], a:1},
 {q:"What does Monte Carlo reshuffling of your trades show?", o:["Future prices, based on how your trades behaved before","Range of possible equity curves and drawdowns","Exact next trade","Fees"], a:1}]},
 
-{ id:"automation", title:"Systematic and automated trading",
+{ id:"automation", hook:{ q:"A grid bot buys and sells at fixed steps inside a price range. When does it lose big?", o:["In a quiet sideways market", "When price trends out of the range", "Never, a grid always rebalances itself back to profit", "When volume is low"], a:1, why:"Grids profit while price chops inside the range. When price trends out of it, the bot keeps buying into a fall (or sells out of a rise) and the losses pile up." }, title:"Systematic and automated trading",
 body:`
 <p>Systematic trading turns rules into code. It removes emotions from execution — but adds new risks.</p>
 <h3>Levels of automation</h3>
@@ -185,7 +185,7 @@ quiz:[
 {q:"Does automating a strategy create an edge?", o:["Yes","No — it only executes rules; the edge must already exist","Only on weekends, when human traders are less active and slower","Only with AI"], a:1},
 {q:"First step before a live bot?", o:["Max size","Paper or testnet trading with tiny size and monitoring","Giving it withdrawal rights so it can rebalance across exchanges","Skipping logs"], a:1}]},
 
-{ id:"scams", title:"Scams and market manipulation",
+{ id:"scams", hook:{ q:"A group promises 5% a day. Compounded for a year, what would $1,000 become?", o:["About $2,800", "About $18,250", "$54 billion", "About $365,000"], a:2, why:"1.05 to the power 365 is about 54 million times. No real business can pay that, so the promise itself is the tell." }, slot:{ after:1, w:"scen" }, title:"Scams and market manipulation",
 body:`
 <p>Crypto has more fraud than almost any market. Spotting it protects your capital as much as any stop-loss.</p>
 <h3>Market manipulation</h3>
@@ -216,7 +216,7 @@ quiz:[
 {q:"A new online friend shows you a platform with big profits, but withdrawal needs a 'tax' first. This is…", o:["Normal","A pig-butchering scam","Exchange KYC checks before a payout","Funding fee"], a:1},
 {q:"A service promises to recover your scammed crypto for an upfront fee. This is likely…", o:["Legit","Another scam","Government help","Insurance"], a:1}]},
 
-{ id:"taxes", title:"Records, taxes and the business side",
+{ id:"taxes", slot:{ after:1, w:"scen" }, title:"Records, taxes and the business side",
 body:`
 <h3>Keep records from day one</h3>
 <ul>
@@ -239,7 +239,7 @@ quiz:[
 {q:"Where should you check current crypto tax rules?", o:["Old blog posts","The tax authority or a tax adviser","Influencers who trade crypto full-time","Exchange chat"], a:1},
 {q:"Trading capital should be…", o:["Money needed for rent, so you trade carefully","Separate money you can afford to lose","Borrowed money","All savings"], a:1}]},
 
-{ id:"career", title:"Scaling up and trading professionally",
+{ id:"career", hook:{ q:"You've been profitable at 0.25% risk per trade. What's a good next step?", o:["Jump straight to 2% to make it worth the time", "Step up gradually, e.g. to 0.5%", "Stay at 0.25% forever", "Go all-in on the best setup"], a:1, why:"Scale in steps after a defined milestone, and step back down if results slip. Bigger size feels different, so each step tests your execution again." }, title:"Scaling up and trading professionally",
 body:`
 <h3>Scaling with rules</h3>
 <ul>

@@ -6,7 +6,7 @@ import { C } from "./lessons-c.js";
 import { WHY } from "./whys.js";
 
 const CORE = [
-{ id:"markets", unit:"1 · Foundations", title:"How crypto markets actually work",
+{ id:"markets", slot:{ after:1, w:"calc:feeshare" }, unit:"1 · Foundations", title:"How crypto markets actually work",
 body:`
 <p>Before strategy, know the machine you are trading on. Every trade is you against an <b>order book</b> on an exchange.</p>
 <h3>The order book</h3>
@@ -30,7 +30,7 @@ quiz:[
 {q:"Round-trip fees are 0.1% and your stop is 0.4% away. Roughly what share of your risk is fees?", o:["2.5%","10%","25%","40%"], a:2, why:"0.1 / 0.4 = 25%. Tight stops make fees a big share of every loss and every win."},
 {q:"Biggest hidden cost of trading a tiny, illiquid coin with market orders?", o:["Funding","Spread and slippage","Withdrawal fees","Taxes"], a:1, why:"Thin order books mean wide spreads and fills far from the price you saw."}]},
 
-{ id:"survival", unit:"2 · Risk first", title:"Survival: risk a small, fixed % per trade",
+{ id:"survival", slot:{ after:1, w:"chart:noise" }, unit:"2 · Risk first", title:"Survival: risk a small, fixed % per trade",
 body:`
 <p>Professionals think about <b>how much they can lose</b> before how much they can make. The number one reason beginners blow up is not bad entries — it is betting too big.</p>
 <h3>Drawdowns are asymmetric</h3>
@@ -50,7 +50,7 @@ quiz:[
 {q:"Why stop after 3 losses in a row on a day?", o:["The market is closed","Losing streaks make decisions worse (tilt)","Exchanges limit trades","It improves win rate mathematically"], a:1, why:"It is a behavioural safety rule: tilted traders size up and break rules."},
 {q:"Which risk per trade is reasonable for a learner?", o:["0.5–1%","5% (to grow faster)","10%","25%"], a:0}]},
 
-{ id:"sizing", unit:"2 · Risk first", title:"Position sizing — the one formula you must know",
+{ id:"sizing", slot:{ after:1, w:"scen" }, unit:"2 · Risk first", title:"Position sizing — the one formula you must know",
 body:`
 <p>You do not choose a position size by feel. You choose <b>where the trade is wrong</b> (the stop), then size so that being wrong costs exactly your risk.</p>
 <div class="key"><b>Size (in coins) = Risk in $ ÷ |Entry − Stop|</b><br>Position value = Size × Entry</div>
@@ -70,7 +70,7 @@ quiz:[
 {q:"What should you decide FIRST when planning a trade?", o:["Leverage","Position size","Where the idea is invalidated (stop)","Profit target in dollars you want to make today"], a:2},
 {q:"The correct size is tiny and feels pointless. Best response?", o:["Double the risk this once so the trade is worth it","Remove the stop","Skip it or find a tighter, valid entry","Use max leverage"], a:2}]},
 
-{ id:"leverage", unit:"2 · Risk first", title:"Leverage and liquidation",
+{ id:"leverage", slot:{ after:1, w:"scen" }, unit:"2 · Risk first", title:"Leverage and liquidation",
 body:`
 <p>Leverage is the most misunderstood tool in crypto. Here is the truth: <b>leverage does not change your risk — your position size and stop do.</b> Leverage only changes how much <b>margin</b> (collateral) the exchange locks up.</p>
 <h3>Example</h3>
@@ -91,7 +91,7 @@ quiz:[
 {q:"Safer margin mode while learning?", o:["Cross","Isolated","Portfolio","It makes no difference"], a:1},
 {q:"What does leverage actually change?", o:["Your risk per trade (more leverage, more risk)","Your win rate","The margin required to open a position","The coin's volatility"], a:2}]},
 
-{ id:"expectancy", unit:"2 · Risk first", title:"R-multiples, win rate and expectancy",
+{ id:"expectancy", slot:{ after:1, w:"chart:rr" }, unit:"2 · Risk first", title:"R-multiples, win rate and expectancy",
 body:`
 <p>Measure trades in <b>R</b>, where <b>1R = the amount you risked</b>. A trade that wins twice what it risked is +2R; a stopped-out trade is −1R. R lets you compare trades regardless of account size.</p>
 <h3>Reward-to-risk and break-even win rate</h3>
@@ -111,7 +111,7 @@ quiz:[
 {q:"A strategy wins 70% of trades. Is it profitable?", o:["Yes — a 70% win rate is always profitable over time","Not enough info — depends on win and loss sizes","No","Only on 1h"], a:1, why:"70% wins of +0.3R with 30% losses of −1R = −0.09R. Win rate alone means nothing."},
 {q:"Minimum sample to start trusting your stats?", o:["5 trades","10 trades","100+ trades","1 month regardless"], a:2}]},
 
-{ id:"candles", unit:"3 · Reading charts", title:"Candles and timeframes",
+{ id:"candles", slot:{ after:1, w:"chart:wick" }, unit:"3 · Reading charts", title:"Candles and timeframes",
 body:`
 <p>A candle summarises a period: <b>open, high, low, close</b>. Body = open→close; wicks = extremes that were rejected. Green: close above open. Red: close below open.</p>
 <h3>What candles say (and do not)</h3>
@@ -130,7 +130,7 @@ quiz:[
 {q:"Daily trend is strongly up. On 5m you see a bearish candle. Sensible reading?", o:["Short immediately","Noise against the bigger trend — look for longs on pullbacks","Close all positions","The daily trend has now turned down, so switch to shorting rallies"], a:1},
 {q:"Why do beginners often do better on higher timeframes?", o:["A higher win rate is guaranteed because the signals are slower","Less noise, fewer trades, fewer fees, more time to think","Exchanges charge less","Indicators work only there"], a:1}]},
 
-{ id:"structure", unit:"3 · Reading charts", title:"Market structure: trends and ranges",
+{ id:"structure", slot:{ after:1, w:"chart:trend" }, unit:"3 · Reading charts", title:"Market structure: trends and ranges",
 body:`
 <p>Price moves in swings. Label the swing highs and lows and the trend reveals itself.</p>
 <ul><li><b>Uptrend</b>: higher highs (HH) and higher lows (HL).</li>
@@ -150,7 +150,7 @@ quiz:[
 {q:"Logical place for a stop on a long in an uptrend?", o:["Exactly at entry","Just below the last higher low","1% away from entry regardless of the chart","No stop needed"], a:1},
 {q:"The chart has no clear swings. Best action?", o:["Trade more often to find out which way it goes","Use more leverage","Wait — no trade is a valid decision","Short it"], a:2}]},
 
-{ id:"levels", unit:"3 · Reading charts", title:"Support, resistance and liquidity",
+{ id:"levels", slot:{ after:1, w:"chart:swinghigh" }, unit:"3 · Reading charts", title:"Support, resistance and liquidity",
 body:`
 <p><b>Support</b> is where buying has repeatedly stopped declines; <b>resistance</b> is where selling has stopped rallies. They are <b>zones</b>, not exact lines — price often pokes through by a little.</p>
 <h3>Finding good levels</h3>
@@ -168,7 +168,7 @@ quiz:[
 {q:"Why do obvious lows often get swept before a bounce?", o:["Exchanges are broken","Many stops sit there, providing liquidity","Funding resets","Indicators like RSI force price down to those levels"], a:1},
 {q:"Better stop placement for a long at support?", o:["Exactly at the support line","With a buffer beyond the zone/wick","Above entry","No stop"], a:1}]},
 
-{ id:"indicators", unit:"3 · Reading charts", title:"Indicators: few, and for a reason",
+{ id:"indicators", slot:{ after:1, w:"chart:emafilter" }, unit:"3 · Reading charts", title:"Indicators: few, and for a reason",
 body:`
 <p>Indicators are calculations on past price. They <b>lag</b> and they never know something price does not. Use a couple, each with a job.</p>
 <h3>Moving averages (trend filter)</h3>
@@ -186,7 +186,7 @@ quiz:[
 {q:"ATR on 1h is $300. A $90 stop is…", o:["Very safe","Probably inside normal noise","Too wide","Required by exchanges"], a:1},
 {q:"A breakout on very low volume is…", o:["More reliable","More likely to fail","Irrelevant","A guaranteed trend"], a:1}]},
 
-{ id:"setups", unit:"4 · Trading", title:"Three setups worth learning",
+{ id:"setups", slot:{ after:1, w:"chart:plan" }, unit:"4 · Trading", title:"Three setups worth learning",
 body:`
 <p>A <b>setup</b> is a repeatable situation with a defined entry, stop and target. Master one before adding another.</p>
 <h3>1. Trend pullback</h3>
@@ -204,7 +204,7 @@ quiz:[
 {q:"A setup with nearby resistance only 0.8R away is…", o:["Great","Poor — not enough room to target","Neutral","Better with leverage to make the small move worth it"], a:1},
 {q:"Best approach as a beginner?", o:["Trade every setup you read about","Master one setup first","Use only indicators","Copy signals"], a:1}]},
 
-{ id:"plan", unit:"4 · Trading", title:"The trade plan and checklist",
+{ id:"plan", slot:{ after:1, w:"scen" }, unit:"4 · Trading", title:"The trade plan and checklist",
 body:`
 <p>Decide everything <b>before</b> you click. In a live trade your brain is the worst analyst you have.</p>
 <h3>Pre-trade checklist</h3>
@@ -227,7 +227,7 @@ quiz:[
 {q:"You can't name which setup a trade is. You should…", o:["Take it smaller","Skip it","Take it bigger","Ask a group chat"], a:1},
 {q:"Target is 1.2R away from entry before a strong resistance. By your checklist…", o:["Take it","Skip or find a better entry","Double size","Remove the target and let it run instead"], a:1}]},
 
-{ id:"manage", unit:"4 · Trading", title:"Managing an open trade",
+{ id:"manage", slot:{ after:1, w:"scen" }, unit:"4 · Trading", title:"Managing an open trade",
 body:`
 <h3>The one unbreakable rule: never widen your stop</h3>
 <p>Moving a stop further away "to give it room" turns a planned −1R into −2R, −3R… That single habit destroys more accounts than anything else. Stops may only move in your favour.</p>
@@ -268,7 +268,7 @@ quiz:[
 {q:"A good trade is one that…", o:["Made money","Followed your plan","Was very large","Was fast"], a:1}]},
 
 { id:"journal", unit:"5 · You",
-hook:{ q:"You've logged 20 trades with an average of +0.3R. How sure can you be that you have an edge?", o:["It's proven","Fairly sure","Too early to tell","Sure it's luck"], a:2,
+hook:{ q:"You've logged 20 trades with an average of +0.3R. How sure can you be that you have an edge?", o:["It's proven","Fairly sure","Too early to tell","Sure it's all just luck"], a:2,
   why:"20 trades is far too few: with typical spread, ±2 standard errors around +0.3R still reaches below zero. That's why the edge gate waits for 100 trades — the journal is how you get there." },
 slot:{ after:1, w:"scen" }, title:"Journaling and review",
 body:`
@@ -284,7 +284,7 @@ quiz:[
 {q:"Your journal shows breakout trades are −0.3R expectancy over 60 trades. You should…", o:["Trade them more","Stop or rework that setup","Increase size on them","Ignore it"], a:1},
 {q:"When should you record why you took a trade?", o:["Before or at entry, before knowing the outcome","After it closes, so you can describe the whole trade","Only for winners","Never"], a:0, why:"Writing it after the outcome lets hindsight rewrite your reasoning."}]},
 
-{ id:"edge", unit:"6 · Going live", title:"Proving an edge before risking real money",
+{ id:"edge", hook:{ q:"Your new setup won 10 trades in a row. What does that prove?", o:["You've found a proven edge for life", "Little: it can be luck", "The setup works in every market", "Time to size up"], a:1, why:"Ten trades is a tiny sample: streaks like that happen by luck. That's why the gate asks for 100+ trades with the error band above zero." }, slot:{ after:1, w:"scen" }, unit:"6 · Going live", title:"Proving an edge before risking real money",
 body:`
 <p>Most retail traders lose money. That is not a scare line — fees, spread and emotional mistakes put the average trader below zero. Assume you have <b>no edge until data proves otherwise</b>.</p>
 <h3>The path</h3>

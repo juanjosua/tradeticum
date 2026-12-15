@@ -1,6 +1,6 @@
 // New lessons for units 4–6 (market internals, fundamentals & macro, strategies).
 export const B = [
-{ id:"liquidity", title:"Liquidity, slippage and market makers",
+{ id:"liquidity", slot:{ after:1, w:"chart:sweep" }, title:"Liquidity, slippage and market makers",
 body:`
 <p><b>Liquidity</b> is how much you can buy or sell without moving the price. It decides your real costs and how far your stop can slip.</p>
 <h3>Measuring it</h3>
@@ -28,7 +28,7 @@ quiz:[
 {q:"Why do spreads widen during big news?", o:["Exchange fees rise automatically during news events","Market makers pull quotes when risk rises","Exchanges close","Funding resets"], a:1},
 {q:"Where are stop hunts more common?", o:["Deep BTC books","Thin, illiquid markets","Stablecoin pairs","Nowhere"], a:1}]},
 
-{ id:"volatility", title:"Volatility: measuring and trading it",
+{ id:"volatility", slot:{ after:1, w:"scen" }, title:"Volatility: measuring and trading it",
 body:`
 <h3>Realised vs implied</h3>
 <ul>
@@ -55,7 +55,7 @@ quiz:[
 {q:"Volatility rises sharply. With fixed dollar risk you should…", o:["Increase size to make up for the bigger moves","Reduce size (wider stops)","Remove stops","Ignore it"], a:1},
 {q:"Why annualise crypto volatility with √365 rather than √252?", o:["Tradition","Crypto trades every day of the year","It gives smaller numbers","Exchanges require it"], a:1}]},
 
-{ id:"derivdata", title:"Reading derivatives data: funding, open interest, liquidations",
+{ id:"derivdata", slot:{ after:1, w:"scen" }, title:"Reading derivatives data: funding, open interest, liquidations",
 body:`
 <p>Derivatives data shows how traders are <b>positioned</b>. Crowded positions are fuel for sharp moves the other way.</p>
 <h3>Open interest (OI)</h3>
@@ -80,7 +80,7 @@ quiz:[
 {q:"What is a liquidation cascade?", o:["Exchange fee schedule","Forced closes pushing price, triggering more forced closes","A type of limit order that fills in several steps as price falls","Daily funding"], a:1},
 {q:"Which rally is usually healthier?", o:["Driven by spot buying","Driven only by leveraged perp longs","Both identical","Neither"], a:0}]},
 
-{ id:"orderflow", title:"Order flow and the order book",
+{ id:"orderflow", slot:{ after:1, w:"chart:sweep" }, title:"Order flow and the order book",
 body:`
 <p>Order flow is the study of actual transactions — who is hitting whom. It matters most for short-term traders.</p>
 <h3>Aggressive vs passive</h3>
@@ -106,7 +106,7 @@ quiz:[
 {q:"Heavy market selling but price holds steady suggests…", o:["Absorption by passive buyers","An imminent crash as sellers overwhelm the book","Exchange error","High funding"], a:0},
 {q:"A huge bid wall disappears as price approaches. Likely…", o:["Spoofing","Liquidation","Funding payment","Normal market making only"], a:0}]},
 
-{ id:"options", title:"Options basics for crypto traders",
+{ id:"options", hook:{ q:"You buy a call for a $200 premium. What's the most you can lose?", o:["$200, the premium", "Unlimited", "However far the coin falls", "Your whole account"], a:0, why:"A buyer's maximum loss is the premium paid. It's the seller who carries the open-ended risk." }, title:"Options basics for crypto traders",
 body:`
 <p>Even if you never trade options, their data tells you what large players expect.</p>
 <h3>The basics</h3>
@@ -139,7 +139,7 @@ quiz:[
 {q:"Puts much more expensive than calls (negative skew) signals…", o:["Demand for downside protection","Euphoria — traders expect prices to rise","No information","Low volatility"], a:0},
 {q:"Why should beginners avoid selling uncovered options?", o:["Fees","Rare but huge (even unlimited) losses","They never pay out because the premium is too small","It's illegal"], a:1}]},
 
-{ id:"macro", title:"Macro: rates, liquidity and the dollar",
+{ id:"macro", hook:{ q:"Interest rates rise and borrowing gets more expensive. What tends to happen to speculative assets like crypto?", o:["They tend to rise", "They tend to come under pressure", "Nothing, crypto has no link to interest rates at all", "They always crash"], a:1, why:"Higher rates make cash and bonds more attractive and borrowing dearer, which tends to weigh on speculative assets. A tendency, not a law." }, title:"Macro: rates, liquidity and the dollar",
 body:`
 <p>Crypto doesn't trade in a vacuum. Since 2020, global liquidity and risk appetite have driven much of its direction.</p>
 <h3>The main drivers</h3>
@@ -162,7 +162,7 @@ quiz:[
 {q:"What moves markets on a CPI release?", o:["The number itself, whether it is high or low","The surprise versus expectations","The time of day","Funding"], a:1},
 {q:"Best role for macro in your trading?", o:["Exact entries","Bias and position size","Stop placement","Choosing indicators"], a:1}]},
 
-{ id:"cycles", title:"Crypto cycles: halvings, dominance, alt seasons",
+{ id:"cycles", hook:{ q:"The 'four-year cycle' says Bitcoin peaks 12–18 months after a halving. How many cycles is that pattern based on?", o:["Dozens", "Three or four", "Over a century of data", "Only one"], a:1, why:"Three or four data points is a tiny sample, and each cycle also lined up with changes in global liquidity. Use cycles as context, never as a calendar." }, title:"Crypto cycles: halvings, dominance, alt seasons",
 body:`
 <h3>The four-year pattern</h3>
 <p>Bitcoin's supply issuance halves every 210,000 blocks (~4 years: 2012, 2016, 2020, 2024). Past cycles followed a rhythm: a bull peak roughly 12–18 months after the halving (late 2013, late 2017, late 2021), then a bear market with 75–85% drawdowns from the top.</p>
@@ -179,7 +179,7 @@ quiz:[
 {q:"Typical sequence of rotation in past bull markets?", o:["Small caps → BTC","BTC → ETH → large caps → small caps","Stablecoins → BTC only, never into altcoins","No pattern"], a:1},
 {q:"Why not treat the 4-year cycle as a calendar?", o:["It's illegal","Very few data points and changing market structure","It always works","Exchanges ban trading strategies based on halving dates"], a:1}]},
 
-{ id:"tokenomics", title:"Tokenomics: supply, unlocks and valuation",
+{ id:"tokenomics", slot:{ after:1, w:"scen" }, title:"Tokenomics: supply, unlocks and valuation",
 body:`
 <p>For altcoins, supply mechanics can matter more than the chart. Selling pressure from new tokens is relentless.</p>
 <h3>Supply terms</h3>
@@ -205,7 +205,7 @@ quiz:[
 {q:"Market cap $500M, FDV $10B. What does this imply?", o:["Low future supply","Most supply is not yet circulating — dilution ahead","The coin is cheap because its market cap is far below its FDV","Nothing"], a:1},
 {q:"A large cliff unlock (8% of circulating supply) is next week. Typical risk?", o:["Selling pressure","Guaranteed pump","None","Lower fees"], a:0}]},
 
-{ id:"onchain", title:"On-chain analysis basics",
+{ id:"onchain", hook:{ q:"Coins are moving off exchanges into private wallets. How is that usually read?", o:["Holders getting ready to sell", "Usually accumulation", "A sign of a hack", "It means nothing"], a:1, why:"Coins sent to an exchange are often about to be sold; coins leaving for self-custody are usually being held. A reading, not a guarantee." }, title:"On-chain analysis basics",
 body:`
 <p>Public blockchains let you see what holders actually do. On-chain data is most useful for swing and position traders.</p>
 <h3>Flows</h3>
@@ -231,7 +231,7 @@ quiz:[
 {q:"MVRV below 1 has historically coincided with…", o:["Cycle tops and euphoric peaks","Deep bear-market lows","Halvings","Nothing"], a:1},
 {q:"Best use of on-chain data?", o:["Scalping entries on the 1-minute chart","Backdrop for swing/position bias","Setting leverage","Choosing fees"], a:1}]},
 
-{ id:"events", title:"News, events and sentiment",
+{ id:"events", slot:{ after:1, w:"scen" }, title:"News, events and sentiment",
 body:`
 <h3>The calendar</h3>
 <ul>
@@ -257,7 +257,7 @@ quiz:[
 {q:"Sensible approach right before a major CPI release?", o:["Max leverage to catch the move","Flat or reduced size","Remove stops","Add to losers"], a:1},
 {q:"Extreme greed readings are best treated as…", o:["A buy signal","A contrarian warning","Irrelevant","A guaranteed top"], a:1}]},
 
-{ id:"styles", title:"Trading styles and timeframes",
+{ id:"styles", slot:{ after:1, w:"chart:trend" }, title:"Trading styles and timeframes",
 body:`
 <table><tr><th>Style</th><th>Holding time</th><th>Typical chart</th><th>Demands</th></tr>
 <tr><td>Scalping</td><td>Seconds–minutes</td><td>1m–5m, order flow</td><td>Full attention, very low fees, fast execution</td></tr>
@@ -278,7 +278,7 @@ quiz:[
 {q:"Usually the most practical style for someone with a full-time job?", o:["Scalping","Day trading","Swing trading","None"], a:2},
 {q:"A scalp goes against you and you decide to 'hold it long term'. This is…", o:["Good flexibility","A style-mixing mistake","Professional practice","Required by exchanges"], a:1}]},
 
-{ id:"trendfollow", title:"Trend-following strategies",
+{ id:"trendfollow", slot:{ after:1, w:"chart:emafilter" }, title:"Trend-following strategies",
 body:`
 <p>Trend following is one of the best-documented strategies across markets, and crypto trends hard.</p>
 <h3>Typical rules</h3>
@@ -304,7 +304,7 @@ quiz:[
 {q:"How does trend following usually exit winners?", o:["Fixed 1R target","Trailing stop","Never","Random"], a:1},
 {q:"When does trend following struggle?", o:["Strong trends","Sideways, choppy markets","High volume after a breakout","Bull markets"], a:1}]},
 
-{ id:"meanrev", title:"Mean reversion and range trading",
+{ id:"meanrev", slot:{ after:1, w:"chart:meanrev" }, title:"Mean reversion and range trading",
 body:`
 <p>Mean reversion bets that stretched prices snap back toward an average. It is the opposite personality to trend following.</p>
 <h3>Typical approaches</h3>
@@ -328,7 +328,7 @@ quiz:[
 {q:"Biggest risk to a mean-reversion trade?", o:["The range turns into a trend","Low fees making you trade too often","Too many wins","Weekends"], a:0},
 {q:"Price breaks above a range and closes back inside. A mean-reversion trader may…", o:["Buy the breakout","Fade it toward the range low","Ignore it","Double leverage long"], a:1}]},
 
-{ id:"regimes", title:"Market regimes: matching strategy to conditions",
+{ id:"regimes", slot:{ after:1, w:"scen" }, title:"Market regimes: matching strategy to conditions",
 body:`
 <p>No strategy works in every market. Professionals first ask "what regime are we in?", then pick tools.</p>
 <h3>Two axes</h3>
@@ -353,7 +353,7 @@ quiz:[
 {q:"ADX above ~25 suggests…", o:["A trending market","A range","Low volume","High funding"], a:0},
 {q:"Your mean-reversion setup keeps losing during a strong trend. Likely cause?", o:["Bad luck only","Strategy–regime mismatch","Exchange error","Too few indicators"], a:1}]},
 
-{ id:"marketneutral", title:"Market-neutral trades: funding, basis and arbitrage",
+{ id:"marketneutral", slot:{ after:1, w:"calc:funding" }, title:"Market-neutral trades: funding, basis and arbitrage",
 body:`
 <p>Not all professional trading is directional. Market-neutral trades aim to earn a spread while hedging price risk.</p>
 <h3>Funding arbitrage</h3>

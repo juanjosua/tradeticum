@@ -29,7 +29,7 @@ quiz:[
 {q:"Capital Rp 5,000,000, risk 0.25%, stop 2% below entry. Position size?", o:["Rp 12,500","Rp 100,000","Rp 625,000","Rp 5,000,000"], a:2, why:"Risk = Rp 5,000,000 × 0.25% = Rp 12,500. Position = risk ÷ stop distance = 12,500 ÷ 0.02 = Rp 625,000."},
 {q:"Your first real-money trades should be…", o:["Perps with 10× to make it worthwhile","Spot, no leverage, 0.25% risk","All capital in one coin","Whatever your friends trade"], a:1, why:"The first real stage tests your behaviour with real money. Spot and tiny risk keep mistakes cheap; leverage adds liquidation risk you don't need yet."},
 {q:"You are down 10% from your equity peak after scaling to 0.75% risk. Your plan says…", o:["Double risk to win it back","Drop back one step to 0.5%","Stop journaling","Switch to a new strategy today"], a:1, why:"A drawdown at a new size is a sign the size or the edge hasn't held up. Stepping back protects the account while you check your journal."}]},
-{ id:"landscape", title:"The crypto market landscape",
+{ id:"landscape", slot:{ after:1, w:"calc:mcap" }, title:"The crypto market landscape",
 body:`
 <p>Before trading anything, know what you are trading and how this market differs from stocks or forex.</p>
 <h3>The main asset groups</h3>
@@ -59,7 +59,7 @@ quiz:[
 {q:"Can a stablecoin lose its $1 peg?", o:["Never — it is always backed 1:1 by dollars in a bank","Yes, temporarily or permanently","Only on weekends","Only USDT"], a:1, why:"USDC fell to ~$0.87 in March 2023; algorithmic stablecoins like UST collapsed completely in 2022."},
 {q:"Why can weekend price action be erratic?", o:["Markets are closed","Liquidity is thinner","Fees are higher","Funding stops"], a:1}]},
 
-{ id:"custody", title:"Exchanges, custody and security",
+{ id:"custody", slot:{ after:1, w:"scen" }, title:"Exchanges, custody and security",
 body:`
 <p>The fastest way to lose everything in crypto is not a bad trade — it is losing your funds to a failed exchange, a hack or a phishing link.</p>
 <h3>Centralised vs decentralised exchanges</h3>
@@ -88,7 +88,7 @@ quiz:[
 {q:"An API key for a trading journal should have…", o:["Withdrawal permission, so it can move funds for you","Read or trade permission only, IP-restricted","Full admin rights","No restrictions"], a:1},
 {q:"'Support' asks for your seed phrase to fix an issue. You…", o:["Send it","Refuse — it's a scam","Send half","Send it by email only"], a:1}]},
 
-{ id:"ordertypes", title:"Advanced order types and settings",
+{ id:"ordertypes", slot:{ after:1, w:"chart:ordertype" }, title:"Advanced order types and settings",
 body:`
 <p>Beyond market, limit and stop orders, exchanges offer tools that save money and prevent mistakes.</p>
 <h3>Time-in-force</h3>
@@ -120,7 +120,7 @@ quiz:[
 {q:"You want the maker fee for sure. Which option?", o:["IOC","FOK","Post-only","Market"], a:2},
 {q:"Why trigger perp stops on mark price?", o:["It's always lower","It avoids stops from a single exchange's abnormal wick","It's faster, because mark price updates before the last traded price","It has no fees"], a:1}]},
 
-{ id:"derivatives", title:"Derivatives: margin, perps, futures and funding",
+{ id:"derivatives", slot:{ after:1, w:"chart:liq" }, title:"Derivatives: margin, perps, futures and funding",
 body:`
 <p>Most crypto volume is in derivatives. You need to understand exactly how they work before touching leverage.</p>
 <h3>Margin trading on spot</h3>
@@ -144,7 +144,7 @@ quiz:[
 {q:"BTC future at $103,000, spot at $100,000, 90 days to expiry. Annualised basis?", o:["~3%","~12%","~30%","~3.65%"], a:1, why:"3% × 365/90 ≈ 12.2%."},
 {q:"Why is a long on an inverse (coin-margined) contract riskier when BTC falls?", o:["Higher fees","Your collateral (BTC) also loses value","It has no stop-loss option on most exchanges","Funding doubles"], a:1}]},
 
-{ id:"ruin", title:"Risk of ruin, losing streaks and portfolio heat",
+{ id:"ruin", slot:{ after:1, w:"calc:streak" }, title:"Risk of ruin, losing streaks and portfolio heat",
 body:`
 <p>Single-trade risk is only half the story. You also need to survive <b>sequences</b> of trades and <b>several positions at once</b>.</p>
 <h3>Losing streaks are normal</h3>
@@ -162,7 +162,7 @@ quiz:[
 {q:"You're long 3 altcoins risking 1% each. Effective risk in a market-wide dump?", o:["About 1%, because each trade has its own stop","Close to 3%, since they are correlated","0%","Impossible to say"], a:1},
 {q:"How does risk of ruin change as risk per trade increases?", o:["Linearly","It barely changes","It rises explosively","It falls"], a:2}]},
 
-{ id:"volsizing", title:"Volatility-based sizing, Kelly and scaling",
+{ id:"volsizing", slot:{ after:1, w:"chart:stopatr" }, title:"Volatility-based sizing, Kelly and scaling",
 body:`
 <h3>Size to volatility</h3>
 <p>Volatile coins need wider stops; wider stops mean smaller size (from the sizing formula). Using <b>ATR</b> (Average True Range: the average full range of the last ~14 candles — how far price typically moves per bar) makes this automatic: stop = entry − k × ATR (often k = 1.5–3), then size = risk $ ÷ (k × ATR). Every trade then carries the same dollar risk whatever the coin's volatility.</p>
@@ -184,7 +184,7 @@ quiz:[
 {q:"Why do pros use a fraction of Kelly?", o:["Kelly is illegal","Full Kelly causes huge drawdowns and inputs are uncertain","Exchanges cap position size at a fraction of the Kelly amount","It lowers fees"], a:1},
 {q:"Pyramiding correctly means…", o:["Adding to losers","Adding to winners while keeping total risk ≤ 1R","Doubling after each loss until a win recovers everything","Removing stops"], a:1}]},
 
-{ id:"charttypes", title:"Chart types, scales and data",
+{ id:"charttypes", slot:{ after:1, w:"chart:body" }, title:"Chart types, scales and data",
 body:`
 <h3>Chart types</h3>
 <ul>
@@ -207,7 +207,7 @@ quiz:[
 {q:"Which scale shows equal percentage moves at equal height?", o:["Linear (the default)","Logarithmic","Renko","Volume"], a:1},
 {q:"When does the daily candle close on most platforms (WIB)?", o:["00:00 WIB","07:00 WIB","12:00 WIB","Depends on the coin"], a:1, why:"00:00 UTC = 07:00 WIB (UTC+7)."}]},
 
-{ id:"mtf", title:"Multi-timeframe analysis",
+{ id:"mtf", slot:{ after:1, w:"chart:trend" }, title:"Multi-timeframe analysis",
 body:`
 <p>Every chart sits inside a bigger one. Multi-timeframe analysis stops you trading against the dominant force.</p>
 <h3>The three-chart method</h3>
@@ -234,7 +234,7 @@ quiz:[
 {q:"Daily trend is down; the 15m chart shows a strong rally. Sensible action?", o:["Big long","Smaller size or wait — you're against the HTF","Max leverage long, since the 15m rally is strong","Ignore the daily"], a:1},
 {q:"What is 'timeframe hopping'?", o:["Using three timeframes to plan one trade: higher, middle, lower","Switching charts until one confirms what you want","Trading weekends","Using log scale"], a:1}]},
 
-{ id:"trendlines", title:"Trendlines and channels",
+{ id:"trendlines", slot:{ after:1, w:"chart:swinglow" }, title:"Trendlines and channels",
 body:`
 <p>A trendline connects swing lows in an uptrend (or swing highs in a downtrend). It visualises the trend's slope and gives a dynamic support/resistance.</p>
 <h3>Drawing them honestly</h3>
@@ -256,7 +256,7 @@ quiz:[
 {q:"An uptrend line breaks. Most accurate reading?", o:["A guaranteed reversal — flip your position to short","The trend is changing pace; check structure","Buy more","Nothing happened"], a:1},
 {q:"Why use log scale for multi-year crypto trendlines?", o:["It looks nicer","Percentage moves are shown consistently","Exchanges require it for charts longer than a year","It removes wicks"], a:1}]},
 
-{ id:"patterns", title:"Classic chart patterns",
+{ id:"patterns", slot:{ after:1, w:"chart:sweep" }, title:"Classic chart patterns",
 body:`
 <p>Chart patterns are recurring shapes created by the battle between buyers and sellers. They are useful <b>context</b>, not certainty.</p>
 <h3>Reversal patterns</h3>
@@ -285,7 +285,7 @@ quiz:[
 {q:"A breakout above a triangle quickly falls back inside. This is…", o:["Meaningless","A failed pattern — often a signal the other way","A guaranteed rally","A reason to remove your stop and give the trade more room"], a:1},
 {q:"Best stop for a triangle breakout long?", o:["At entry","Back inside the triangle, beyond the last swing","10% below entry, so normal volatility can't touch it","No stop"], a:1}]},
 
-{ id:"volume", title:"Volume, VWAP and volume profile",
+{ id:"volume", slot:{ after:1, w:"chart:volume" }, title:"Volume, VWAP and volume profile",
 body:`
 <h3>Volume basics</h3>
 <ul>
@@ -311,7 +311,7 @@ quiz:[
 {q:"Price tends to move quickly through…", o:["High-volume nodes","Low-volume nodes","VWAP","The POC"], a:1},
 {q:"Why be careful with volume on small exchanges?", o:["It's delayed","It can be inflated by wash trading","It's in a different currency","It's always zero"], a:1}]},
 
-{ id:"momentum", title:"Momentum oscillators and divergence",
+{ id:"momentum", slot:{ after:1, w:"chart:rsi" }, title:"Momentum oscillators and divergence",
 body:`
 <p>Oscillators measure the <b>speed</b> of price moves. Used well they show strength, exhaustion and hidden weakness.</p>
 <h3>RSI (14)</h3>
@@ -334,7 +334,7 @@ quiz:[
 {q:"MACD line is calculated as…", o:["RSI − 50","12 EMA − 26 EMA","Volume × price","High − low"], a:1},
 {q:"You see bearish divergence. Best action?", o:["Short immediately, before the reversal gets going","Wait for a price trigger like a structure break","Buy more","Ignore price"], a:1}]},
 
-{ id:"fibonacci", title:"Fibonacci and other measuring tools",
+{ id:"fibonacci", slot:{ after:1, w:"chart:fib" }, title:"Fibonacci and other measuring tools",
 body:`
 <h3>Fibonacci retracements</h3>
 <p>Drawn from a swing low to swing high (or the reverse), showing levels at <b>38.2%, 50%, 61.8%</b> (and 78.6%) of the move. Pullbacks in healthy trends often stall in the 38.2–61.8% zone. (50% is not a Fibonacci ratio, but traders watch it anyway.)</p>
@@ -355,7 +355,7 @@ quiz:[
 {q:"Is 50% a Fibonacci ratio?", o:["Yes","No, but traders watch it","Only on BTC","Only on weekly charts"], a:1},
 {q:"A 61.8% retracement lines up with prior resistance-turned-support and the 50 MA. This is…", o:["Confluence — a stronger zone","Meaningless","A reason to skip","A guaranteed bounce from that level"], a:0}]},
 
-{ id:"theories", title:"Classic market theories: Dow, Wyckoff, Elliott",
+{ id:"theories", slot:{ after:1, w:"chart:trend" }, title:"Classic market theories: Dow, Wyckoff, Elliott",
 body:`
 <p>Professional technicians learn the classic theories — not as gospel, but because their ideas run through everything else.</p>
 <h3>Dow Theory (1900s)</h3>
