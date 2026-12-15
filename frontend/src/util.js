@@ -23,11 +23,13 @@ export const DAILY_GOAL = 10;
 
 // ---- account sync: localStorage stays the working copy; when logged in the whole blob is mirrored to the server.
 const KEYS = ["quiz", "drill", "trades", "skips", "calc", "practice", "chartex", "journal", "activity", "exam", "notes", "missed", "cards", "reviews", "daily", "sim", "deleted", "mastery"];
-export const sync = { user: null };
+// ready: this device has pulled and merged the server copy since it started, so its pushes can't overwrite newer work from another device
+export const sync = { user: null, ready: false };
 const snapshot = () => Object.fromEntries(KEYS.map(k => [k, read(k, null)]).filter(([, v]) => v !== null));
 export const applyProgress = p => KEYS.forEach(k => p?.[k] !== undefined && localStorage.setItem("tt_" + k, JSON.stringify(p[k])));
 const tradeKey = t => t.id ?? JSON.stringify(t);
-// Used once when a device logs in, so progress made before logging in is kept on both sides.
+// Combines this device's copy (a) with the server's (b) when they may differ: on login, and when this device has unsynced changes.
+// Where the same item differs, a (this device, where the latest change was made) wins.
 export function mergeProgress(a = {}, b = {}) {
   const quiz = { ...a.quiz };
   Object.entries(b.quiz || {}).forEach(([k, v]) => quiz[k] = Math.max(quiz[k] ?? 0, v));
@@ -39,7 +41,8 @@ export function mergeProgress(a = {}, b = {}) {
     skips: [...(a.skips || []), ...(b.skips || []).filter(s => !(a.skips || []).some(x => x.id === s.id))],
     calc: b.calc ?? a.calc,
     sim: b.sim ?? a.sim,
-    deleted: [...(a.deleted || []).map(d => ({ ...d, dup: d.dup || (b.deleted || []).some(x => x.id === d.id && x.dup) })), ...(b.deleted || []).filter(d => !(a.deleted || []).some(x => x.id === d.id))],
+    // a trade restored on this device leaves "deleted" even if the server still lists it there
+    deleted: [...(a.deleted || []).map(d => ({ ...d, dup: d.dup || (b.deleted || []).some(x => x.id === d.id && x.dup) })), ...(b.deleted || []).filter(d => !(a.deleted || []).some(x => x.id === d.id) && !(a.journal || []).some(x => x.id === d.id))],
     activity: Object.fromEntries([...new Set([...Object.keys(a.activity || {}), ...Object.keys(b.activity || {})])].map(k => [k, Math.max(a.activity?.[k] || 0, b.activity?.[k] || 0)])),
     notes: Object.fromEntries([...new Set([...Object.keys(a.notes || {}), ...Object.keys(b.notes || {})])].map(k => [k, (a.notes?.[k] || "").length >= (b.notes?.[k] || "").length ? a.notes?.[k] || "" : b.notes[k]])),
     cards: { ...b.cards, ...Object.fromEntries(Object.entries(a.cards || {}).filter(([k, v]) => !b.cards?.[k] || v.box >= b.cards[k].box)) },
@@ -50,35 +53,39 @@ export function mergeProgress(a = {}, b = {}) {
       q: Object.fromEntries([...new Set([...Object.keys(a.mastery?.q || {}), ...Object.keys(b.mastery?.q || {})])].map(k => { const x = a.mastery?.q?.[k], y = b.mastery?.q?.[k]; return [k, !y || (x && x[0] >= y[0]) ? x : y]; })) },
     exam: (a.exam?.best ?? -1) >= (b.exam?.best ?? -1) ? a.exam : b.exam,
     chartex: (a.chartex?.n ?? 0) >= (b.chartex?.n ?? 0) ? a.chartex : b.chartex,
-    journal: [...(a.journal || []), ...(b.journal || []).filter(j => !(a.journal || []).some(x => x.id === j.id))],
+    // a trade deleted on this device stays deleted even if the server still has it
+    journal: [...(a.journal || []), ...(b.journal || []).filter(j => !(a.journal || []).some(x => x.id === j.id) && !(a.deleted || []).some(x => x.id === j.id))],
     practice: Object.fromEntries([...new Set([...Object.keys(a.practice || {}), ...Object.keys(b.practice || {})])]
       .map(k => [k, [...new Set([...(a.practice?.[k] || []), ...(b.practice?.[k] || [])])]])),
   };
 }
 let timer;
 function schedulePush() {
-  if (!sync.user) return;
+  localStorage.setItem("tt_dirty", "1"); // even logged out or offline: the next pull merges instead of overwriting
+  if (!sync.user || !sync.ready) return;
   clearTimeout(timer);
-  localStorage.setItem("tt_dirty", "1");
   timer = setTimeout(pushNow, 1000);
 }
 // tt_dirty stays set until the server has the latest copy, so changes made offline aren't lost to the server copy on the next load.
 export const pushNow = () => { clearTimeout(timer); timer = null; localStorage.setItem("tt_dirty", "1");
+  if (!sync.ready) return Promise.resolve(null); // not merged with the server yet: the next successful pull pushes
   const body = JSON.stringify(snapshot());
   // keepalive lets the push finish while the page closes, but browsers refuse keepalive bodies over 64 KB
   return fetch("/api/progress", { method: "PUT", keepalive: body.length < 60000, headers: { "Content-Type": "application/json" }, body })
     .then(r => {
-      if (r.ok) localStorage.removeItem("tt_dirty"); else if (r.status === 401) dispatchEvent(new Event("tt-logout"));
+      if (r.ok) { localStorage.removeItem("tt_dirty"); localStorage.setItem("tt_synced", Date.now()); } else if (r.status === 401) dispatchEvent(new Event("tt-logout"));
       if (r.status === 429 && !timer) timer = setTimeout(pushNow, 60000); // the server allows 60 saves per 5 minutes
       syncFail(r.ok || r.status === 401 ? null : r.status === 413 ? "large" : r.status === 429 ? "rate" : r.status); return r; })
     .catch(() => syncFail("offline")); };
 // Last push failure, for the banner in main.jsx: null, "offline", "large", "rate" or an HTTP status.
 export const syncState = { fail: null };
-const syncFail = f => { syncState.fail = f; dispatchEvent(new Event("tt-sync")); };
-addEventListener("online", () => { if (sync.user && isDirty()) pushNow(); });
+export const syncFail = f => { syncState.fail = f; dispatchEvent(new Event("tt-sync")); };
+// "3 h ago", for the sync note and the account page
+export const lastSynced = () => { const t = +localStorage.getItem("tt_synced"), m = Math.round((Date.now() - t) / 60000);
+  return !t ? "never" : m < 1 ? "just now" : m < 60 ? `${m} min ago` : m < 2880 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} days ago`; };
 export const isDirty = () => localStorage.getItem("tt_dirty") === "1";
 addEventListener("pagehide", () => { if (timer) { clearTimeout(timer); pushNow(); } });
-export const clearLocal = () => { [...KEYS, "dirty", "examdraft", "quizdraft"].forEach(k => localStorage.removeItem("tt_" + k)); };
+export const clearLocal = () => { [...KEYS, "dirty", "synced", "examdraft", "quizdraft"].forEach(k => localStorage.removeItem("tt_" + k)); };
 export const localProgress = snapshot;
 // fetch, but a network failure says what happened instead of the browser's raw "Failed to fetch" / "Load failed"
 const reach = (url, opts, what) => fetch(url, opts).catch(() => {

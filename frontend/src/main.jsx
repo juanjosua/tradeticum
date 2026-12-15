@@ -18,7 +18,7 @@ const Review = page(() => import("./Review.jsx"));
 const Cheatsheet = page(() => import("./Cheatsheet.jsx"));
 const Achievements = page(() => import("./Achievements.jsx"));
 const Daily = page(() => import("./Daily.jsx"));
-import { api, applyProgress, pushNow, sync, syncState, Auth, isDirty, mergeProgress, localProgress } from "./util.js";
+import { api, applyProgress, pushNow, sync, syncState, syncFail, lastSynced, Auth, isDirty, mergeProgress, localProgress } from "./util.js";
 
 // Phones (720px and under): a bottom tab bar replaces the top nav. "More" opens a sheet with every other section.
 const TABS = [["/", "🏠", "Home"], ["/learn", "📚", "Learn"], ["/gym", "🎯", "Gym"], ["/chart", "📈", "Trainer"], ["/journal", "📒", "Journal"]];
@@ -60,7 +60,7 @@ function SyncNote({ user }) {
     : fail === "rate" ? "Too many saves in a short time: syncing to your account resumes in a minute. Progress is safe on this device."
     : fail === "large" ? "Your progress is over the 1 MB account limit, so it no longer syncs. It is still on this device. Deleting old journal entries makes it smaller."
     : `Couldn't save to your account (error ${fail}). Progress is safe on this device; the next change retries.`;
-  return <p className="syncnote" role="status">{msg} <button className="ghost" onClick={() => pushNow()}>Retry now</button></p>;
+  return <p className="syncnote" role="status">{msg} <span className="muted">Last synced {lastSynced()}.</span> <button className="ghost" onClick={() => pushNow()}>Retry now</button></p>;
 }
 
 // New pages open at the top; going back, or tapping a tab you were on, returns to where you were (this visit only).
@@ -107,22 +107,34 @@ function ScrollMemory() {
 }
 
 function App() {
-  const [user, setUser] = useState(null);
+  // the last logged-in user is remembered, so an app opened offline still counts as logged in and syncs later
+  const [user, setUser] = useState(() => (sync.user = localStorage.getItem("tt_user")));
   const [ver, setVer] = useState(0); // bump to re-render pages after progress is replaced from the server
-  const login = (username, progress) => { sync.user = username; setUser(username); if (progress) applyProgress(progress); setVer(v => v + 1); };
-  const logout = () => { sync.user = null; setUser(null); setVer(v => v + 1); };
+  const login = (username, progress) => {
+    const before = JSON.stringify(localProgress()), changed = username !== sync.user;
+    sync.user = username; sync.ready = true; localStorage.setItem("tt_user", username); setUser(username);
+    if (progress) applyProgress(progress);
+    if (changed || JSON.stringify(localProgress()) !== before) setVer(v => v + 1); // a pull that changed nothing mustn't reset an open page
+  };
+  const logout = () => { sync.user = null; sync.ready = false; localStorage.removeItem("tt_user"); setUser(null); setVer(v => v + 1); };
   useEffect(() => {
-    // A logged-in device takes the server copy as the truth, then keeps pushing its changes.
+    // Pull before push: a logged-in device takes the server copy as the truth, then keeps pushing its changes.
     // If this device has changes the server never got (offline, closed too fast), merge instead of overwriting them.
-    api("me").then(m => {
-      if (!m.username) return;
-      const dirty = isDirty();
-      login(m.username, dirty && m.progress ? mergeProgress(m.progress, localProgress()) : m.progress);
-      if (dirty || !m.progress) pushNow();
-    }).catch(() => {});
-    const out = () => { sync.user = null; setUser(null); setVer(v => v + 1); }; // session ended elsewhere (password changed, account deleted)
-    addEventListener("tt-logout", out);
-    return () => removeEventListener("tt-logout", out);
+    let last = 0;
+    const pull = () => {
+      last = Date.now();
+      api("me").then(m => {
+        if (!m.username) return sync.user && logout(); // session ended: this device keeps its progress, and logging in again merges it
+        const dirty = isDirty();
+        login(m.username, dirty && m.progress ? mergeProgress(localProgress(), m.progress) : m.progress);
+        if (dirty || !m.progress) pushNow(); else { localStorage.setItem("tt_synced", Date.now()); syncFail(null); }
+      }).catch(() => sync.user && syncFail("offline"));
+    };
+    pull();
+    const online = () => sync.user && pull();
+    const back = () => document.visibilityState === "visible" && sync.user && Date.now() - last > 60000 && pull(); // an app left open picks up work from other devices
+    addEventListener("tt-logout", logout); addEventListener("online", online); document.addEventListener("visibilitychange", back);
+    return () => { removeEventListener("tt-logout", logout); removeEventListener("online", online); document.removeEventListener("visibilitychange", back); };
   }, []);
   return (
     <Auth.Provider value={{ user, login, logout }}>

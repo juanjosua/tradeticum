@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { useAuth, api, applyProgress, clearLocal, localProgress, mergeProgress, pushNow, sync, today } from "./util.js";
+import { useAuth, api, applyProgress, clearLocal, localProgress, mergeProgress, pushNow, sync, today, lastSynced, isDirty } from "./util.js";
 
 // Download all progress as a file, or merge one back in (nothing is lost: the merge keeps the best of both).
 function Security({ onDeleted }) {
@@ -82,7 +82,8 @@ export default function Account() {
     try {
       const r = await api(mode, f);
       // Keep progress made on this device before logging in, combined with what the account already has.
-      const merged = mergeProgress(r.progress || {}, localProgress());
+      const merged = mergeProgress(localProgress(), r.progress || {});
+      navigator.storage?.persist?.(); // ask the browser not to clear this device's copy (Safari wipes idle sites' storage)
       applyProgress(merged);
       login(r.username, null);
       await pushNow();
@@ -103,6 +104,7 @@ export default function Account() {
     <h1>Account</h1>
     <div className="card">
       <p>Logged in as <b>{user}</b>. Your progress (lessons, drills, practice trades) syncs to every device you log in on.</p>
+      <p className="muted">Last synced {lastSynced()}{isDirty() && " · this device has changes not yet on the server"}.</p>
       <button className="ghost" onClick={out}>Log out</button>
       {err && <p className="bad">{err}</p>}
     </div>
