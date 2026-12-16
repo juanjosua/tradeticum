@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { createChart } from "lightweight-charts";
-import { loadCandles, pick, rnd, fmt, useStore, num, tapWords, TOUCH, SMOOTH } from "./util.js";
+import { loadCandles, pick, rnd, fmt, useStore, num, tapWords, TOUCH, SMOOTH, CHART, CANDLE } from "./util.js";
 import { nextOutcome, baseRates } from "./outcome.js";
 
 // Auto-checked exercises on real historical charts (coin and date hidden, prices rescaled to start near 100).
@@ -271,10 +271,9 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
 
   useEffect(() => {
     if (!ex) return;
-    const chart = createChart(box.current, { autoSize: true, layout: { background: { color: "#0f1b35" }, textColor: "#93a4c3" },
-      grid: { vertLines: { color: "#1a2b52" }, horzLines: { color: "#1a2b52" } },
-      timeScale: { tickMarkFormatter: () => "", rightOffset: K.future ? 12 : 4, shiftVisibleRangeOnNewBar: !K.future, lockVisibleTimeRangeOnResize: true }, localization: { timeFormatter: () => "" }, handleScroll: false, handleScale: false });
-    const series = chart.addCandlestickSeries({ upColor: "#10b981", downColor: "#ef4444", wickUpColor: "#10b981", wickDownColor: "#ef4444", borderVisible: false });
+    const chart = createChart(box.current, { ...CHART,
+      timeScale: { tickMarkFormatter: () => "", rightOffset: K.future ? 12 : 4, shiftVisibleRangeOnNewBar: !K.future, lockVisibleTimeRangeOnResize: true }, handleScroll: false, handleScale: false });
+    const series = chart.addCandlestickSeries(CANDLE);
     series.setData(ex.rows);
     const pane = K.rsi ? 0.45 : K.volume ? 0.28 : 0.08;
     series.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: pane } });

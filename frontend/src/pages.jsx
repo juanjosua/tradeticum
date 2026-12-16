@@ -439,11 +439,11 @@ function Sandbox({ preset }) {
     <text x="92" y={y(p) + 4} fill={color} fontSize="13" textAnchor="end">{label}</text></>;
   return <>
     <p className="muted">{P.intro}</p>
-    <div aria-live="polite" className="sbhead">{o.headline.warn ? <p><b>{o.headline.warn[0]}</b> {o.headline.warn[1]}</p>
-      : <p>{o.headline.label}: <b style={{ fontSize: "1.3rem" }}>{o.headline.value}</b></p>}</div>
+    <div aria-live="polite" className="sbhead"><p className="riskhead">{o.headline.warn ? <><b>{o.headline.warn[0]}</b> {o.headline.warn[1]}</>
+      : <>{o.headline.label}: <b>{o.headline.value}</b></>}</p></div>
     {P.controls.map(c => <div key={c.key} className="sbrow"><span className="muted">{c.label}</span>
-      <div className="row" role="group" aria-label={c.label}>{c.steps.map((s, i) =>
-        <button key={s} className={v[c.key] === s ? "" : "ghost"} aria-pressed={v[c.key] === s} onClick={() => setV(cur => ({ ...cur, [c.key]: s }))}>{c.labels ? c.labels[i] : s + (c.unit || "")}</button>)}</div></div>)}
+      <div className="seg" data-n={c.steps.length} role="group" aria-label={c.label}>{c.steps.map((s, i) =>
+        <button key={s} aria-pressed={v[c.key] === s} onClick={() => setV(cur => ({ ...cur, [c.key]: s }))}>{c.labels ? c.labels[i] : s + (c.unit || "")}</button>)}</div></div>)}
     {o.extra && <p className="muted">{o.extra}</p>}
     <div className="stats">{o.tiles.map(([val, label]) => <div key={label}><b>{val}</b><span>{label}</span></div>)}</div>
     <svg viewBox={`0 0 250 ${H + 10}`} className="simchart" role="img" aria-label={`Price ruler: entry ${fmt(r.entry)}, stop ${fmt(r.stop)}${hasLiq ? ", liquidation " + r.liqText : ""}`}>
@@ -479,7 +479,7 @@ function LuckOrSkill() {
   return <>
     <p className="muted">Luck or skill?</p>
     <p>One of these traders has a real edge: <b>+0.15R per trade after fees</b> (40% winners at +2R, 0.05R fees). The other three have none: <b>0R</b>. Which one is skilled?</p>
-    <div className="row" role="group" aria-label="Number of trades">{LUCK.steps.map(s => <button key={s} className={s === n ? "" : "ghost"} aria-pressed={s === n} onClick={() => setN(s)}>{s} trades</button>)}</div>
+    <div className="seg" data-n={LUCK.steps.length} role="group" aria-label="Number of trades">{LUCK.steps.map(s => <button key={s} aria-pressed={s === n} onClick={() => setN(s)}>{s} trades</button>)}</div>
     <svg viewBox={`0 0 ${W} ${H}`} className="simchart" role="img" aria-label={`Total R of four traders after ${n} trades`}>
       <line x1="0" x2={W - PAD} y1={y(0)} y2={y(0)} stroke="#93a4c3" strokeDasharray="4 4" />
       <text x="4" y={y(0) - 4} fill="#93a4c3" fontSize="11">0R</text>

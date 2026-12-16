@@ -222,3 +222,10 @@ export function riskPct(t) {
 export const journalRows = j => j.map(t => ({ id: t.id, mode: modeOf(t), r: tradeR(t), coin: t.coin, setup: t.setup, date: t.date, open: t.exit === "" || t.exit == null, exitEdited: exitEdited(t) }));
 export const deletedRows = d => d.map(t => ({ id: t.id, mode: modeOf(t), r: tradeR(t), dup: !!t.dup }));
 export const liveClosed = j => j.filter(t => modeOf(t) !== "practice" && tradeR(t) !== null).length;
+// One look for every lightweight-charts chart; candle colours are meaning-only (up/down), never reward.
+const GRID = "rgba(147,164,195,.12)", EDGE = "#253c6b";
+export const CHART = { autoSize: true, layout: { background: { color: "#0f1b35" }, textColor: "#93a4c3" },
+  grid: { vertLines: { color: GRID }, horzLines: { color: GRID } }, rightPriceScale: { borderColor: EDGE },
+  crosshair: { vertLine: { color: "#3a5590", labelBackgroundColor: EDGE }, horzLine: { color: "#3a5590", labelBackgroundColor: EDGE } },
+  localization: { timeFormatter: () => "" } };
+export const CANDLE = { upColor: "#10b981", downColor: "#ef4444", wickUpColor: "#10b981", wickDownColor: "#ef4444", borderVisible: false };

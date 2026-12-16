@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createChart } from "lightweight-charts";
 import { Link } from "react-router-dom";
-import { useStore, fmt, pick, rnd, askAI, loadCandles, read, save, today, edgeStats, num, TOUCH, tapWords, SMOOTH, goTo, modeOf } from "./util.js";
+import { useStore, fmt, pick, rnd, askAI, loadCandles, read, save, today, edgeStats, num, TOUCH, tapWords, SMOOTH, goTo, modeOf, CHART, CANDLE } from "./util.js";
 import { PageHero, EdgeGate } from "./pages.jsx";
 import { simulate, randomSide, goodSkip, skipSkill, archiveTrades, archiveSkips, quadrant, higherTF, htfTrend, coach, breakdown, biggestGap, regime, oneRegime, FEE, MAKER, FILLWAIT, SLIP } from "./trainer-sim.js";
 
@@ -33,10 +33,9 @@ function HigherTF({ htf }) {
   const box = useRef();
   useEffect(() => {
     if (!htf) return;
-    const chart = createChart(box.current, { autoSize: true, layout: { background: { color: "#0f1b35" }, textColor: "#93a4c3" },
-      grid: { vertLines: { color: "#1a2b52" }, horzLines: { color: "#1a2b52" } }, handleScroll: false, handleScale: false,
-      timeScale: { tickMarkFormatter: () => "" }, localization: { timeFormatter: () => "" } });
-    chart.addCandlestickSeries({ upColor: "#10b981", downColor: "#ef4444", wickUpColor: "#10b981", wickDownColor: "#ef4444", borderVisible: false }).setData(htf.rows);
+    const chart = createChart(box.current, { ...CHART, handleScroll: false, handleScale: false,
+      timeScale: { tickMarkFormatter: () => "" } });
+    chart.addCandlestickSeries(CANDLE).setData(htf.rows);
     chart.addLineSeries({ color: "#60a5fa", lineWidth: 1, priceLineVisible: false, lastValueVisible: false }).setData(ema(htf.rows, 50));
     chart.timeScale().fitContent();
     return () => chart.remove();
@@ -93,11 +92,10 @@ export default function Chart() {
   }, [pend]);
 
   useEffect(() => {
-    const chart = createChart(box.current, { autoSize: true, layout: { background: { color: "#0f1b35" }, textColor: "#93a4c3" },
-      grid: { vertLines: { color: "#1a2b52" }, horzLines: { color: "#1a2b52" } },
-      timeScale: { tickMarkFormatter: () => "", rightOffset: 20 }, localization: { timeFormatter: () => "" },
+    const chart = createChart(box.current, { ...CHART,
+      timeScale: { tickMarkFormatter: () => "", rightOffset: 20 },
       handleScroll: !TOUCH, handleScale: !TOUCH }); // on touch a swipe scrolls the page and can't shift the price scale under the next tap
-    const series = chart.addCandlestickSeries({ upColor: "#10b981", downColor: "#ef4444", wickUpColor: "#10b981", wickDownColor: "#ef4444", borderVisible: false });
+    const series = chart.addCandlestickSeries(CANDLE);
     series.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: 0.22 } });
     const v = chart.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false });
     chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
