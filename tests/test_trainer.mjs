@@ -1,5 +1,5 @@
 // Self-check for the chart trainer's trade simulation. Run: node tests/test_trainer.mjs
-import { simulate, randomSide, goodSkip, higherTF, htfTrend, coach, breakdown, biggestGap, regime, oneRegime, FEE, MAKER, SLIP } from "../frontend/src/trainer-sim.js";
+import { simulate, randomSide, goodSkip, skipSkill, archiveTrades, archiveSkips, quadrant, higherTF, htfTrend, coach, breakdown, biggestGap, regime, oneRegime, FEE, MAKER, SLIP } from "../frontend/src/trainer-sim.js";
 const c = (o, h, l, cl) => ({ open: o, high: h, low: l, close: cl });
 const near = (a, b, msg) => { if (Math.abs(a - b) > 1e-9) throw new Error(`${msg}: ${a} != ${b}`); };
 const atr = 1;
@@ -66,4 +66,29 @@ const rg = lbl => ({ label: lbl, n: 20 });
 if (!oneRegime([{ dim: "Regime", rows: [{ ...rg("Trend · high volatility"), exp: 0.5 }, { ...rg("Range · low volatility"), exp: -0.2 }] }])) throw new Error("oneRegime should fire");
 if (oneRegime([{ dim: "Regime", rows: [{ ...rg("A"), exp: 0.5 }, { ...rg("B"), exp: 0.1 }] }])) throw new Error("two winning regimes: no note");
 if (biggestGap([{ dim: "Coin", rows: [{ label: "X", exp: 2, n: 10 }, { label: "Y", exp: -2, n: 10 }] }])) throw new Error("coin gap skipped");
+// skip skill: a traded chart gets the same no-trade flag as a skipped one on the same hidden candles
+const big = trend.concat(Array(5).fill(c(109, 112, 108, 111)));
+for (const fut of [chop, big]) { const sk = { good: goodSkip(fut, atr, 100) }, tr = { gs: goodSkip(fut, atr, 100) }; if (sk.good !== tr.gs) throw new Error("skip vs trade flag"); }
+const many = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+let ss = skipSkill(many(30, i => ({ good: i % 2 === 0 })), many(30, i => ({ gs: i % 2 === 0 })));
+if (!ss || ss.skip !== ss.traded || ss.clear) throw new Error("same charts, same rate " + JSON.stringify(ss));
+if (skipSkill(many(29, () => ({ good: true })), many(30, () => ({ gs: true })))) throw new Error("29 skips should hide it");
+if (skipSkill(many(30, () => ({ good: true })), [...many(29, () => ({ gs: false })), ...many(50, () => ({ r: 1 }))])) throw new Error("trades without gs must not count");
+ss = skipSkill(many(30, i => ({ good: i < 16 })), many(30, i => ({ gs: i < 14 })));
+if (!ss || ss.clear) throw new Error("small gap is not clear");
+ss = skipSkill(many(40, i => ({ good: i < 30 })), many(40, i => ({ gs: i < 8 })));
+if (!ss.clear || !(ss.diff > 0)) throw new Error("big gap is clear");
+// start a new sample keeps the flags
+const arch = archiveTrades([{ id: "a", r: 1, gs: true, side: "long" }, { id: "b", r: -1, gs: false }, { id: "c", r: 0.5, arch: 1, gs: true }]);
+if (arch[0].gs !== true || arch[1].gs !== false || arch[0].side || arch[0].arch !== 2 || arch[2].arch !== 1) throw new Error("archiveTrades " + JSON.stringify(arch));
+if (archiveSkips([{ id: "s", good: true, coin: "X" }])[0].good !== true) throw new Error("archiveSkips");
+// process vs outcome: four quadrants, break-even boundary at -0.05R
+const w1 = [{ lesson: "x" }], w2 = [{ lesson: "x" }, { lesson: "y" }];
+if (!/^Good process, normal loss.*2R target/.test(quadrant(-1, [], 2.5))) throw new Error("clean loss");
+if (!/winners run/.test(quadrant(-1, [], null))) throw new Error("clean loss, no target");
+if (!/^Good process, good outcome/.test(quadrant(-0.05, [], 2))) throw new Error("-0.05 is not a loss");
+if (!/normal loss/.test(quadrant(-0.051, [], 2))) throw new Error("-0.051 is a loss");
+if (quadrant(1, w1, 2) !== "Won with 1 warning: the win doesn't make it safe.") throw new Error("flagged win 1");
+if (quadrant(0, w2, 2) !== "Won with 2 warnings: the win doesn't make them safe.") throw new Error("flagged win 2");
+if (quadrant(-0.051, w1, 2) !== "Warnings and a loss: fix the warnings first.") throw new Error("flagged loss");
 console.log("ok");

@@ -46,6 +46,18 @@ export function goodSkip(future, atr, entry) {
     return simulate(future, atr, { side, type: "market", entry, stop: entry - d * 1.5 * atr, target: entry + d * 3 * atr, manage: "fixed" }).r; };
   return std("long") <= 0 && std("short") <= 0;
 }
+// Traded charts carry the same flag (gs), so skips can be compared with a base rate. Needs 30+ of each; trades from before gs aren't counted.
+export function skipSkill(skips, trades) {
+  const tr = trades.filter(t => t.gs != null), ns = skips.length, nt = tr.length;
+  if (ns < 30 || nt < 30) return null;
+  const skip = skips.filter(x => x.good).length / ns, traded = tr.filter(t => t.gs).length / nt;
+  const band = 2 * Math.sqrt(skip * (1 - skip) / ns + traded * (1 - traded) / nt), diff = skip - traded;
+  return { skip, traded, ns, nt, diff, band, clear: Math.abs(diff) > band };
+}
+// "Start a new sample": archived records keep only what the earlier-samples line and the skip comparison need (progress syncs under 1 MB)
+const nextArch = cur => Math.max(0, ...cur.map(x => x.arch || 0)) + 1;
+export const archiveTrades = cur => { const a = nextArch(cur); return cur.map(({ id, r, arch, gs }) => ({ id, r, arch: arch || a, gs })); };
+export const archiveSkips = cur => { const a = nextArch(cur); return cur.map(({ id, good, arch }) => ({ id, good, arch: arch || a })); };
 
 // Higher-timeframe candles built only from candles up to the entry, so the last one is still forming (no look-ahead).
 const TF = { "1h": ["4h", 14400], "4h": ["1d", 86400], "1d": ["1w", 604800] };
@@ -77,6 +89,13 @@ export function coach({ side, stopAtr, plannedRR, feeR, withHtf, htfName }) {
   if (withHtf === false) notes.push({ msg: `You went ${side} against the ${htfName} trend (its price was ${side === "long" ? "below" : "above"} its EMA50).`, lesson: "mtf", title: "Multiple timeframes" });
   if (feeR > 0.15) notes.push({ msg: `Fees cost about ${n(feeR, 2)}R — with a tight stop, fees take a big share of the risk.`, lesson: "execution", title: "Execution" });
   return notes.slice(0, 3);
+}
+// Decision quality × result in one sentence. A break-even exit (fees only, r ≥ −0.05R) is not a loss.
+export function quadrant(r, notes, plannedRR) {
+  const loss = r < -0.05, n = notes.length;
+  if (!n) return loss ? `Good process, normal loss: losses like this are part of any plan ${plannedRR == null ? "that lets winners run" : "with a 2R target"}. Judge the next one the same way.`
+    : "Good process, good outcome: judge the next one the same way.";
+  return loss ? "Warnings and a loss: fix the warnings first." : `Won with ${n} warning${n > 1 ? "s" : ""}: the win doesn't make ${n > 1 ? "them" : "it"} safe.`;
 }
 
 // Results grouped by one property at a time. Only groups of 10+ trades are returned; under 30 is still mostly noise.
