@@ -432,3 +432,94 @@ All five pass: each has 8/12 or more and there are no 2B or 3A vetoes.
 **Shipped 2026-12-16 (UI P3 + P4):**
 - P3: step controls in the leverage, sizing and volsizing sandboxes and in Luck or Skill are one segmented bar (`.seg`, keyed by `data-n`). Each button is at least 44px tall. The selected step is navy with a blue underline, not the main-button gradient. Under 400px, 5–6 steps wrap to 3 per row and 4 steps to 2+2. The sandbox headline sits in a gold-bordered `.riskhead` box, where the liquidation warning and the loss figure share the same 1.3rem bold. There is no red and no motion.
 - P4: `CHART` and `CANDLE` in util.js are the one theme for the trainer, higher-timeframe and exercise charts. The grid is rgba(147,164,195,.12) in both directions, with navy crosshair labels and price-scale border. Candle colours are unchanged.
+
+## 2026-12-16 — Tradeticum council: visual overhaul and tactile craft
+
+**Focus:** the user named five upgrades meant to make Tradeticum feel as modern and tactile as Brilliant or Linear, keeping every honesty and anti-casino rule. The Expansionist wing turned them into repo-grounded specs.
+
+**Proposals:**
+- **P1 Slate-Indigo palette and surface depth:** slate canvas `#0b1020`, panel `#131a2b`, raised `#1a2338`, hairline `--line`, indigo `--accent #8b93ff`, primary fill `#4f52d6`, header glow, inline SVG line icons in tinted badges for the phone tab bar.
+- **P2 Tactile choice cards:** A/B/C letter badges, title, subtitle and base-rate footer on predict cards; letter badge only on quiz and hook cards.
+- **P3 Chart/SVG richness:** shaded ±1 ATR band and a NOW pill in ChartExercise; Luck vs Skill end dots and a colour swap; neutral Simulator paths; Sandbox ruler dimming.
+- **P4 Hero mission banner and gate stepper:** a segmented gate bar in every header, lock icons on the real-money gates, a hero shield mark, and Today's Focus badges.
+- **P5 Desktop bento:** 2-column desktop grids for stats, badges and the lesson list; one column on phones.
+
+**Vote tally (+1 / 0 / −1; Expansionist seats count as +1 for their own proposals):**
+
+| | 2A | 2B | 2C | 3A | 3B | 3C | 4A | 4B | 4C | Approve | Vetoes |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| P1 Slate-Indigo palette + depth | +1 | +1 | +1 | +1 | +1 | 0 | +1 | +1 | 0 | 10/12 | 0 |
+| P2 Tactile choice cards | +1 | +1 | 0 | +1 | +1 | +1 | 0 | +1 | −1 | 9/12 | 1 (4C; resolved) |
+| P3 Chart/SVG richness | +1 | +1 | 0 | +1 | 0 | 0 | +1 | +1 | 0 | 8/12 | 0 |
+| P4 Gate stepper in header | 0 | −1 | +1 | 0 | +1 | −1 | 0 | 0 | −1 | 5/12 | 3 (2B blocking; 3C, 4C) |
+| P5 Desktop bento | 0 | +1 | +1 | +1 | +1 | 0 | +1 | +1 | +1 | 10/12 | 0 |
+
+**Winners:** P1, P2, P3, built in that order. P5 passed, but its seats contradict each other (2A wants the lesson list kept in one column because it is a sequence; 3C wants only the lesson list in two columns; the stat grid is already 3–4 columns via auto-fill), so it is deferred. P4 fails on the 2B veto.
+
+**P1 spec (palette and depth):**
+- `:root`:
+  - `--bg #0b1020`, `--panel #131a2b`, `--raised #1a2338` (new), `--inset #090d17`
+  - `--text #e6eaf3`, `--muted #98a3bb` (6.85:1 on panel)
+  - `--accent #8b93ff` (6.37:1 on panel), `--accent-hi #a5b4fc`
+  - `--line #263149` hairline; `--line-strong #6b78a3` for inputs, ghost buttons, `.seg` and badges (4.0:1 on panel, 3.6:1 on raised). The proposed `#56638a` failed 3:1 on panel and raised (4C).
+- Primary `button, .btn`: solid `#4f52d6` (white 5.98:1) with `--shadow-1`, replacing the blue gradient. Links, focus rings, the active-tab underline and `.seg` selected use `--accent`.
+- Header glow: `.top { background: radial-gradient(600px 120px at 50% -40%, rgba(139,147,255,.18), transparent), … }`.
+- Remap every literal in one deploy:
+  - 19 navy/blue values in style.css (lines listed by 3C)
+  - JSX `#0e93fb` (ChartExercise.jsx:297, Simulator.jsx:47, pages.jsx:478) and `#334155` (pages.jsx:451)
+  - `CHART` in util.js
+  - `theme-color` in frontend/index.html and site/index.html, plus the manifest
+  - Change the gen_art.py colour constants and regenerate the 16 brand SVGs (deterministic; a sed pass would be undone by the next run)
+  - Check logo.png and the PNG icons for the old blue
+- Delete the dead `.top nav a.on` selector; keep `.heat span.on`.
+- New `icons.jsx` with about 8 inline line icons (viewBox 24, stroke 1.75, `currentColor`) replacing the phone tab-bar emoji, labels kept. `.ibadge` tints are reused by the badges.
+- Green and red are unchanged and stay meaning-only.
+
+**P2 spec (choice cards):**
+- One `.choice` style shared by quiz `.opt`, Hook and predict `.calls`:
+  - grid `28px 1fr`, `--raised` fill, radius 10
+  - `<i>` letter badge in a 28px circle with a `--line-strong` ring
+  - selected state `aria-pressed`, with an `--accent` border and an `rgba(139,147,255,.10)` tint (accent text 4.9:1 on it)
+- Quiz and Hook: letter badge (display order) plus the existing text; `.right` and `.wrong` keep green/red and ✓/✗.
+- Predict:
+  - Badge, title and a one-line subtitle from plain strings in `KINDS.next` (inside the test slice; strings only).
+  - **No base-rate footer before the call is locked.** The per-option footers pushed C below the fold at 360×740 (4C: about 741px vs about 682px usable) and dropped the regime caveat (2C).
+  - After the call locks, each card shows "Past charts (falling market): X%", read from the same `RATES` object as the paragraph above the cards, identical for A, B and C.
+  - The existing base-rate paragraph stays.
+
+**P3 spec (chart and SVG):**
+- New `band.js`: a `BandPrimitive(top, bottom, fromTime, toTime, color)` for `series.attachPrimitive` (in the bundled 4.1.3 production build), reusable by Chart.jsx later.
+- ChartExercise predict, after `export default`, outside the test slice:
+  - fill `rgba(139,147,255,.08)` between close ± 1 ATR over the 10-candle reveal window only, not open-ended
+  - existing copy line becomes "Shaded band: within 1 ATR of the frozen close (answer C), not a forecast."
+  - dashed lines at `#6b78a3` 1.5px
+  - "NOW" pill (10px bold, `--accent-hi` on `--raised`) replaces the gold arrow marker, so gold stays for risk only
+- Luck vs Skill:
+  - COL becomes `#8b93ff, #f59e0b, #f472b6, #38bdf8` (trader D was meaning-green)
+  - same-weight end dots before the pick
+  - no pre-pick highlight, and no post-pick dimming below .6 (2C: lucky traders who beat the skilled one are the lesson; 3C cut the weight rework)
+- Simulator: paths in neutral `#6b78a3` at .22 instead of green/red by outcome; median in `--accent`; keep the "losing %" text and the red −50% line.
+- Sandbox ruler: dim the axis line only; labels stay `--muted` (`#56638a` text would fail 4.5:1).
+
+**P4 (failed, with the path to pass):**
+- 2B: a segmented bar in every header reads as an XP bar, and lock icons on gates 5–6 present real money as the prize to unlock (an earlier ladder progress bar was cut as a "grind").
+- 4C: the bar plus its label needs about 330px beside a 145px logo; on phones `.top` is static, not sticky.
+- 3C: it duplicates the Home road and costs the most lines.
+- To pass, re-propose only:
+  - Today's Focus `.ibadge` stats ("Actions today", gate name, "Next check" as uncoloured text)
+  - `id="road"` with hash scrolling
+  - optionally a plain-text header link "Gate 3 of 6 · Practise decisions" on desktop
+  - no locks, no segmented bar outside Home, and no shield mark (3C)
+
+**Before and after (predict card B, ChartExercise `.calls`):**
+- Before: a full-width ghost button reading "**B** Down more than 1 ATR".
+- After: a raised card with a circled "B" badge, the bold title "Down more than 1 ATR" and the subtitle "Close 10 candles out is below the lower line". Once you call, every card adds "Past charts (falling market): 33%".
+
+**Evidence (seat 2A):**
+- Slate rather than pure-black dark themes cut halation (https://smashingmagazine.com/2025/04/inclusive-dark-mode-designing-accessible-dark-themes/).
+- Icons need text labels (https://www.nngroup.com/articles/icon-usability/).
+- Base-rate neglect and anchoring (https://psychologytoday.com/us/blog/one-among-many/201204/anchoring-base-rates; a blog summary, mixed evidence).
+- Outcome bias (Baron & Hershey 1988, https://bear.warrington.ufl.edu/brenner/mar7588/Papers/baron-hershey-jpsp1988.pdf).
+- Goal-gradient (https://business.columbia.edu/faculty/research/goal-gradient-hypothesis-resurrected-purchase-acceleration-illusionary-goal).
+- Multi-column layouts cause missed items (https://baymard.com/blog/avoid-multi-column-forms).
+- No study tests letter-labelled options or bento grids directly.
