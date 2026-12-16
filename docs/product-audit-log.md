@@ -314,3 +314,47 @@ The layout work is done: measured at 360×740, no page scrolls sideways on any r
 **Evidence (seat 2A):** outcome bias (people rate a decision better when it turned out well) — Baron & Hershey 1988 (https://bear.warrington.ufl.edu/brenner/mar7588/Papers/baron-hershey-jpsp1988.pdf), replicated 2023 (https://doaj.org/article/b01e7003c5574b1593d8309a66260878); risk after losses — Thaler & Johnson 1990 (https://pubsonline.informs.org/doi/fpi/10.1287/mnsc.36.6.643), Coval & Shumway 2005 (https://ideas.repec.org/a/bla/jfinan/v60y2005i1p1-34.html); explaining a bias reduces it briefly — Huang & Guenther 2024 (https://www.frontiersin.org/journals/behavioral-economics/articles/10.3389/frbhe.2024.1345875/full); showing ranges helps lay readers without losing trust — van der Bles et al. 2019 (https://pmc.ncbi.nlm.nih.gov/articles/PMC6549952). No literature found on "skip skill" (P5 is sound maths, no evidence base).
 
 **Shipped 2026-12-16 (trainer council winners P5 + P1):** every traded chart now records `gs`, the same `goodSkip()` test skips use (a standard 1.5 ATR stop / 2R trade failed both ways), on the same hidden candles. "Start a new sample" keeps `gs` on archived trades (pure `archiveTrades` / `archiveSkips` in trainer-sim.js). Pure `skipSkill(skips, trades)` compares the two rates (difference ± 2SE); from 30 skips and 30 trades with `gs` (older trades without it don't count) it replaces the skips line: "Charts you skipped were no-trade charts X% of the time; charts you traded, Y%.", counts and range in grey, and "Skipped charts were dull more often than traded ones" (or the reverse) only when the gap is beyond the band, otherwise "Not proven yet". Below the threshold the old skips line stays. P1: pure `quadrant(r, notes, plannedRR)` adds one sentence to the existing coach block (loss = r < −0.05R): "Good process, normal loss…", "Good process, good outcome…", "Won with N warning(s): the win doesn't make it/them safe.", "Warnings and a loss: fix the warnings first." The clean-trade line is no longer green. (The "70% expected to lose" sentence and a warning-count stats row were only in the proposal, never built.) Tests in test_trainer.mjs cover matching classification, the thresholds, reset preservation, all four quadrants and the −0.05R boundary.
+
+## 2026-12-16 — Tradeticum council: full app walkthrough (onboarding, Home "Today", Lesson → Calculator → Trainer → Journal)
+
+**Focus:** friction and drop-off points on the first visit, in Home's Today loop and between tools.
+
+**Proposals:** P1 "Today" follows your road (one "Do next" button from the gates road, Daily a ghost button until Unit 3 starts); P2 lessons hand you the tool (optional `tool` button after passing a quiz); P3 one account, three tools (calculator says it sizes trainer trades; journal default account from the calculator); P4 first trainer trade on a phone ("How it works" open until the first decision, prerequisite line, practice-copy note); P5 a journal that knows your gate (empty-state gate card, form defaults to "practice" before the paper gate).
+
+**Vote tally (+1 / 0 / −1; Expansionist seats count as +1 for their own proposals):**
+
+| | 2A | 2B | 2C | 3A | 3B | 3C | 4A | 4B | 4C | Approve | Vetoes |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| P1 Today follows your road | +1 | +1 | +1 | +1 | +1 | +1 | +1 | +1 | 0 | 11/12 | 0 |
+| P2 Lessons hand you the tool | +1 | 0 | +1 | +1 | +1 | +1 | +1 | +1 | +1 | 11/12 | 0 |
+| P3 One account, three tools | +1 | +1 | 0 | +1 | +1 | +1 | +1 | +1 | +1 | 11/12 | 0 |
+| P4 First trainer trade on a phone | +1 | +1 | +1 | 0 | +1 | 0 | +1 | +1 | 0 | 9/12 | 0 |
+| P5 Journal knows your gate | 0 | −1 | −1 | −1 | 0 | −1 | 0 | −1 | 0 | 3/12 | 5 (2B, 2C, 3A, 3C, 4B) |
+
+**Winners:** P3, P1, P2 (with P4's two smallest lines folded in). Build order P3 → P1 → P2.
+
+**P3 spec (one account):**
+- Calculator (pages.jsx Calc, under the results): one muted line, "Used by the chart trainer ($X risk per trade) and as your journal's default account." with Chart trainer and Journal links.
+- Journal default account (Journal.jsx `blank()` at :194): the latest journal trade's account; if none, the calculator's account **only if the learner has set it** (the Calc store defaults to $1,000 and is written on any edit, so an untouched default must not be counted as checked risk); otherwise empty. Never pre-filled in Real mode. A visible "from your calculator" hint beside the field when it was filled from there. Check whether `calc.acc` is a string or a number (journal fields are strings).
+- Note: this was part of an earlier shipped item ("default from the calculator") that never reached Journal.jsx.
+
+**P1 spec (Today follows the road):**
+- In Home's Today section (pages.jsx:96–99) the filled button follows `road.at`: drill gate → "Risk drills", trainer gate → "Chart trainer", paper gate → "Journal"; at the learn gate the hero's "Continue the path" stays the main action and Today shows no filled button of its own (no duplicate path to lesson 1).
+- Daily challenge stays visible as a ghost button (with its ✓ when done) but is not the main button until `lessonDone(quiz, "candles")`. Daily's draw and scoring are unchanged, so daily scores keep their meaning; the streak counts any activity, so it is not hurt.
+- While the "New here?" card shows (`done === 0`), only one filled button per target on screen (hide either the hero or StartHere duplicate "Start lesson 1"). Today row: at most 1 filled + 2 ghosts, so it fits one line at 360px.
+- Goal done: "Goal done. If you have time: {gate step}" as a link, replacing "Rest or keep going."
+- No new store, no test change.
+
+**P2 spec (lessons hand you the tool, + P4 lines):**
+- Optional lesson field `tool: [route, label]`, shown only after the quiz is passed, as a second button under "Next lesson" (pages.jsx Quiz pass card). Start with two: sizing → `/calc` "Set your account in the calculator →"; plan → `/chart` "Try it in the chart trainer →". Never "go trade" wording; any journal link says "Log a practice or paper trade".
+- test_lesson_slots.mjs checks every `tool` route is a real route.
+- From P4: the trainer's "How it works" opens on phones until the first trade or skip (`open={!TOUCH || first}`; the fold on phones shipped earlier stays for everyone else), and after the first "Log to journal" one line: "Saved as a practice entry; your paper and real stats stay separate." The "read sizing first" line and longer phone intro are cut (the plan lesson comes after the charts unit, and the intro would push the chart below the fold).
+
+**Before and after (Home "Today" for a learner at the drill gate):**
+- Before: filled "Daily challenge", ghost "Risk drills", "Review", "Chart gym"; when the goal is done: "Rest or keep going."
+- After: filled "Risk drills", ghost "Daily challenge" and "Review"; when the goal is done: "Goal done. If you have time: Risk drills →".
+
+**Not passed:**
+- P5 journal knows your gate (3/12; vetoed by 2B, 2C, 3A, 3C, 4B): defaulting hand-typed trades to "practice" files live paper trades under the trainer's mode, which every honesty check except "relabelled" skips and which the paper gate doesn't count, so it would hide early real trading and silently block gate 4; `myRoad()` in gates.js would break that file's "pure, no storage" rule; an empty journal opening on "not yet, you're at gate 1" discourages logging. Revisit only as a one-line empty state ("Trainer trades land here when you tap Log to journal") with the Paper default kept, plus an honesty warning for hand-logged practice rows.
+
+**Evidence (seat 2A):** mastery-based sequencing — Kulik, Kulik & Bangert-Drowns 1990, 108 studies (https://www.academia.edu/81783373/Effectiveness_of_Mastery_Learning_Programs_A_Meta_Analysis); choice overload averages about zero (Scheibehenne et al. 2010, https://abcwest.cogs.indiana.edu/pmwiki/pdf/scheibehenne.options.2010.pdf), so P1 rests on sequencing, not on "fewer choices"; worked example then practice with fading — Renkl (https://openlearning.mit.edu/mit-faculty/research-based-learning-findings/worked-and-faded-examples), adaptive fading (https://link.springer.com/doi/10.1007/s11251-009-9107-8); defaults are sticky — Johnson & Goldstein 2003 (https://doi.org/10.1126/science.1091721), which is why P5's default was vetoed.
