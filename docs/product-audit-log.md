@@ -523,3 +523,19 @@ All five pass: each has 8/12 or more and there are no 2B or 3A vetoes.
 - Goal-gradient (https://business.columbia.edu/faculty/research/goal-gradient-hypothesis-resurrected-purchase-acceleration-illusionary-goal).
 - Multi-column layouts cause missed items (https://baymard.com/blog/avoid-multi-column-forms).
 - No study tests letter-labelled options or bento grids directly.
+
+**Shipped 2026-12-16 (visual overhaul P1, P2, P3):**
+- P1:
+  - Slate-Indigo tokens: `--bg #0b1020`, `--panel #131a2b`, `--raised #1a2338`, `--line #263149`, `--line-strong #6b78a3`, `--accent #8b93ff`, `--primary #4f52d6`. `--blue`/`--blue2` are gone.
+  - Measured contrast: muted on panel 6.85, accent on panel 6.37, white on primary 5.98, line-strong on raised 3.61.
+  - Primary buttons are solid with the shared shadow; ghost buttons, inputs and `.seg` use `--line-strong`. The header has a soft indigo glow.
+  - Every old navy/blue literal is remapped: style.css, the JSX chart colours, `CHART`, theme-color and the manifest.
+  - gen_art.py colours are remapped and 15 brand SVGs regenerated. logo.png and the app-icon PNGs stay brand blue (user decision).
+  - The phone tab bar uses inline line icons (icons.jsx) with its labels.
+  - Copy that named "blue" lines now says "indigo"/"bright".
+- P2: every `.opt` answer is a card with a CSS-counter A/B/C/D badge that becomes ✓/✗ when graded. Selected state is an indigo border and tint.
+  - Predict cards show a title and a one-line subtitle. "Past charts (falling market): X%" appears on all three only after the call, from `RATES`.
+  - The base-rate paragraph merged with the band caption into one line, so option C ends 28px above the tab bar at 360×740 (measured with the chart top at the viewport top).
+- P3: new band.js (a series primitive) shades ±1 ATR over the 10 reveal bars and draws a "NOW" pill; the gold arrow is gone. The caption reads "Shaded band = within 1 ATR (answer C), not a forecast."
+  - Luck vs Skill: new colours (no green trader), end dots, nothing dimmed.
+  - Simulator: neutral paths and an indigo median; the −50% line and the losing-% readout are kept.

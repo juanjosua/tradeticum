@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { createChart } from "lightweight-charts";
 import { loadCandles, pick, rnd, fmt, useStore, num, tapWords, TOUCH, SMOOTH, CHART, CANDLE } from "./util.js";
 import { nextOutcome, baseRates } from "./outcome.js";
+import { bandPrimitive } from "./band.js";
 
 // Auto-checked exercises on real historical charts (coin and date hidden, prices rescaled to start near 100).
 const BARS = 90;
@@ -41,6 +42,7 @@ const KINDS = {
   // predict: freeze the last candle, the learner calls it, then the hidden next candles play. Never graded right/wrong.
   next: { mode: "predict", title: "What happens next?", future: 10, zoom: 35,
     options: ["Up more than 1 ATR", "Down more than 1 ATR", "Stays within ±1 ATR"],
+    subs: ["Closes above the band", "Closes below the band", "Closes inside the band"],
     make: () => ({ prompt: "The last candle is frozen. Where will price close 10 candles from now? Make your call, then watch them play out." }) },
   trend: { mode: "choice", title: "Read the trend", options: ["Uptrend", "Downtrend", "Range"],
     prompt: "Look at the last ~60 candles. Is this market trending up, trending down, or ranging?",
@@ -105,7 +107,7 @@ const KINDS = {
       return { answer: cls, explain: `RSI is ${fmt(r, 1)}. ${["Overbought is not a sell signal on its own — strong trends stay overbought.", "Oversold is not a buy signal on its own — downtrends stay oversold.", "Neutral momentum: no stretch either way."][cls]}` };
     } },
   emafilter: { mode: "choice", title: "Trend filter", ema: 50, options: ["Above a rising 50 EMA — favour longs", "Below a falling 50 EMA — favour shorts", "Mixed — no clear filter"],
-    prompt: "The blue line is the 50 EMA. What does the trend filter say on the last candle?",
+    prompt: "The indigo line is the 50 EMA. What does the trend filter say on the last candle?",
     make(rows, t) {
       const e = ema(rows, 50), up = e.at(-1) > e.at(-11), above = rows.at(-1).close > e.at(-1);
       const cls = above && up ? 0 : !above && !up ? 1 : 2;
@@ -278,7 +280,7 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
     const pane = K.rsi ? 0.45 : K.volume ? 0.28 : 0.08;
     series.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: pane } });
     if (K.volume) {
-      const v = chart.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, color: "#3b5b9a" });
+      const v = chart.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, color: "#56638a" });
       chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } });
       v.setData(ex.rows.map(r => ({ time: r.time, value: r.v })));
     }
@@ -290,19 +292,19 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
       const vals = rsi(ex.rows);
       r.setData(ex.rows.map((x, i) => ({ time: x.time, value: vals[i] })).filter(x => x.value !== null));
       if (ex.marks) r.setMarkers(ex.marks.map(m => ({ time: ex.rows[m.i].time, position: m.below ? "belowBar" : "aboveBar", color: "#f5b942", shape: "circle" })));
-      [70, 30].forEach(lv => r.createPriceLine({ price: lv, color: "#93a4c3", lineStyle: 2, lineWidth: 1, axisLabelVisible: false }));
+      [70, 30].forEach(lv => r.createPriceLine({ price: lv, color: "#98a3bb", lineStyle: 2, lineWidth: 1, axisLabelVisible: false }));
     }
-    if (K.ema) chart.addLineSeries({ color: "#60a5fa", lineWidth: 2, priceLineVisible: false, lastValueVisible: false })
+    if (K.ema) chart.addLineSeries({ color: "#a5b4fc", lineWidth: 2, priceLineVisible: false, lastValueVisible: false })
       .setData(ema(ex.rows, K.ema).map((value, i) => ({ time: ex.rows[i].time, value })));
-    if (K.entryLine) series.createPriceLine({ price: ex.rows.at(-1).close, color: "#0e93fb", title: "entry" });
-    (ex.swing || []).forEach(([p, t]) => series.createPriceLine({ price: p, color: "#93a4c3", lineStyle: 2, title: t }));
+    if (K.entryLine) series.createPriceLine({ price: ex.rows.at(-1).close, color: "#8b93ff", title: "entry" });
+    (ex.swing || []).forEach(([p, t]) => series.createPriceLine({ price: p, color: "#98a3bb", lineStyle: 2, title: t }));
     const last = ex.rows.at(-1).close;
-    if (K.future) [last + ex.atr, last - ex.atr].forEach(price => series.createPriceLine({ price, color: "#93a4c3", lineStyle: 2, lineWidth: 1, axisLabelVisible: false }));
+    if (K.future) series.attachPrimitive(bandPrimitive({ top: last + ex.atr, bottom: last - ex.atr, from: ex.rows.length - 1, to: ex.rows.length - 1 + K.future, fill: "rgba(139,147,255,.08)", label: "NOW" }));
+    if (K.future) [last + ex.atr, last - ex.atr].forEach(price => series.createPriceLine({ price, color: "#6b78a3", lineStyle: 2, lineWidth: 2, axisLabelVisible: false }));
     // keep every marked line on screen: price lines don't count toward autoscale by themselves; predict: room for 2 ATR either way
     const marked = [...(ex.swing || []).map(x => x[0]), ...(K.future ? [last + 2 * ex.atr, last - 2 * ex.atr] : [])];
     if (marked.length) series.applyOptions({ autoscaleInfoProvider: orig => { const r = orig(); if (r?.priceRange) { r.priceRange.minValue = Math.min(r.priceRange.minValue, ...marked); r.priceRange.maxValue = Math.max(r.priceRange.maxValue, ...marked); } return r; } });
     const base = (ex.marks || []).map(m => ({ time: ex.rows[m.i].time, position: m.below ? "belowBar" : "aboveBar", color: "#f5b942", shape: m.below ? "arrowUp" : "arrowDown" }));
-    if (K.future) base.push({ time: ex.rows.at(-1).time, position: "aboveBar", color: "#f5b942", shape: "arrowDown", text: "now" });
     if (base.length) series.setMarkers(base);
     chart.timeScale().fitContent();
     const zoom = ex.zoom || K.zoom;
@@ -354,7 +356,7 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
     if (K.mode === "candle") {
       record({ ok: ex.accept(j), msg: ex.explain });
     } else if (K.mode === "price") {
-      live.current.mark(price, "#93a4c3", "you");
+      live.current.mark(price, "#98a3bb", "you");
       record(ex.check(price));
     } else if (K.mode === "stopsize" && step.stop === undefined) {
       const c = ex.checkStop(price);
@@ -400,9 +402,8 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
       <span className="muted">units</span><button>Check</button></form>}
     {ex && !res && K.mode === "plan" && <p className="muted">{tapWords(step.stop === undefined ? "Click below the entry line for your stop." : `Stop ${fmt(step.stop, 2)} set — now click your target above the entry.`)}</p>}
     {ex && K.mode === "predict" && <>
-      <p className="muted">Dashed lines: 1 ATR above and below the frozen close.</p>
-      {RATES && <p className="muted">Across our charts ({month(RATES.span[0])} – {month(RATES.span[1])}, a mostly falling market), 10 candles later price was up more than 1 ATR {fmt(RATES.A, 0)}%, down more than 1 ATR {fmt(RATES.B, 0)}% and within ±1 ATR {fmt(RATES.C, 0)}% of the time.</p>}
-      <div className="calls">{K.options.map((o, i) => { const p = "ABC"[i]; return <button key={p} className={mine === p ? "" : "ghost"} disabled={!!mine} aria-pressed={mine === p} onClick={() => call(p)}>{keys && <kbd>{i + 1}</kbd>} <b>{p}</b> {o}</button>; })}</div>
+      <p className="muted">Shaded band = within 1 ATR (answer C), not a forecast.{RATES && <> Past charts ({month(RATES.span[0])} – {month(RATES.span[1])}, mostly falling): A {fmt(RATES.A, 0)}% · B {fmt(RATES.B, 0)}% · C {fmt(RATES.C, 0)}%.</>}</p>
+      <div className="calls">{K.options.map((o, i) => { const p = "ABC"[i]; return <button key={p} className="opt" disabled={!!mine} aria-pressed={mine === p} onClick={() => call(p)}><span><b>{o}</b><small className="muted">{K.subs[i]}</small>{mine && RATES && <small className="muted">Past charts (falling market): {fmt(RATES[p], 0)}%</small>}</span>{keys && <kbd>{i + 1}</kbd>}</button>; })}</div>
     </>}
     <div aria-live="polite">{K.mode === "predict"
       ? mine && (res ? <p ref={resEl}>Your call: {K.options["ABC".indexOf(mine)].replace(/^./, c => c.toLowerCase())}. Outcome: {OUT[ex.outcome]}.{score.calls?.n >= 20 && ` Always answering C would have scored ${fmt(score.calls.out.C / score.calls.n * 100, 0)}% on the charts you've seen.`}</p> : <p className="muted">Revealing…</p>)

@@ -18,10 +18,11 @@ const Review = page(() => import("./Review.jsx"));
 const Cheatsheet = page(() => import("./Cheatsheet.jsx"));
 const Achievements = page(() => import("./Achievements.jsx"));
 const Daily = page(() => import("./Daily.jsx"));
+import { Icon } from "./icons.jsx";
 import { api, applyProgress, pushNow, sync, syncState, syncFail, lastSynced, Auth, isDirty, mergeProgress, localProgress } from "./util.js";
 
 // Phones (720px and under): a bottom tab bar replaces the top nav. "More" opens a sheet with every other section.
-const TABS = [["/", "🏠", "Home"], ["/learn", "📚", "Learn"], ["/gym", "🎯", "Gym"], ["/chart", "📈", "Trainer"], ["/journal", "📒", "Journal"]];
+const TABS = [["/", "home", "Home"], ["/learn", "learn", "Learn"], ["/gym", "gym", "Gym"], ["/chart", "trainer", "Trainer"], ["/journal", "journal", "Journal"]];
 const MORE = [["/drills", "Risk drills"], ["/daily", "Daily challenge"], ["/review", "Review & exam"], ["/calc", "Calculator"],
   ["/glossary", "Glossary"], ["/cheatsheet", "Cheat sheet"], ["/achievements", "Achievements"], ["/account", "Account"]];
 function TabBar({ user }) {
@@ -46,8 +47,8 @@ function TabBar({ user }) {
       {MORE.map(([to, label]) => <NavLink key={to} to={to}>{to === "/account" && user ? "👤 " + user : label}</NavLink>)}
       <button className="ghost moreclose" onClick={() => { setOpen(false); btn.current?.focus(); }}>Close</button></nav></div>}
     <nav className="tabbar" aria-label="Main sections">
-      {TABS.map(([to, icon, label]) => <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => isActive || (to === "/learn" && pathname.startsWith("/lesson/")) ? "active" : ""}><span aria-hidden="true">{icon}</span>{label}</NavLink>)}
-      <button ref={btn} className={"tabmore" + (inMore || open ? " active" : "")} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(o => !o)}><span aria-hidden="true">☰</span>More</button>
+      {TABS.map(([to, icon, label]) => <NavLink key={to} to={to} end={to === "/"} className={({ isActive }) => isActive || (to === "/learn" && pathname.startsWith("/lesson/")) ? "active" : ""}><Icon name={icon} />{label}</NavLink>)}
+      <button ref={btn} className={"tabmore" + (inMore || open ? " active" : "")} aria-expanded={open} aria-haspopup="dialog" onClick={() => setOpen(o => !o)}><Icon name="more" />More</button>
     </nav>
   </>;
 }

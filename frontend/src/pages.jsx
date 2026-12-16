@@ -448,8 +448,8 @@ function Sandbox({ preset }) {
     <div className="stats">{o.tiles.map(([val, label]) => <div key={label}><b>{val}</b><span>{label}</span></div>)}</div>
     <svg viewBox={`0 0 250 ${H + 10}`} className="simchart" role="img" aria-label={`Price ruler: entry ${fmt(r.entry)}, stop ${fmt(r.stop)}${hasLiq ? ", liquidation " + r.liqText : ""}`}>
       <g transform="translate(0,5)">
-        <line x1="124" x2="124" y1="0" y2={H} stroke="#334155" strokeWidth="2" />
-        {line(r.entry, "#93a4c3", `Entry $${fmt(r.entry)}`)}
+        <line x1="124" x2="124" y1="0" y2={H} stroke="#263149" strokeWidth="2" />
+        {line(r.entry, "#98a3bb", `Entry $${fmt(r.entry)}`)}
         {line(r.stop, "#f59e0b", `Stop $${fmt(r.stop)}`)}
         {hasLiq && (r.liq === null ? <text x="156" y={y(r.entry) + 4} fill="#ef4444" fontSize="13">Liq. at entry</text>
           : onScale ? <><line x1="98" x2="150" y1={y(r.liq)} y2={y(r.liq)} stroke="#ef4444" strokeWidth="2" strokeDasharray="5 3" />
@@ -475,17 +475,17 @@ function LuckOrSkill() {
   const all = [...lines, ...(yl ? [yl] : [])].flat(), lo = Math.min(-5, ...all), hi = Math.max(5, ...all);
   const W = innerWidth < 720 ? 380 : 700, H = 240, PAD = 22, x = t => t / n * (W - PAD), y = v => H - 8 - (v - lo) / (hi - lo) * (H - 16);
   const path = c => c.map((v, t) => `${t ? "L" : "M"}${x(t).toFixed(1)},${y(v).toFixed(1)}`).join("");
-  const COL = ["#0e93fb", "#f59e0b", "#a78bfa", "#10b981"];
+  const COL = ["#8b93ff", "#f59e0b", "#f472b6", "#38bdf8"]; // no green: a trader's colour must not hint at "right"
   return <>
     <p className="muted">Luck or skill?</p>
     <p>One of these traders has a real edge: <b>+0.15R per trade after fees</b> (40% winners at +2R, 0.05R fees). The other three have none: <b>0R</b>. Which one is skilled?</p>
     <div className="seg" data-n={LUCK.steps.length} role="group" aria-label="Number of trades">{LUCK.steps.map(s => <button key={s} aria-pressed={s === n} onClick={() => setN(s)}>{s} trades</button>)}</div>
     <svg viewBox={`0 0 ${W} ${H}`} className="simchart" role="img" aria-label={`Total R of four traders after ${n} trades`}>
-      <line x1="0" x2={W - PAD} y1={y(0)} y2={y(0)} stroke="#93a4c3" strokeDasharray="4 4" />
-      <text x="4" y={y(0) - 4} fill="#93a4c3" fontSize="11">0R</text>
-      {lines.map((c, i) => <g key={i}><path d={path(c)} fill="none" stroke={COL[i]} strokeWidth={pickd !== null && i === sk ? 3 : 1.8} />
+      <line x1="0" x2={W - PAD} y1={y(0)} y2={y(0)} stroke="#98a3bb" strokeDasharray="4 4" />
+      <text x="4" y={y(0) - 4} fill="#98a3bb" fontSize="11">0R</text>
+      {lines.map((c, i) => <g key={i}><path d={path(c)} fill="none" stroke={COL[i]} strokeWidth={pickd !== null && i === sk ? 3 : 1.8} /><circle cx={x(c.length - 1)} cy={y(c.at(-1))} r="3.5" fill={COL[i]} />
         <text x={W - PAD + 4} y={y(c.at(-1)) + 4} fill={COL[i]} fontSize="13" fontWeight="700">{L[i]}</text></g>)}
-      {yl && <g><path d={path(yl)} fill="none" stroke="#e5e7eb" strokeWidth="2" strokeDasharray="6 4" /><text x={x(yl.length - 1) + 4} y={y(yl.at(-1)) - 4} fill="#e5e7eb" fontSize="12">You</text></g>}
+      {yl && <g><path d={path(yl)} fill="none" stroke="#e5e7eb" strokeWidth="2" strokeDasharray="6 4" /><circle cx={x(yl.length - 1)} cy={y(yl.at(-1))} r="3.5" fill="#e5e7eb" /><text x={x(yl.length - 1) + 4} y={y(yl.at(-1)) - 4} fill="#e5e7eb" fontSize="12">You</text></g>}
     </svg>
     {pickd === null ? <div className="row" role="group" aria-label="Pick the skilled trader">{[...L].map((c, i) => <button key={c} className="ghost" onClick={() => setPick(i)}>{c}</button>)}</div>
       : <div aria-live="polite">

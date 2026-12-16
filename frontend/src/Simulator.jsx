@@ -39,18 +39,18 @@ export default function Simulator() {
     const path = c => c.map((e, t) => `${t ? "L" : "M"}${x(t).toFixed(1)},${y(e).toFixed(1)}`).join("");
     const mid = sim.curves[sim.finals.indexOf(median(sim.finals))];
     chart = <svg viewBox={`0 0 ${W} ${H}`} className="simchart" role="img" aria-label={`${RUNS} simulated equity curves`}>
-      <line x1="0" x2={W} y1={y(1)} y2={y(1)} stroke="#93a4c3" strokeDasharray="4 4" />
+      <line x1="0" x2={W} y1={y(1)} y2={y(1)} stroke="#98a3bb" strokeDasharray="4 4" />
       <line x1="0" x2={W} y1={y(0.5)} y2={y(0.5)} stroke="#ef4444" strokeDasharray="4 4" opacity=".6" />
-      <text x="4" y={y(1) - 4} fill="#93a4c3" fontSize="11">start</text>
+      <text x="4" y={y(1) - 4} fill="#98a3bb" fontSize="11">start</text>
       <text x="4" y={y(0.5) - 4} fill="#ef4444" fontSize="11">−50%</text>
-      {sim.curves.map((c, i) => <path key={i} d={path(c)} fill="none" stroke={c.at(-1) >= 1 ? "#10b981" : "#ef4444"} strokeWidth="1" opacity=".22" />)}
-      <path d={path(mid)} fill="none" stroke="#0e93fb" strokeWidth="2.5" />
+      {sim.curves.map((c, i) => <path key={i} d={path(c)} fill="none" stroke="#6b78a3" strokeWidth="1" opacity=".22" />)}
+      <path d={path(mid)} fill="none" stroke="#8b93ff" strokeWidth="2.5" />
     </svg>;
   }
   const losing = sim && sim.finals.filter(f => f < 1).length / RUNS, ruined = sim && sim.curves.filter(c => Math.min(...c) <= 0.5).length / RUNS;
   return <section className="card">
     <h2 style={{ marginTop: 0 }}>Equity simulator</h2>
-    <p className="muted">{RUNS} traders with the exact same edge, each taking {p.trades || "…"} trades. The spread between them is pure luck. Blue = the median trader; log scale.</p>
+    <p className="muted">{RUNS} traders with the exact same edge, each taking {p.trades || "…"} trades. The spread between them is pure luck. Bright line = the median trader; log scale.</p>
     <div className="form">{fields.map(([k, t]) =>
       <div key={k}><label htmlFor={"s_" + k}>{t}</label><input id={"s_" + k} inputMode="decimal" enterKeyHint="next" value={v[k]} onChange={e => setV({ ...v, [k]: e.target.value })} /></div>)}</div>
     {mine.length >= 10 && wins > 0 && wins < mine.length && <p><button className="ghost" onClick={useMine}>Use my trainer stats</button> <span className="muted">Fills win rate and average win from your {mine.length} current chart-trainer trades (fees already included), so you can see how much luck that edge leaves.</span></p>}

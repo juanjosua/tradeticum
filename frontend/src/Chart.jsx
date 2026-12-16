@@ -36,7 +36,7 @@ function HigherTF({ htf }) {
     const chart = createChart(box.current, { ...CHART, handleScroll: false, handleScale: false,
       timeScale: { tickMarkFormatter: () => "" } });
     chart.addCandlestickSeries(CANDLE).setData(htf.rows);
-    chart.addLineSeries({ color: "#60a5fa", lineWidth: 1, priceLineVisible: false, lastValueVisible: false }).setData(ema(htf.rows, 50));
+    chart.addLineSeries({ color: "#a5b4fc", lineWidth: 1, priceLineVisible: false, lastValueVisible: false }).setData(ema(htf.rows, 50));
     chart.timeScale().fitContent();
     return () => chart.remove();
   }, [htf]);
@@ -69,7 +69,7 @@ export default function Chart() {
   const lines = (s, stop = s.stop) => {
     const c = g.current;
     c.lines.forEach(l => c.series.removePriceLine(l)); c.lines = [];
-    if (s.type === "limit" && s.entry) c.lines.push(c.series.createPriceLine({ price: s.entry, color: "#60a5fa", title: "limit" }));
+    if (s.type === "limit" && s.entry) c.lines.push(c.series.createPriceLine({ price: s.entry, color: "#a5b4fc", title: "limit" }));
     if (stop) c.lines.push(c.series.createPriceLine({ price: stop, color: "#ef4444", title: stop !== s.stop ? "moved stop" : "stop" }));
     if (s.target) c.lines.push(c.series.createPriceLine({ price: s.target, color: "#10b981", title: "target" }));
   };
@@ -100,7 +100,7 @@ export default function Chart() {
     const v = chart.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false });
     chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
     const line = color => chart.addLineSeries({ color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
-    Object.assign(g.current, { chart, series, vol: v, e20: line("#f5b942"), e50: line("#60a5fa"), lines: [] });
+    Object.assign(g.current, { chart, series, vol: v, e20: line("#f5b942"), e50: line("#a5b4fc"), lines: [] });
     chart.subscribeClick(p => {
       const { st: s, game: gm } = g.current;
       if (!p.point || !gm || !["entry", "stop", "target"].includes(s.phase)) return;
@@ -202,11 +202,11 @@ export default function Chart() {
             <button className="ghost" aria-label="Nudge down" onClick={() => setPend(p => p - game.atr / 10)}>▼</button>
             <button onClick={() => choosePrice(pend)}>Confirm</button>{msg && <span className="bad">{msg}</span>}</p>}
     {game?.htf && <p className="row htfrow" style={{ margin: ".5rem 0" }}><button className="ghost" onClick={toggleHtf}>{showHtf ? "Hide" : "Show"} higher timeframe ({game.htf.name})</button>
-      {showHtf && <span className="muted">Same moment on the {game.htf.name} chart, blue = EMA50. Its last candle is still forming.</span>}</p>}
+      {showHtf && <span className="muted">Same moment on the {game.htf.name} chart, indigo line = EMA50. Its last candle is still forming.</span>}</p>}
     {game?.htf && showHtf && <div className="htfwrap"><HigherTF htf={game.htf} /></div>}
     <div className="card tcontrols">
       {err ? <p className="bad">{err}</p> : !game ? "Loading data…" : <>
-        <details className="tinfo" open={!TOUCH}><summary>Last close {fmt(game.entry, 3)} · ATR {fmt(game.atr, 3)} · risk ${fmt(money.usd)}</summary><p>Last close <b>{fmt(game.entry, 3)}</b> · ATR(14) <b>{fmt(game.atr, 3)}</b> · <span className="muted">gold = EMA20, blue = EMA50, bars = volume</span><br />
+        <details className="tinfo" open={!TOUCH}><summary>Last close {fmt(game.entry, 3)} · ATR {fmt(game.atr, 3)} · risk ${fmt(money.usd)}</summary><p>Last close <b>{fmt(game.entry, 3)}</b> · ATR(14) <b>{fmt(game.atr, 3)}</b> · <span className="muted">gold = EMA20, indigo = EMA50, bars = volume</span><br />
           <span className="muted">Account ${fmt(money.acc)}, risk {money.pct}% = <b>${fmt(money.usd)}</b> per trade (from your <Link to="/calc">calculator</Link>)</span></p></details>
         {st.phase === "side" && <div className="row"><button onClick={() => update({ phase: "order", side: "long" })}>Long</button><button className="red" onClick={() => update({ phase: "order", side: "short" })}>Short</button><button className="ghost" onClick={skip}>Skip (no trade)</button></div>}
         {st.phase === "order" && <><p><span className="pill">{st.side.toUpperCase()}</span> How do you enter?</p>
