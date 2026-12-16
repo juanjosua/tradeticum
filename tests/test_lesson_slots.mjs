@@ -10,7 +10,7 @@ const load = (file, from, to, names, args = {}) => {
 };
 const { GENS } = load("../frontend/src/util.js", "export const fmt", s => s.indexOf("\n};", s.indexOf("export const GENS")) + 3, "GENS");
 const { KINDS } = load("../frontend/src/ChartExercise.jsx", "const BARS", s => s.indexOf("export default function"), "KINDS",
-  { fmt: x => String(x), pick: a => a[0], rnd: lo => lo, TOUCH: false });
+  { fmt: x => String(x), pick: a => a[0], rnd: lo => lo, TOUCH: false, SMOOTH: "auto", nextOutcome: () => "C" });
 const fail = m => { console.error("FAIL: " + m); process.exit(1); };
 for (const l of LESSONS) {
   if (l.id === "path" && (l.hook || l.slot)) fail("the first lesson stays plain");

@@ -311,7 +311,7 @@ quiz:[
 {q:"Price tends to move quickly through…", o:["High-volume nodes","Low-volume nodes","VWAP","The POC"], a:1},
 {q:"Why be careful with volume on small exchanges?", o:["It's delayed","It can be inflated by wash trading","It's in a different currency","It's always zero"], a:1}]},
 
-{ id:"momentum", slot:{ after:1, w:"chart:rsi" }, title:"Momentum oscillators and divergence",
+{ id:"momentum", slot:{ after:1, w:"chart:rsi" }, hook:{ q:"RSI is a 0–100 gauge of recent buying strength; above 70 is called overbought. In our charts (Mar 2024 – Dec 2026, a mostly falling market), when RSI was above 70, how often was price down more than 1 ATR ten candles later?", o:["About 5%", "About 30%", "About 60%", "About 85%"], a:1, why:"About 30%, close to the 33% for any candle. Overbought alone did not predict a drop: wait for structure to break before acting on it." }, title:"Momentum oscillators and divergence",
 body:`
 <p>Oscillators measure the <b>speed</b> of price moves. Used well they show strength, exhaustion and hidden weakness.</p>
 <h3>RSI (14)</h3>
@@ -355,7 +355,7 @@ quiz:[
 {q:"Is 50% a Fibonacci ratio?", o:["Yes","No, but traders watch it","Only on BTC","Only on weekly charts"], a:1},
 {q:"A 61.8% retracement lines up with prior resistance-turned-support and the 50 MA. This is…", o:["Confluence — a stronger zone","Meaningless","A reason to skip","A guaranteed bounce from that level"], a:0}]},
 
-{ id:"theories", slot:{ after:1, w:"chart:trend" }, title:"Classic market theories: Dow, Wyckoff, Elliott",
+{ id:"theories", slot:{ after:1, w:"chart:trend" }, hook:{ q:"Dow says trends persist. In our charts (Mar 2024 – Dec 2026, a mostly falling market), after price rose more than 3 ATR in 20 candles, how often did it rise more than another 1 ATR over the next 10?", o:["About 10%", "About 27%", "About 60%", "About 90%"], a:1, why:"About 27%, barely above the 24% for any candle. A strong run alone is no edge; in this falling sample the next move was more often down (35%)." }, title:"Classic market theories: Dow, Wyckoff, Elliott",
 body:`
 <p>Professional technicians learn the classic theories — not as gospel, but because their ideas run through everything else.</p>
 <h3>Dow Theory (1900s)</h3>

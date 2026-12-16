@@ -131,7 +131,7 @@ quiz:[
 {q:"Daily trend is strongly up. On 5m you see a bearish candle. Sensible reading?", o:["Short immediately","Noise against the bigger trend — look for longs on pullbacks","Close all positions","The daily trend has now turned down, so switch to shorting rallies"], a:1},
 {q:"Why do beginners often do better on higher timeframes?", o:["A higher win rate is guaranteed because the signals are slower","Less noise, fewer trades, fewer fees, more time to think","Exchanges charge less","Indicators work only there"], a:1}]},
 
-{ id:"structure", slot:{ after:1, w:"chart:trend" }, unit:"3 · Reading charts", title:"Market structure: trends and ranges",
+{ id:"structure", slot:{ after:1, w:"chart:next" }, unit:"3 · Reading charts", title:"Market structure: trends and ranges",
 body:`
 <p>Price moves in swings. Label the swing highs and lows and the trend reveals itself.</p>
 <ul><li><b>Uptrend</b>: higher highs (HH) and higher lows (HL).</li>

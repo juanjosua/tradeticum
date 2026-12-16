@@ -48,7 +48,8 @@ export default function Gym() {
       <table className="jtable"><thead><tr><th>Skill</th><th>Tries</th><th>Accuracy</th><th>Lesson</th></tr></thead>
         <tbody>{skills.map(([k, n, ok]) => <tr key={k}>
           <td><a href="#" onClick={e => { e.preventDefault(); next(k); goTo(document.querySelector(".practice")); }}>{NAMES[k]}</a></td>
-          <td>{n}</td><td className={!n ? "muted" : ok / n >= 0.8 ? "good" : ok / n < 0.5 ? "bad" : ""}>{n ? fmt(ok / n * 100, 0) + "%" : "not tried"}</td><td><Link to={`/lesson/${SKILL_LESSON[k]}`}>Read →</Link></td></tr>)}</tbody></table>
+          <td>{n}</td><td className={!n ? "muted" : ok / n >= 0.8 ? "good" : ok / n < 0.5 ? "bad" : ""}>{n ? fmt(ok / n * 100, 0) + "%" : "not tried"}</td><td><Link to={`/lesson/${SKILL_LESSON[k]}`}>Read →</Link></td></tr>)}
+          {score.calls?.n > 0 && <tr><td>Predict next candles</td><td>{score.calls.n}</td><td className="muted">not graded</td><td><Link to="/lesson/structure">Read →</Link></td></tr>}</tbody></table>
     </section>
   </>;
 }

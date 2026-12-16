@@ -31,6 +31,7 @@ const tradeKey = t => t.id ?? JSON.stringify(t);
 // Combines this device's copy (a) with the server's (b) when they may differ: on login, and when this device has unsynced changes.
 // Where the same item differs, a (this device, where the latest change was made) wins.
 export function mergeProgress(a = {}, b = {}) {
+  const cxN = c => (c?.n ?? 0) + (c?.calls?.n ?? 0); // predict calls live outside n but must survive sync
   const quiz = { ...a.quiz };
   Object.entries(b.quiz || {}).forEach(([k, v]) => quiz[k] = Math.max(quiz[k] ?? 0, v));
   const seen = new Set((a.trades || []).map(tradeKey));
@@ -52,7 +53,7 @@ export function mergeProgress(a = {}, b = {}) {
     mastery: { first: { ...b.mastery?.first, ...a.mastery?.first },
       q: Object.fromEntries([...new Set([...Object.keys(a.mastery?.q || {}), ...Object.keys(b.mastery?.q || {})])].map(k => { const x = a.mastery?.q?.[k], y = b.mastery?.q?.[k]; return [k, !y || (x && x[0] >= y[0]) ? x : y]; })) },
     exam: (a.exam?.best ?? -1) >= (b.exam?.best ?? -1) ? a.exam : b.exam,
-    chartex: (a.chartex?.n ?? 0) >= (b.chartex?.n ?? 0) ? a.chartex : b.chartex,
+    chartex: cxN(a.chartex) >= cxN(b.chartex) ? a.chartex : b.chartex,
     // a trade deleted on this device stays deleted even if the server still has it
     journal: [...(a.journal || []), ...(b.journal || []).filter(j => !(a.journal || []).some(x => x.id === j.id) && !(a.deleted || []).some(x => x.id === j.id))],
     practice: Object.fromEntries([...new Set([...Object.keys(a.practice || {}), ...Object.keys(b.practice || {})])]

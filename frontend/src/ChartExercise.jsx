@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createChart } from "lightweight-charts";
-import { loadCandles, pick, rnd, fmt, useStore, num, tapWords, TOUCH } from "./util.js";
+import { loadCandles, pick, rnd, fmt, useStore, num, tapWords, TOUCH, SMOOTH } from "./util.js";
+import { nextOutcome, baseRates } from "./outcome.js";
 
 // Auto-checked exercises on real historical charts (coin and date hidden, prices rescaled to start near 100).
 const BARS = 90;
@@ -37,6 +38,10 @@ const argmax = (rows, f) => rows.reduce((b, r, i) => (f(r) > f(rows[b]) ? i : b)
 // ---------- exercise kinds ----------
 // make(rows, target) returns the exercise (or null to try another chart). mode: choice | candle | price | stopsize | plan
 const KINDS = {
+  // predict: freeze the last candle, the learner calls it, then the hidden next candles play. Never graded right/wrong.
+  next: { mode: "predict", title: "What happens next?", future: 10, zoom: 35,
+    options: ["Up more than 1 ATR", "Down more than 1 ATR", "Stays within ±1 ATR"],
+    make: () => ({ prompt: "The last candle is frozen. Where will price close 10 candles from now? Make your call, then watch them play out." }) },
   trend: { mode: "choice", title: "Read the trend", options: ["Uptrend", "Downtrend", "Range"],
     prompt: "Look at the last ~60 candles. Is this market trending up, trending down, or ranging?",
     make(rows, t) {
@@ -216,15 +221,21 @@ export const seededPick = (seed, list) => seeded(seed, () => list[Math.floor(Mat
 function makeExercise(C, kind) {
   const K = KINDS[kind], keys = Object.keys(C), target = K.options ? rnd(0, K.options.length - 1) : 0;
   for (let tries = 0; tries < 600; tries++) {
-    const t = tries < 400 ? target : rnd(0, (K.options?.length || 1) - 1); // fall back to any answer if the wanted one is rare
-    const raw = C[pick(keys)], i0 = rnd(0, raw.length - BARS - 1), k = 100 / raw[i0][4];
+    // predict kinds take the window as drawn: steering towards a target answer would fake the outcome mix
+    const t = K.future ? 0 : tries < 400 ? target : rnd(0, (K.options?.length || 1) - 1); // fall back to any answer if the wanted one is rare
+    const raw = C[pick(keys)], i0 = rnd(0, raw.length - BARS - (K.future || 1)), k = 100 / raw[i0][4];
     const n = TOUCH && K.mode === "candle" ? 40 : BARS; // a phone-width chart can't fit 90 tappable candles
-    const rows = raw.slice(i0, i0 + n).map(([time, o, h, l, c, v]) => ({ time, open: o * k, high: h * k, low: l * k, close: c * k, v }));
+    const conv = ([time, o, h, l, c, v]) => ({ time, open: o * k, high: h * k, low: l * k, close: c * k, v });
+    const rows = raw.slice(i0, i0 + n).map(conv);
     const ex = K.make(rows, t);
+    if (ex && K.future) return { ...ex, rows, future: raw.slice(i0 + n, i0 + n + K.future).map(conv), outcome: nextOutcome(raw, i0 + n - 1), atr: atr(rows) };
     if (ex) return { ...ex, rows };
   }
   return null;
 }
+let RATES; // base rates for the predict exercise, computed once from the bundled charts
+const OUT = { A: "rose more than 1 ATR", B: "fell more than 1 ATR", C: "stayed within ±1 ATR" };
+const month = t => new Date(t * 1000).toLocaleString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 
 export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
   const K = KINDS[kind];
@@ -235,13 +246,26 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
   const [step, setStep] = useState({}); // stop/target picks and size input for multi-step kinds
   const [size, setSize] = useState("");
   const [pend, setPend] = useState(null); // touch: {j} or {price} tapped but not yet confirmed
-  const [, setScore] = useStore("chartex", { n: 0, ok: 0 });
+  const [score, setScore] = useStore("chartex", { n: 0, ok: 0 });
+  const [mine, setMine] = useState(null); // predict: the learner's locked call (A/B/C)
+  const resEl = useRef();
 
   const record = r => { setRes(r); onDone?.(r); setScore(c => { const mine = c.k?.[kind] || [0, 0]; return { n: c.n + 1, ok: c.ok + (r.ok ? 1 : 0), k: { ...c.k, [kind]: [mine[0] + 1, mine[1] + (r.ok ? 1 : 0)] } }; }); live.current.reveal?.(); };
+  // predict kinds: lock the call, play the hidden candles, then show the outcome. Kept out of n/ok/k so it never counts as accuracy.
+  const call = p => {
+    if (mine || res) return;
+    setMine(p);
+    live.current.play(() => {
+      const o = ex.outcome, z = { A: 0, B: 0, C: 0 };
+      setScore(c => { const cl = c.calls || { n: 0, out: z, pick: z }; return { ...c, calls: { n: cl.n + 1, out: { ...cl.out, [o]: cl.out[o] + 1 }, pick: { ...cl.pick, [p]: cl.pick[p] + 1 } } }; });
+      setRes({ ok: true }); onDone?.({ ok: true });
+    });
+  };
   const next = () => loadCandles().then(C => {
+    if (K.future) RATES ??= baseRates(C, BARS - 1);
     const e = seed ? seeded(seed, () => makeExercise(C, kind)) : makeExercise(C, kind);
     if (!e) throw new Error("no exercise");
-    setEx(e); setErr(""); setRes(null); setStep({}); setSize(""); setPend(null);
+    setEx(e); setErr(""); setRes(null); setMine(null); setStep({}); setSize(""); setPend(null);
   }).catch(() => setErr("Could not load this exercise — reload the page to try again."));
   useEffect(() => { next(); }, [kind]);
 
@@ -249,7 +273,7 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
     if (!ex) return;
     const chart = createChart(box.current, { autoSize: true, layout: { background: { color: "#0f1b35" }, textColor: "#93a4c3" },
       grid: { vertLines: { color: "#1a2b52" }, horzLines: { color: "#1a2b52" } },
-      timeScale: { tickMarkFormatter: () => "", rightOffset: 4 }, localization: { timeFormatter: () => "" }, handleScroll: false, handleScale: false });
+      timeScale: { tickMarkFormatter: () => "", rightOffset: K.future ? 12 : 4, shiftVisibleRangeOnNewBar: !K.future }, localization: { timeFormatter: () => "" }, handleScroll: false, handleScale: false });
     const series = chart.addCandlestickSeries({ upColor: "#10b981", downColor: "#ef4444", wickUpColor: "#10b981", wickDownColor: "#ef4444", borderVisible: false });
     series.setData(ex.rows);
     const pane = K.rsi ? 0.45 : K.volume ? 0.28 : 0.08;
@@ -273,18 +297,26 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
       .setData(ema(ex.rows, K.ema).map((value, i) => ({ time: ex.rows[i].time, value })));
     if (K.entryLine) series.createPriceLine({ price: ex.rows.at(-1).close, color: "#0e93fb", title: "entry" });
     (ex.swing || []).forEach(([p, t]) => series.createPriceLine({ price: p, color: "#93a4c3", lineStyle: 2, title: t }));
-    // keep every marked line on screen: price lines don't count toward autoscale by themselves
-    const marked = (ex.swing || []).map(x => x[0]);
+    const last = ex.rows.at(-1).close;
+    if (K.future) [last + ex.atr, last - ex.atr].forEach(price => series.createPriceLine({ price, color: "#93a4c3", lineStyle: 2, lineWidth: 1, axisLabelVisible: false }));
+    // keep every marked line on screen: price lines don't count toward autoscale by themselves; predict: room for 2 ATR either way
+    const marked = [...(ex.swing || []).map(x => x[0]), ...(K.future ? [last + 2 * ex.atr, last - 2 * ex.atr] : [])];
     if (marked.length) series.applyOptions({ autoscaleInfoProvider: orig => { const r = orig(); if (r?.priceRange) { r.priceRange.minValue = Math.min(r.priceRange.minValue, ...marked); r.priceRange.maxValue = Math.max(r.priceRange.maxValue, ...marked); } return r; } });
     const base = (ex.marks || []).map(m => ({ time: ex.rows[m.i].time, position: m.below ? "belowBar" : "aboveBar", color: "#f5b942", shape: m.below ? "arrowUp" : "arrowDown" }));
+    if (K.future) base.push({ time: ex.rows.at(-1).time, position: "aboveBar", color: "#f5b942", shape: "arrowDown", text: "now" });
     if (base.length) series.setMarkers(base);
     chart.timeScale().fitContent();
     const zoom = ex.zoom || K.zoom;
-    if (zoom) chart.timeScale().setVisibleLogicalRange({ from: ex.rows.length - zoom, to: ex.rows.length + 3 }); // close-up so a 1-ATR stop is readable
+    if (zoom) chart.timeScale().setVisibleLogicalRange({ from: ex.rows.length - zoom, to: ex.rows.length + (K.future ? 12 : 3) }); // close-up so a 1-ATR stop is readable
     const picks = [];
     const mark = (price, color, title) => picks.push(series.createPriceLine({ price, color, title }));
     Object.assign(live.current, {
       series, mark, base, pendLine: null, pendMarked: false,
+      play: done => { // 150 ms a candle; all at once for reduced motion
+        if (SMOOTH === "auto") { ex.future.forEach(r => series.update(r)); return done(); }
+        let k = 0;
+        live.current.tick = setInterval(() => { series.update(ex.future[k++]); if (k === ex.future.length) { clearInterval(live.current.tick); done(); } }, 150);
+      },
       reveal: () => {
         (ex.lines || []).forEach(([p, c, t]) => series.createPriceLine({ price: p, color: c, title: t, lineStyle: 2 }));
         const at = ex.best ?? ex.pivot;
@@ -293,7 +325,7 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
       },
     });
     chart.subscribeClick(p => live.current.onClick?.(p));
-    return () => chart.remove();
+    return () => { clearInterval(live.current.tick); chart.remove(); };
   }, [ex]);
 
   // click handling reads the latest state through a ref
@@ -338,11 +370,12 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
 
   // keyboard: 1/2/3 answer multiple-choice exercises (only where one exercise owns the page, e.g. the gym)
   useEffect(() => {
-    if (!keys || !ex || res || K.mode !== "choice") return;
-    const h = e => { const i = +e.key - 1; if (!e.ctrlKey && !e.metaKey && !e.altKey && !["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName) && i >= 0 && i < K.options.length) record({ ok: i === ex.answer, msg: ex.explain }); };
+    if (!keys || !ex || res || mine || !["choice", "predict"].includes(K.mode)) return;
+    const h = e => { const i = +e.key - 1; if (!e.ctrlKey && !e.metaKey && !e.altKey && !["INPUT", "TEXTAREA", "SELECT"].includes(e.target.tagName) && i >= 0 && i < K.options.length) K.mode === "predict" ? call("ABC"[i]) : record({ ok: i === ex.answer, msg: ex.explain }); };
     addEventListener("keydown", h);
     return () => removeEventListener("keydown", h);
-  }, [keys, ex, res]);
+  }, [keys, ex, res, mine]);
+  useEffect(() => { if (res && K.mode === "predict") resEl.current?.scrollIntoView({ behavior: SMOOTH, block: "nearest" }); }, [res]);
 
   const checkSize = e => {
     e.preventDefault();
@@ -367,7 +400,14 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
       <input value={size} onChange={e => setSize(e.target.value)} inputMode="decimal" enterKeyHint="go" style={{ maxWidth: 140 }} aria-label="Position size" autoFocus={!TOUCH} />
       <span className="muted">units</span><button>Check</button></form>}
     {ex && !res && K.mode === "plan" && <p className="muted">{tapWords(step.stop === undefined ? "Click below the entry line for your stop." : `Stop ${fmt(step.stop, 2)} set — now click your target above the entry.`)}</p>}
-    <div aria-live="polite">{res && <p><b className={res.ok ? "good" : "bad"}>{res.ok ? "Correct." : "Not quite."}</b> {res.msg}</p>}</div>
+    {ex && K.mode === "predict" && <>
+      <p className="muted">Dashed lines: 1 ATR above and below the frozen close.</p>
+      {RATES && <p className="muted">Across our charts ({month(RATES.span[0])} – {month(RATES.span[1])}, a mostly falling market), 10 candles later price was up more than 1 ATR {fmt(RATES.A, 0)}%, down more than 1 ATR {fmt(RATES.B, 0)}% and within ±1 ATR {fmt(RATES.C, 0)}% of the time.</p>}
+      <div className="calls">{K.options.map((o, i) => { const p = "ABC"[i]; return <button key={p} className={mine === p ? "" : "ghost"} disabled={!!mine} aria-pressed={mine === p} onClick={() => call(p)}>{keys && <kbd>{i + 1}</kbd>} <b>{p}</b> {o}</button>; })}</div>
+    </>}
+    <div aria-live="polite">{K.mode === "predict"
+      ? mine && (res ? <p ref={resEl}>Your call: {K.options["ABC".indexOf(mine)].replace(/^./, c => c.toLowerCase())}. Outcome: {OUT[ex.outcome]}.{score.calls?.n >= 20 && ` Always answering C would have scored ${fmt(score.calls.out.C / score.calls.n * 100, 0)}% on the charts you've seen.`}</p> : <p className="muted">Revealing…</p>)
+      : res && <p><b className={res.ok ? "good" : "bad"}>{res.ok ? "Correct." : "Not quite."}</b> {res.msg}</p>}</div>
     {(res || err) && !seed && !hideNext && <button onClick={next}>New chart</button>}
   </div>;
 }
