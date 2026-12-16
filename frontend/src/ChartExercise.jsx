@@ -273,7 +273,7 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
     if (!ex) return;
     const chart = createChart(box.current, { autoSize: true, layout: { background: { color: "#0f1b35" }, textColor: "#93a4c3" },
       grid: { vertLines: { color: "#1a2b52" }, horzLines: { color: "#1a2b52" } },
-      timeScale: { tickMarkFormatter: () => "", rightOffset: K.future ? 12 : 4, shiftVisibleRangeOnNewBar: !K.future }, localization: { timeFormatter: () => "" }, handleScroll: false, handleScale: false });
+      timeScale: { tickMarkFormatter: () => "", rightOffset: K.future ? 12 : 4, shiftVisibleRangeOnNewBar: !K.future, lockVisibleTimeRangeOnResize: true }, localization: { timeFormatter: () => "" }, handleScroll: false, handleScale: false });
     const series = chart.addCandlestickSeries({ upColor: "#10b981", downColor: "#ef4444", wickUpColor: "#10b981", wickDownColor: "#ef4444", borderVisible: false });
     series.setData(ex.rows);
     const pane = K.rsi ? 0.45 : K.volume ? 0.28 : 0.08;
