@@ -60,7 +60,7 @@ function StartHere({ fresh }) {
       <li><b>Practise decisions</b> — the <Link to="/chart">chart trainer</Link> shows real past charts with the coin hidden. Aim for 100+ trades whose expectancy stays above zero after subtracting 2 standard errors.</li>
       <li><b>Keep a record</b> — log trades and weekly reviews in the <Link to="/journal">journal</Link>. Real money only after the numbers prove an edge.</li>
     </ol>
-    <p className="row"><Link className="btn" to={`/lesson/${LESSONS[0].id}`}>Start lesson 1</Link><button className="ghost" onClick={() => { localStorage.setItem("tt_hideintro", "1"); setHide(true); }}>Got it, hide this</button>
+    <p className="row"><Link className="btn ghostbtn" to={`/lesson/${LESSONS[0].id}`}>Start lesson 1</Link><button className="ghost" onClick={() => { localStorage.setItem("tt_hideintro", "1"); setHide(true); }}>Got it, hide this</button>
       <span className="muted">Want progress on all your devices? <Link to="/account">Create a free account</Link>.</span></p>
   </section>;
 }
@@ -78,6 +78,10 @@ export function Home() {
   const spots = weakSpots({ missed: read("missed", []), quizLen: Object.fromEntries(LESSONS.map(l => [l.id, l.quiz.length])), drillK: d.k, chartK: cx.k, trades: t });
   const road = gates({ lessonsPassed: done, lessonsTotal: LESSONS.length, examBest: exam?.best ?? null, drill: d, trainerR: t.map(x => x.r), paper: closed("paper"), real: closed("real"), warnings: honesty(journalRows(read("journal", [])), today(), deletedRows(read("deleted", []))).length }, edgeStats);
   const returning = done > 0 || Object.keys(act).length > 0;
+  // Today's one filled button follows the gate; while still in lessons the hero's button is the only primary (risk before charts: Daily never leads)
+  const TOOL = { drill: ["/drills", "Risk drills"], trainer: ["/chart", "Chart trainer"], paper: ["/journal", "Journal"], real: ["/journal", "Journal"], scale: ["/journal", "Journal"] };
+  const tool = TOOL[road.list[road.at]?.id], step = tool || (next ? [`/lesson/${next.id}`, next.title] : ["/review?mode=exam", "the final exam"]);
+  const daily = read("daily", {})[today()], dailyDone = daily && Object.keys(daily).length === 5;
   return <div className={returning ? "home returning" : "home"}>
     <section className="hero">
       <div>
@@ -94,9 +98,10 @@ export function Home() {
     <section className="card today">
       <div>
         <h2 style={{ margin: 0 }}>Today</h2>
-        <p className="muted" style={{ margin: ".2rem 0 .6rem" }}>{todayN >= DAILY_GOAL ? "Daily goal done — nice. Rest or keep going." : `${DAILY_GOAL - Math.min(todayN, DAILY_GOAL)} more actions to hit today's goal.`} Streak: <b>{st} {st === 1 ? "day" : "days"}</b></p>
+        <p className="muted" style={{ margin: ".2rem 0 .6rem" }}>{todayN >= DAILY_GOAL ? <>Goal done. If you have time: <Link to={step[0]}>{step[1]} →</Link></> : `${DAILY_GOAL - Math.min(todayN, DAILY_GOAL)} more actions to hit today's goal.`} Streak: <b>{st} {st === 1 ? "day" : "days"}</b></p>
         <div className="goalbar"><span style={{ width: `${Math.min(100, todayN / DAILY_GOAL * 100)}%` }} /></div>
-        <p className="row" style={{ marginTop: ".8rem" }}><Link className="btn" to="/daily">{read("daily", {})[today()] && Object.keys(read("daily", {})[today()]).length === 5 ? "Daily challenge ✓" : "Daily challenge"}</Link><Link className="btn ghostbtn" to="/gym">Chart gym</Link><Link className="btn ghostbtn" to="/review">Mixed review</Link><Link className="btn ghostbtn" to="/drills">Risk drills</Link></p>
+        <p className="row" style={{ marginTop: ".8rem" }}>{tool && <Link className="btn" to={tool[0]}>{tool[1]}</Link>}
+          <Link className="btn ghostbtn" to="/daily" aria-label={dailyDone ? "Daily challenge, done" : "Daily challenge"}>{dailyDone ? "Daily ✓" : "Daily"}</Link><Link className="btn ghostbtn" to="/review" aria-label="Mixed review">Review</Link></p>
       </div>
       <Heatmap act={act} />
     </section>
@@ -204,7 +209,8 @@ function Quiz({ lesson, next }) {
       </div>;
     })}
     {answered === n && <div className="card"><b className={right / n >= PASS ? "good" : "bad"}>{right} / {n}</b> — {right / n >= PASS ? "lesson passed." : "re-read and try again."} <button className="ghost" onClick={() => { localStorage.removeItem("tt_quizdraft"); setPicks({}); setAttempt(a => a + 1); setTimeout(() => document.getElementById("quiz")?.scrollIntoView({ behavior: SMOOTH }), 50); }}>Retry</button>
-      {right / n >= PASS && <Link className="btn nextlesson" to={next ? `/lesson/${next.id}` : "/chart"}>{next ? `Next lesson: ${next.title} →` : "All lessons done — go practise →"}</Link>}</div>}
+      {right / n >= PASS && <Link className="btn nextlesson" to={next ? `/lesson/${next.id}` : "/chart"}>{next ? `Next lesson: ${next.title} →` : "All lessons done — go practise →"}</Link>}
+      {right / n >= PASS && lesson.tool && <Link className="btn ghostbtn nextlesson" to={lesson.tool[0]}>{lesson.tool[1]}</Link>}</div>}
   </>;
 }
 
@@ -581,8 +587,9 @@ export function Calc() {
       <p className="muted">Stop first, size second. Liquidation uses isolated margin with 0.5% maintenance margin (approximate).</p>
     </PageHero>
     <div className="card form">{fields.map(([k, t]) =>
-      <div key={k}><label htmlFor={"c_" + k}>{t}</label><input id={"c_" + k} inputMode="decimal" enterKeyHint="next" value={v[k] ?? ""} onChange={e => setV({ ...v, [k]: e.target.value })} /></div>)}</div>
-    <div className="card">{out}</div>
+      <div key={k}><label htmlFor={"c_" + k}>{t}</label><input id={"c_" + k} inputMode="decimal" enterKeyHint="next" value={v[k] ?? ""} onChange={e => setV({ ...v, [k]: e.target.value, ...(k === "acc" && { accSet: true }) })} /></div>)}</div>
+    <div className="card">{out}
+      {acc > 0 && risk > 0 && risk <= 100 && <p className="muted">Used by the <Link to="/chart">chart trainer</Link> (${fmt(acc * risk / 100)} risk per trade) and as your <Link to="/journal">journal</Link>'s default account.</p>}</div>
     <Simulator />
   </>;
 }

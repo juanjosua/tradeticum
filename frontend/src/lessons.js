@@ -50,7 +50,7 @@ quiz:[
 {q:"Why stop after 3 losses in a row on a day?", o:["The market is closed","Losing streaks make decisions worse (tilt)","Exchanges limit trades","It improves win rate mathematically"], a:1, why:"It is a behavioural safety rule: tilted traders size up and break rules."},
 {q:"Which risk per trade is reasonable for a learner?", o:["0.5–1%","5% (to grow faster)","10%","25%"], a:0}]},
 
-{ id:"sizing", slot:{ after:1, w:"sandbox:sizing" }, unit:"2 · Risk first", title:"Position sizing — the one formula you must know",
+{ id:"sizing", slot:{ after:1, w:"sandbox:sizing" }, tool:["/calc", "Set your account in the calculator →"], unit:"2 · Risk first", title:"Position sizing — the one formula you must know",
 body:`
 <p>You do not choose a position size by feel. You choose <b>where the trade is wrong</b> (the stop), then size so that being wrong costs exactly your risk.</p>
 <div class="key"><b>Size (in coins) = Risk in $ ÷ |Entry − Stop|</b><br>Position value = Size × Entry</div>
@@ -205,7 +205,7 @@ quiz:[
 {q:"A setup with nearby resistance only 0.8R away is…", o:["Great","Poor — not enough room to target","Neutral","Better with leverage to make the small move worth it"], a:1},
 {q:"Best approach as a beginner?", o:["Trade every setup you read about","Master one setup first","Use only indicators","Copy signals"], a:1}]},
 
-{ id:"plan", slot:{ after:1, w:"scen" }, unit:"4 · Trading", title:"The trade plan and checklist",
+{ id:"plan", slot:{ after:1, w:"scen" }, tool:["/chart", "Try it in the chart trainer →"], unit:"4 · Trading", title:"The trade plan and checklist",
 body:`
 <p>Decide everything <b>before</b> you click. In a live trade your brain is the worst analyst you have.</p>
 <h3>Pre-trade checklist</h3>

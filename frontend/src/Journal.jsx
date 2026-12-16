@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useStore, fmt, today, num, edgeStats, modeOf, tradeR, journalRows, deletedRows, TOUCH, SMOOTH } from "./util.js";
+import { useStore, read, fmt, today, num, edgeStats, modeOf, tradeR, journalRows, deletedRows, TOUCH, SMOOTH } from "./util.js";
 import { honesty, exitKept, stamp } from "./gates.js";
 export { modeOf, tradeR };
 import { PageHero, EdgeGate } from "./pages.jsx";
@@ -10,6 +10,8 @@ const CHECKS = ["Higher-timeframe bias clear", "One of my setups", "Entry and or
   "Target ≥ 2R before the next level", "Size from the formula, liquidation far away", "No news / funding / event risk", "Calm — no revenge, under daily limit"];
 const blank = (account = "") => ({ account, date: today(), coin: "", side: "long", setup: "", tf: "4h", mode: "paper", entry: "", stop: "", target: "", size: "", exit: "", fees: "", emotion: 3, followed: true, notes: "", checks: [] });
 
+// The calculator's account, only if the learner set it: its built-in $1,000 is saved on any edit and isn't a real account.
+const calcAccount = () => { const c = read("calc", null); return c && num(c.acc) > 0 && (c.accSet || num(c.acc) !== 1000) ? String(num(c.acc)) : ""; };
 const MODES = { practice: "Practice (trainer)", paper: "Paper (live, no money)", real: "Real money" };
 const pnl = t => { const dir = t.side === "short" ? -1 : 1; return t.exit === "" || !t.size ? null : (num(t.exit) - num(t.entry)) * dir * num(t.size) - (num(t.fees) || 0); };
 
@@ -87,7 +89,7 @@ function Weekly({ list }) {
 const DRAFT = "tt_journaldraft";
 const loadDraft = () => { try { return JSON.parse(localStorage.getItem(DRAFT)); } catch { return null; } };
 
-function Form({ start, onSave, onCancel, onDelete }) {
+function Form({ start, onSave, onCancel, onDelete, fromCalc }) {
   const [t, setT] = useState(() => { const d = loadDraft(); return d && (d.id || null) === (start.id || null) ? d : start; }), ref = useRef(null);
   const changed = JSON.stringify(t) !== JSON.stringify(start);
   useEffect(() => { if (changed) localStorage.setItem(DRAFT, JSON.stringify(t)); }, [t]);
@@ -103,7 +105,7 @@ function Form({ start, onSave, onCancel, onDelete }) {
   const clean = () => ({ ...t, ...Object.fromEntries(NUMS.map(k => [k, String(t[k]).trim() === "" ? "" : String(num(t[k]))])) });
   const real = modeOf(t) === "real";
   const F = (k, label, props = {}) => <label>{label}<input value={t[k]} onChange={set(k)} enterKeyHint="next" {...props} /></label>;
-  const account = F("account", "Account size $", { inputMode: "decimal", placeholder: "for risk %" }); // real trades need it for the risk-% gate
+  const account = F("account", fromCalc && t.account === fromCalc ? "Account size $ (from your calculator)" : "Account size $", { inputMode: "decimal", placeholder: "for risk %" }); // real trades need it for the risk-% gate
   const nextField = e => { // phone keyboards' Enter would submit the half-filled form: move on instead
     if (!TOUCH || e.key !== "Enter" || e.target.tagName !== "INPUT") return;
     const f = [...e.currentTarget.querySelectorAll("input:not([type=checkbox]):not([type=range]), select, textarea")].filter(x => !x.closest("details:not([open])")), n = f[f.indexOf(e.target) + 1];
@@ -114,7 +116,7 @@ function Form({ start, onSave, onCancel, onDelete }) {
       {F("date", "Date", { type: "date", required: true })}
       {F("coin", "Coin", { placeholder: "BTC", required: true, autoCapitalize: "characters", autoCorrect: "off" })}
       <label>Side<select value={t.side} onChange={set("side")}><option value="long">Long</option><option value="short">Short</option></select></label>
-      <label>Mode<select value={modeOf(t)} onChange={set("mode")}>{Object.entries(MODES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
+      <label>Mode<select value={modeOf(t)} onChange={e => setT({ ...t, mode: e.target.value, ...(e.target.value === "real" && fromCalc && t.account === fromCalc && { account: "" }) })}>{Object.entries(MODES).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></label>
       {F("entry", "Entry", { inputMode: "decimal", required: true })}
       {F("stop", locked ? `Current stop (R uses the initial ${t.stop0})` : "Stop", { inputMode: "decimal", required: true })}
       {F("size", "Size (units)", { inputMode: "decimal" })}
@@ -152,6 +154,7 @@ export default function Journal() {
   const [list, setList] = useStore("journal", []);
   const [edit, setEdit] = useState(() => { const d = loadDraft(); return d && (!d.id || list.some(x => x.id === d.id)) ? d : null; }); // trade being edited, or a blank one; reopens an unsaved draft
   const [note, setNote] = useState(""); // what the last save or close did
+  const [fromCalc, setFromCalc] = useState(""); // the new trade's account came from the calculator
   const [show, setShow] = useState("all"), [all, setAll] = useState(false); // trade list: mode filter, and past the latest 20
   const [deleted, setDeleted] = useStore("deleted", []);
   const save = (t, closing) => { const old = list.find(x => x.id === t.id), s = stamp(old, t, today()), r = tradeR(s);
@@ -190,8 +193,8 @@ export default function Journal() {
     <PageHero kicker="Your record" title="Trade journal" img="/brand/unit-5.svg">
       Log every trade — paper or real — with the plan written before entry. Your expectancy by setup tells you what to keep. <Link to="/lesson/journal">How to journal →</Link>
     </PageHero>
-    {edit ? <Form key={edit.id || "new"} start={edit} onSave={save} onCancel={() => setEdit(null)} onDelete={edit.id ? () => del(edit) : null} />
-      : <p className="row"><button onClick={() => setNote("") || setEdit(blank(list.find(x => x.account)?.account))}>+ Log a trade</button>
+    {edit ? <Form key={edit.id || "new"} start={edit} fromCalc={edit.id ? "" : fromCalc} onSave={save} onCancel={() => setEdit(null)} onDelete={edit.id ? () => del(edit) : null} />
+      : <p className="row"><button onClick={() => { const a = sorted.find(x => x.account)?.account, c = a ? "" : calcAccount(); setNote(""); setFromCalc(c); setEdit(blank(a || c)); }}>+ Log a trade</button>
         {list.length > 0 && <button className="ghost" onClick={() => exportCSV(sorted)}>Export CSV</button>}</p>}
     {note && !edit && <p className="good" role="status">✓ {note}</p>}
     {open.length > 0 && !edit && <section className="card"><h2>Open trades</h2>

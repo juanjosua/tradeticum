@@ -25,4 +25,11 @@ for (const l of LESSONS) {
   const ok = type === "scen" ? SCENARIOS.some(x => x.lesson === l.id) : type === "chart" ? !!KINDS[arg] : type === "calc" ? !!GENS[arg] : type === "luck" || (type === "sandbox" && !!PRESETS[arg]);
   if (!ok) fail(`${l.id}: slot ${s.w} doesn't resolve`);
 }
+// post-quiz tool buttons go to real pages and never read as "go trade"
+const routes = new Set([...fs.readFileSync(new URL("../frontend/src/main.jsx", import.meta.url), "utf8").matchAll(/path="(\/[^"*]*)"/g)].map(m => m[1]));
+for (const l of LESSONS) if (l.tool !== undefined) {
+  if (!Array.isArray(l.tool) || l.tool.length !== 2 || !routes.has(l.tool[0])) fail(`${l.id}: tool ${JSON.stringify(l.tool)} isn't a known page`);
+  if (/go trade/i.test(l.tool[1])) fail(`${l.id}: tool label must not say "go trade"`);
+}
+if (LESSONS.filter(l => l.tool).length < 2) fail("sizing and plan should hand over a tool");
 console.log("ok");

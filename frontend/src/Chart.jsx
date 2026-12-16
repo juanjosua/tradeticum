@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createChart } from "lightweight-charts";
 import { Link } from "react-router-dom";
-import { useStore, fmt, pick, rnd, askAI, loadCandles, read, save, today, edgeStats, num, TOUCH, tapWords, SMOOTH, goTo } from "./util.js";
+import { useStore, fmt, pick, rnd, askAI, loadCandles, read, save, today, edgeStats, num, TOUCH, tapWords, SMOOTH, goTo, modeOf } from "./util.js";
 import { PageHero, EdgeGate } from "./pages.jsx";
 import { simulate, randomSide, goodSkip, skipSkill, archiveTrades, archiveSkips, quadrant, higherTF, htfTrend, coach, breakdown, biggestGap, regime, oneRegime, FEE, MAKER, FILLWAIT, SLIP } from "./trainer-sim.js";
 
@@ -165,8 +165,9 @@ export default function Chart() {
       entry: String(r2(st.entry)), stop: String(r2(st.stop)), target: st.target == null ? "" : String(r2(st.target)), size: String(+size.toPrecision(6)), exit: String(r2(st.exit)), fees: String(r2(fees)), // fees for that size, so the journal's R matches the trainer's
       emotion: 3, followed: true, checks: [],
       notes: `Chart trainer, ${game.date}. ${st.type === "limit" ? "Limit" : "Market"} entry, ${MANAGE[st.manage][0].toLowerCase() + MANAGE[st.manage].slice(1)}. Exit: ${st.why}. Trainer result after fees: ${fmt(st.r)}R.` };
+    const firstLog = !read("journal", []).some(x => modeOf(x) === "practice");
     save("journal", [j, ...read("journal", [])]);
-    update({ ...st, logged: true });
+    update({ ...st, logged: true, firstLog });
   };
 
   const askReview = async () => {
@@ -193,7 +194,7 @@ export default function Chart() {
   const toggleHtf = () => { localStorage.setItem("tt_htf", showHtf ? "0" : "1"); setShowHtf(!showHtf); };
   return <>
     <PageHero kicker="Practice" title="Chart trainer" img="/brand/page-chart.svg">
-      <details className="tintro" open={!TOUCH}><summary>How it works</summary><p className="muted">A real historical chart, coin and date hidden, prices rescaled. Decide: long, short or skip. Enter at market (the last close) or with a limit order at a better price; then {tapWords("click")} your stop and target, and choose how to manage the stop. Fees {FEE * 100}% taker / {MAKER * 100}% maker per side; stops fill {SLIP} ATR worse (slippage). Up to {MAXHOLD} candles are revealed.</p></details>
+      <details className="tintro" open={!TOUCH || (!trades.length && !skips.length)}><summary>How it works</summary><p className="muted">A real historical chart, coin and date hidden, prices rescaled. Decide: long, short or skip. Enter at market (the last close) or with a limit order at a better price; then {tapWords("click")} your stop and target, and choose how to manage the stop. Fees {FEE * 100}% taker / {MAKER * 100}% maker per side; stops fill {SLIP} ATR worse (slippage). Up to {MAXHOLD} candles are revealed.</p></details>
     </PageHero>
     <div className="trainer">{/* phones: the step controls come right after the chart, the higher-timeframe chart after them */}
     <div id="chart" ref={box} />
@@ -237,6 +238,7 @@ export default function Chart() {
           <p className="muted">It was <b>{game.coin}/USDT {game.tf}</b>, {game.date}.</p>
           <div className="row"><button onClick={() => { start(); if (TOUCH) goTo(box.current); }}>Next chart</button>{!st.skipped && !st.unfilled && !review && <button className="ghost" onClick={askReview}>Ask the AI for more</button>}
             {!st.skipped && !st.unfilled && <button className="ghost" onClick={toJournal} disabled={st.logged}>{st.logged ? "In your journal ✓" : "Log to journal"}</button>}{st.logged && <Link to="/journal">Open the journal →</Link>}</div>
+          {st.firstLog && <p className="muted">Saved as a practice entry; your paper and real stats stay separate.</p>}
           {review && <div className="msg assistant" style={{ marginTop: "1rem" }}>{review}</div>}
         </div>}
       </>}

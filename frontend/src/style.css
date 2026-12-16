@@ -246,3 +246,5 @@ abbr.gl:hover::after, abbr.gl:focus::after { content:attr(data-tip); position:ab
   .syncnote button { min-height:40px; padding:.3rem .8rem; }
   .gates ul li { margin:.5rem 0; min-height:28px; }
 }
+/* Today's action row stays on one line on a 360px phone (one filled + two ghost buttons) */
+@media (max-width: 640px) { .today .row { flex-wrap:nowrap; gap:.4rem; } .today .row .btn { padding-left:.6rem; padding-right:.6rem; white-space:nowrap; } }
