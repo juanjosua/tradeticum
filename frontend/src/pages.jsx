@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { SCENARIOS } from "./scenarios.js";
 import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
-import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, PROOF, shuffle, liveClosed, modeOf, tradeR, journalRows, deletedRows, riskPct, answer, install, TOUCH, SMOOTH } from "./util.js";
+import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, verdict, PROOF, shuffle, liveClosed, modeOf, tradeR, journalRows, deletedRows, riskPct, answer, install, TOUCH, SMOOTH } from "./util.js";
 import { gates, honesty, weakSpots } from "./gates.js";
 import { NAMES as SKILLS, SKILL_LESSON } from "./skills.js";
 import { PRACTICE, CHARTS } from "./practice.js";
@@ -65,12 +65,12 @@ function StartHere({ fresh }) {
   </section>;
 }
 
-const Stat = ({ label, value, cls }) => <div className="card stat"><span className="muted">{label}</span><b className={cls}>{value}</b></div>;
+const Stat = ({ label, value, cls, sub }) => <div className="card stat"><span className="muted">{label}</span><b className={cls}>{value}</b>{sub && <small className="muted">{sub}</small>}</div>;
 
 export function Home() {
   const quiz = read("quiz", {}), d = read("drill", { n: 0, ok: 0 }), t = read("trades", []).filter(x => !x.arch);
   const done = LESSONS.filter(l => lessonDone(quiz, l.id)).length, next = LESSONS.find(l => !lessonDone(quiz, l.id));
-  const totR = t.reduce((s, x) => s + x.r, 0);
+  const te = edgeStats(t.map(x => x.r));
   const cx = read("chartex", { n: 0, ok: 0 }), exam = read("exam", null), jn = liveClosed(read("journal", []));
   const act = read("activity", {}), todayN = act[today()] || 0, st = streak(act);
   const last = LESSONS.find(l => l.id === localStorage.getItem("tt_last"));
@@ -111,7 +111,7 @@ export function Home() {
       <Stat label="Lessons passed" value={`${done} / ${LESSONS.length}`} />
       <Stat label="Risk drills correct" value={`${d.ok} / ${d.n}`} />
       <Stat label="Practice trades" value={t.length} />
-      <Stat label="Practice expectancy" value={t.length ? fmt(totR / t.length) + "R" : "—"} cls={totR >= 0 ? "good" : "bad"} />
+      <Stat label="Practice expectancy" value={te ? fmt(te.mean) + "R" : "—"} cls={verdict(te)} sub={te && (te.n === 1 ? "? · 1 trade" : `± ${fmt(2 * te.se)}R (2 SE) · ${te.n} trades`)} />
       <Stat label="Chart exercises" value={cx.n ? `${fmt(cx.ok / cx.n * 100, 0)}% of ${cx.n}` : "—"} />
       <Stat label="Final exam best" value={exam ? fmt(exam.best * 100, 0) + "%" : "—"} cls={exam ? (exam.best >= PASS ? "good" : "bad") : ""} />
       <Stat label="Paper + real trades" value={jn} />
@@ -439,7 +439,7 @@ function Sandbox({ preset }) {
     <text x="92" y={y(p) + 4} fill={color} fontSize="13" textAnchor="end">{label}</text></>;
   return <>
     <p className="muted">{P.intro}</p>
-    <div aria-live="polite">{o.headline.warn ? <p><b>{o.headline.warn[0]}</b> {o.headline.warn[1]}</p>
+    <div aria-live="polite" className="sbhead">{o.headline.warn ? <p><b>{o.headline.warn[0]}</b> {o.headline.warn[1]}</p>
       : <p>{o.headline.label}: <b style={{ fontSize: "1.3rem" }}>{o.headline.value}</b></p>}</div>
     {P.controls.map(c => <div key={c.key} className="sbrow"><span className="muted">{c.label}</span>
       <div className="row" role="group" aria-label={c.label}>{c.steps.map((s, i) =>
@@ -502,10 +502,10 @@ function LuckOrSkill() {
 // Verdict on a series of R results: expectancy ± 2 standard errors, the same test as the lessons and milestones.
 export function EdgeGate({ e, label = "" }) {
   if (!e) return null;
-  const [c, msg] = e.proven ? ["good", "Edge proven on this sample — the whole error band is above zero."]
-    : e.n > 1 && e.mean + 2 * e.se < 0 ? ["bad", "Losing so far — the whole error band is below zero. Rework or drop the setup."]
-    : e.n < 100 ? ["", `Too early to judge: ${100 - e.n} more trades to reach 100.`]
-    : ["", "Not proven yet: the error band still includes zero."];
+  const c = verdict(e), msg = e.proven ? "Edge proven on this sample — the whole error band is above zero."
+    : c === "bad" ? "Losing so far — the whole error band is below zero. Rework or drop the setup."
+    : e.n < 100 ? `Too early to judge: ${100 - e.n} more trades to reach 100.`
+    : "Not proven yet: the error band still includes zero.";
   return <p className="edgegate">{label}Expectancy <b>{fmt(e.mean)}R ± {e.n > 1 ? fmt(2 * e.se) : "?"}R</b> <span className="muted">(2 standard errors, {e.n} trades{e.n > 1 && <>; worst drawdown {fmt(e.maxDD, 1)}R, typical trade ±{fmt(e.sd, 1)}R</>})</span> — <span className={c}>{msg}</span> <Link to="/lesson/stats">Why this test?</Link></p>;
 }
 

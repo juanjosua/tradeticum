@@ -423,3 +423,8 @@ All five pass: each has 8/12 or more and there are no 2B or 3A vetoes.
 - Line length of 50–75 characters is guideline-grade evidence (https://baymard.com/blog/line-length-readability).
 - Graphics needed to read values want 3:1 contrast (https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast).
 - Caveat: older -apple-system builds may ignore `tnum`.
+
+**Shipped 2026-12-16 (UI winners P2, P1, P5):**
+- P2: `verdict(e)` in util.js is the one colour rule for expectancy. Green only when proven (100+ trades with the ±2 SE band above zero), red once the whole band is below zero, neutral otherwise. EdgeGate, the journal group rows and Home's "Practice expectancy" tile all use it, so the journal rows no longer turn green before 100 trades. The tile shows "± XR (2 SE) · n trades", or "? · 1 trade". Stat tiles, trainer and sandbox stats, sandbox steps and headline, journal and lesson tables use tabular numerals. New tests/test_verdict.mjs.
+- P1: cards are solid `--panel` with a 1px top highlight, and the backdrop blur and the phone-only `.flash` workaround are gone. `#0b1530` is now `--inset` (7 uses). Buttons darken and drop 1px on press (80ms); quiz answers and predict buttons darken without moving. Reduced motion turns off transitions and smooth scroll and leaves keyframe animations alone.
+- P5: lesson prose (direct p, ul, ol, h2, h3, .key children of `.lesson`) is capped at 68ch while slots keep full width. Line height is 1.65 and h2/h3 have a type scale. Callouts get a lighter blue tint. Lesson tables have a muted header row, row lines and faint zebra rows.

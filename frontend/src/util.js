@@ -119,6 +119,8 @@ export function edgeStats(rs) {
   let peak = 0, eq = 0, maxDD = 0; for (const r of rs) { eq += r; peak = Math.max(peak, eq); maxDD = Math.max(maxDD, peak - eq); }
   return { n, mean, sd, se, low: mean - 2 * se, maxDD, proven: n >= 100 && mean - 2 * se > 0 };
 }
+// Colour for an expectancy: green only when proven (100+ trades, band above 0), red once the whole ±2 SE band is below 0.
+export const verdict = e => !e ? "" : e.proven ? "good" : e.n > 1 && e.mean + 2 * e.se < 0 ? "bad" : "";
 export const PROOF = "100+ trades and expectancy − 2 standard errors above 0";
 export { read };
 // Install as an app: Chrome/Edge/Android fire beforeinstallprompt (kept for the Home button); iPhone needs Share > Add to Home Screen.

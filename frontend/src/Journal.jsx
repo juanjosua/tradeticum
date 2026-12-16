@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import { useStore, read, fmt, today, num, edgeStats, modeOf, tradeR, journalRows, deletedRows, TOUCH, SMOOTH } from "./util.js";
+import { useStore, read, fmt, today, num, edgeStats, verdict, modeOf, tradeR, journalRows, deletedRows, TOUCH, SMOOTH } from "./util.js";
 import { honesty, exitKept, stamp } from "./gates.js";
 export { modeOf, tradeR };
 import { PageHero, EdgeGate } from "./pages.jsx";
@@ -43,7 +43,7 @@ function Stats({ list }) {
   // ± is 2 standard errors: green or red only once the whole band is above or below zero, so 4 lucky trades don't look like an edge
   const Row = ([k, s]) => { const e = edgeStats(s.rs), band = e.se === Infinity ? null : 2 * e.se;
     return <tr key={k}><td>{k}</td><td data-l="Trades">{s.n}</td><td data-l="Win">{fmt(s.win * 100, 0)}%</td>
-      <td data-l="Expectancy" className={band !== null && e.low > 0 ? "good" : band !== null && s.exp + band < 0 ? "bad" : ""}>{fmt(s.exp, 2)}R{band !== null ? ` ± ${fmt(band, 2)}` : " (1 trade)"}</td><td data-l="Total">{fmt(s.total, 1)}R</td></tr>; };
+      <td data-l="Expectancy" className={verdict(e)}>{fmt(s.exp, 2)}R{band !== null ? ` ± ${fmt(band, 2)}` : " (1 trade)"}</td><td data-l="Total">{fmt(s.total, 1)}R</td></tr>; };
   return <>
     {!all ? <p className="muted">No closed paper or real trades yet. Practice copies from the chart trainer are judged by their own line below.</p> : <div className="stats">
       <div><b>{all.n}</b><span>closed paper + real trades</span></div>
