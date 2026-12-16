@@ -364,3 +364,62 @@ The layout work is done: measured at 360×740, no page scrolls sideways on any r
 - P1: Today's one filled button follows the gate (drills, then chart trainer, then journal). There is none while in lessons, because the hero's button is the primary. Daily and Review are ghost buttons with short labels and full aria-labels, so the row fits on one line at 360px. Goal done shows "Goal done. If you have time: {step} →". StartHere's "Start lesson 1" is now a ghost button.
 - P2: lessons can carry an optional `tool:[route,label]`, shown under "Next lesson" after a pass. sizing goes to the calculator, plan to the chart trainer. test_lesson_slots checks the routes exist and that no label says "go trade".
 - P4: the trainer's "How it works" is open on phones until the first trade or skip. The first trainer "Log to journal" adds "Saved as a practice entry; your paper and real stats stay separate."
+
+## 2026-12-16 — Tradeticum council: UI and visual design polish (Home, Lessons, Sandboxes, Chart Trainer)
+
+**Focus:** make the app feel crisp, modern and tactile at 360px and on desktop, with restrained fintech/edtech patterns (Stripe, Linear, Brilliant). No neon, no red/green P&L flashes, no badges.
+
+**Proposals:**
+- **P1 Surface tokens and press state:** opaque cards with a 1px top highlight instead of the backdrop blur; `:active` press feedback; a reduced-motion rule.
+- **P2 Tabular figures and an honest expectancy tile:** `tabular-nums` on stats; Home's "Practice expectancy" tile is coloured by the edge test, not by the sign of the total, and shows its ± band.
+- **P3 Sandbox risk first:** the loss figure gets a `.riskhead` box; the step buttons become a quiet segmented control instead of the CTA gradient.
+- **P4 Shared chart theme:** one `CHART` options const for all three `createChart` calls; a calmer grid and navy crosshair labels.
+- **P5 Lesson type scale:** a 68ch measure, h2/h3 sizes, a lighter `.key` tint, table header rows, zebra rows and tabular figures.
+
+**Vote tally (+1 / 0 / −1; Expansionist seats count as +1 for their own proposals):**
+
+| | 2A | 2B | 2C | 3A | 3B | 3C | 4A | 4B | 4C | Approve | Vetoes |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| P1 Surface tokens + press state | +1 | 0 | +1 | +1 | 0 | +1 | +1 | +1 | 0 | 9/12 | 0 |
+| P2 Tabular figures + honest expectancy tile | +1 | +1 | 0 | +1 | 0 | +1 | 0 | +1 | +1 | 9/12 | 0 |
+| P3 Sandbox risk first + segmented steps | +1 | +1 | 0 | +1 | 0 | 0 | +1 | +1 | 0 | 8/12 | 0 |
+| P4 Shared chart theme | 0 | +1 | 0 | +1 | +1 | 0 | +1 | +1 | 0 | 8/12 | 0 |
+| P5 Lesson type scale | +1 | +1 | +1 | +1 | 0 | −1 | +1 | +1 | 0 | 9/12 | 1 (3C; resolved by dropping the label rule) |
+
+All five pass: each has 8/12 or more and there are no 2B or 3A vetoes.
+
+**Winners:** P2, P1, P5, built in that order. P3 and P4 passed on conditions and are next in line.
+
+**P2 spec (honest numbers):**
+- `font-variant-numeric:tabular-nums` on `.stat b`, `.stats b`, `.edgegate b`, `.jtable td` and `.lesson td`.
+- Pull a `verdict(e)` helper out of EdgeGate (pages.jsx:502–507) returning `"good"` if `e.proven`, `"bad"` if `e.n > 1 && e.mean + 2*e.se < 0`, else `""`. EdgeGate and Home's tile (pages.jsx:114, today `totR >= 0 ? "good" : "bad"`) both use it.
+- `Stat` gains an optional `sub`, shown as a small muted line. The tile shows "± {2·SE}R (2 SE) · {n} trades", "? · 1 trade" for n=1, and "—" with no sub for n=0 (edgeStats returns null).
+- Chairman ruling on 2C's condition (red only at n ≥ 100): kept EdgeGate's shipped rule instead. A whole error band below zero is already evidence of losing; calling a loser early costs little, while calling an edge early is the costly mistake, so the asymmetry is deliberate. 2C's 0 stands as a recorded objection.
+
+**P1 spec (surfaces and press):**
+- `:root` gains `--inset:#0b1530` (it replaces 7 hardcoded uses) and `--shadow-1:inset 0 1px 0 rgba(255,255,255,.04), 0 1px 2px rgba(0,0,0,.35)`. No `--s1`: reuse `--panel` (3B).
+- `.card { background:var(--panel); box-shadow:var(--shadow-1) }` with no backdrop-filter. Delete the phone-only `.flash { backdrop-filter:none }` workaround (style.css:195), which becomes dead code.
+- Press: `button:not(.opt):active, .btn:active { filter:brightness(.9); transform:translateY(1px) }` with a 80ms transition. No scale, and quiz answers don't move (4C, 2B).
+- Reduced motion: `@media (prefers-reduced-motion:reduce) { *, *::before, *::after { transition:none !important; scroll-behavior:auto !important } }`. It leaves `animation` alone so future progress indicators keep working (2B).
+
+**P5 spec (lessons):**
+- `.lesson { max-width:68ch }` on the text column only (charts and sandboxes stay full width), `line-height:1.65`; `.lesson h2 { font-size:1.3rem; letter-spacing:-.01em; margin:1.8rem 0 .5rem }`; `.lesson h3 { font-size:1.05rem }`.
+- `.key { background:rgba(14,147,251,.08) }`. Dropped: the `b:first-child` uppercase label, because only 2 of 57 callouts start with `<b>` and blue on that tint is 4.26:1, which fails AA (3C, 4C).
+- Tables: `th` on `var(--inset)` in muted 600 weight, faint zebra rows on `tr:nth-child(even) td` at rgba(255,255,255,.02), tabular `td`.
+
+**Conditions for P3 and P4 (next):**
+- P3: `.seg button { min-height:44px }` with a 3+3 wrap under 400px. Use it in both Sandbox and LuckOrSkill (pages.jsx:482, 491). Reuse `--gold`, with no new `--amber`. The ruler stop is already #f59e0b. A `headline.warn` (pages.jsx:442) renders in `.riskhead` at the same weight.
+- P4: grid alpha of at least .12 (4C measured .07 at 1.12:1 against today's 1.23:1). Keep faint vertical lines or check ChartExercise at 360px. `CHART` sits outside test_lesson_slots' util.js slice.
+
+**Before and after (Home "Practice expectancy" tile, after 1 trainer trade at +2R):**
+- Before: a green **+2.00R** with no context.
+- After: a neutral **+2.00R**, sub line "? · 1 trade". It turns green only at 100+ trades with the whole ±2 SE band above zero.
+
+**Evidence (seat 2A):**
+- Feedback within 0.1 s feels direct (https://www.nngroup.com/articles/response-times-3-important-limits/).
+- Reduced motion follows W3C technique C39 (https://www.w3.org/WAI/WCAG22/Techniques/css/C39).
+- Tabular figures: https://developer.mozilla.org/docs/Web/CSS/font-variant-numeric.
+- Show uncertainty next to the point estimate (Kale, Kay & Hullman, https://arxiv.org/pdf/2007.14516v3.pdf).
+- Line length of 50–75 characters is guideline-grade evidence (https://baymard.com/blog/line-length-readability).
+- Graphics needed to read values want 3:1 contrast (https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast).
+- Caveat: older -apple-system builds may ignore `tnum`.
