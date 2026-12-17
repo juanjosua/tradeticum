@@ -191,7 +191,7 @@ export default function Chart() {
   const risk = st.stop && st.entry && Math.abs(st.entry - st.stop), rr = risk && st.target && Math.abs(st.target - st.entry) / risk;
   const toggleHtf = () => { localStorage.setItem("tt_htf", showHtf ? "0" : "1"); setShowHtf(!showHtf); };
   return <>
-    <PageHero kicker="Practice" title="Chart trainer" img="/brand/page-chart.svg">
+    <PageHero kicker="Practice" title="Chart trainer" img="/brand/page-chart.svg" compact>
       <details className="tintro" open={!TOUCH || (!trades.length && !skips.length)}><summary>How it works</summary><p className="muted">A real historical chart, coin and date hidden, prices rescaled. Decide: long, short or skip. Enter at market (the last close) or with a limit order at a better price; then {tapWords("click")} your stop and target, and choose how to manage the stop. Fees {FEE * 100}% taker / {MAKER * 100}% maker per side; stops fill {SLIP} ATR worse (slippage). Up to {MAXHOLD} candles are revealed.</p></details>
     </PageHero>
     <div className="trainer">{/* phones: the step controls come right after the chart, the higher-timeframe chart after them */}

@@ -14,10 +14,10 @@ import { LUCK, rOf } from "./luck.js";
 import { sizeTrade, liqPrice, liqFirst } from "./risk.js";
 import { PRESETS } from "./sandbox.js";
 
-export function PageHero({ kicker, title, img, children }) {
-  return <header className="lesson-hero">
+export function PageHero({ kicker, title, img, children, compact }) { // compact: no art, for working pages where the tool should start high
+  return <header className={"lesson-hero" + (compact ? " compact" : "")}>
     <div><p className="kicker">{kicker}</p><h1>{title}</h1>{children}</div>
-    <img src={img} alt="" width="360" height="180" />
+    {!compact && <img src={img} alt="" width="360" height="180" />}
   </header>;
 }
 

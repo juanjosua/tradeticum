@@ -314,3 +314,38 @@ button:active:not(:disabled), .btn:active { filter:brightness(.9); transform:tra
 .lesson-list li a { color:var(--text); text-decoration:none; } .lesson-list li:hover { background:rgba(152,163,187,.06); } .lesson-list li.done a { color:var(--muted); }
 @media (min-width:721px) and (max-width:1099px) { .navgroup + .navgroup { border-top:1px solid var(--line); padding-top:1rem; } }
 @media (max-width:720px) { .unit { padding:.1rem .5rem .2rem; } .unit .lesson-list li { padding:.6rem .4rem; } .lesson { padding:.3rem .9rem .8rem; } .lesson-hero { padding:1.1rem 1.1rem; } .hero h1 { font-size:2.1rem; } }
+/* Working pages (journal, chart trainer): a compact header with no art, so the tool starts high */
+.lesson-hero.compact { grid-template-columns:1fr; padding:1rem 1.3rem; margin-bottom:1rem; } .lesson-hero.compact h1 { font-size:1.65rem; margin-bottom:.2rem; }
+.lesson-hero.compact .tintro p, .lesson-hero.compact > div > :last-child { margin-bottom:0; }
+.card > h2:first-child { margin-top:0; }
+/* Chart trainer: from 1100px the chart takes the width and the order ticket sits right of it, in view while you click the chart */
+#chart, .htfchart, .exchart { border-radius:14px; }
+.tcontrols { border-radius:14px; }
+@media (min-width:1100px) {
+  .trainer { display:grid; grid-template-columns:minmax(0,1fr) 330px; grid-template-rows:auto auto auto auto 1fr; gap:0 1.25rem; align-items:start; }
+  .trainer > * { grid-column:1; }
+  .trainer > .tcontrols { grid-column:2; grid-row:1 / 6; margin:0; position:sticky; top:1rem; }
+  .trainer > #chart { height:560px; }
+  .tcontrols .row > button { flex:1 1 130px; }
+  .tcontrols .row > a { flex:1 1 100%; }
+}
+/* Journal: from 1100px the log form and stats left; log button, open trades and the weekly review right; the trade list full width below.
+   Narrower: one column, log button and open trades first. */
+@media (max-width:1099px) { .jlayout { display:flex; flex-direction:column; } .jmain, .jside { display:contents; } .jactions, .jnote, .jopen { order:-1; } }
+.jactions button { flex:1 1 auto; }
+@media (min-width:1100px) {
+  .jlayout { display:grid; grid-template-columns:minmax(0,1fr) 360px; gap:0 1.5rem; align-items:start; }
+  .jmain > :first-child, .jside > :first-child { margin-top:0; }
+}
+.jempty p { margin-bottom:0; }
+.stats { display:grid; grid-template-columns:repeat(auto-fill, minmax(110px, 1fr)); gap:.6rem; }
+.stats div { background:var(--raised); border:1px solid var(--line); border-radius:10px; padding:.55rem .75rem; } .stats b { font-size:1.35rem; line-height:1.3; }
+.jtable th { font-size:.72rem; text-transform:uppercase; letter-spacing:.06em; }
+.jtrades tbody tr:hover td { background:rgba(152,163,187,.05); }
+@media (min-width:721px) {
+  .jtrades :is(th, td):nth-child(n+5):nth-child(-n+8) { text-align:right; font-variant-numeric:tabular-nums; }
+  .chips button { padding:.3rem .85rem; border-radius:99px; font-size:.88rem; }
+  .chips button.ghost { border-color:var(--line); }
+}
+/* Phones: the compact header shrinks so the trainer's Long / Short buttons start on the first screen */
+@media (max-width:720px) { .lesson-hero.compact { padding:.6rem 1rem; margin-bottom:.6rem; } .lesson-hero.compact h1 { font-size:1.35rem; } .lesson-hero.compact .kicker { margin-bottom:.1rem; } main:has(.trainer) { padding-top:.8rem; } }

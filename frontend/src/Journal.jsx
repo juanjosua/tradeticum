@@ -190,26 +190,30 @@ export default function Journal() {
   const picked = show === "all" ? sorted : sorted.filter(t => modeOf(t) === show), visible = all ? picked : picked.slice(0, 20);
   const warn = honesty(journalRows(list), today(), deletedRows(deleted));
   return <>
-    <PageHero kicker="Your record" title="Trade journal" img="/brand/unit-5.svg">
+    <PageHero kicker="Your record" title="Trade journal" img="/brand/unit-5.svg" compact>
       Log every trade — paper or real — with the plan written before entry. Your expectancy by setup tells you what to keep. <Link to="/lesson/journal">How to journal →</Link>
     </PageHero>
-    {edit ? <Form key={edit.id || "new"} start={edit} fromCalc={edit.id ? "" : fromCalc} onSave={save} onCancel={() => setEdit(null)} onDelete={edit.id ? () => del(edit) : null} />
-      : <p className="row"><button onClick={() => { const a = sorted.find(x => x.account)?.account, c = a ? "" : calcAccount(); setNote(""); setFromCalc(c); setEdit(blank(a || c)); }}>+ Log a trade</button>
+    {warn.length > 0 && <section className="card honesty"><h2>Honesty checks</h2>
+      {warn.map(w => <div key={w.id}><p style={{ marginBottom: ".3rem" }}>⚠ {w.msg}</p><p className="row" style={{ marginTop: 0 }}>{(FIXES[w.id] || []).map(([how, label]) => <button key={how} className="ghost" onClick={() => fix(w, how)}>{label(w.ids.length)}</button>)}</p></div>)}
+      <p className="muted">The paper and real gates on the home page stay closed until these are fixed.</p></section>}
+    <div className="jlayout"><div className="jmain">
+    {!edit && !list.length && <section className="card jempty"><h2>No trades yet</h2><p className="muted">Write the plan before you enter: coin, side, entry, stop and size. Paper trades count toward the paper gate; real ones only after it.</p></section>}
+    {edit && <Form key={edit.id || "new"} start={edit} fromCalc={edit.id ? "" : fromCalc} onSave={save} onCancel={() => setEdit(null)} onDelete={edit.id ? () => del(edit) : null} />}
+    <section className="card jstatcard"><h2>Stats</h2><Stats list={list} /></section>
+    </div><aside className="jside">
+    {!edit && <p className="row jactions"><button onClick={() => { const a = sorted.find(x => x.account)?.account, c = a ? "" : calcAccount(); setNote(""); setFromCalc(c); setEdit(blank(a || c)); }}>+ Log a trade</button>
         {list.length > 0 && <button className="ghost" onClick={() => exportCSV(sorted)}>Export CSV</button>}</p>}
-    {note && !edit && <p className="good" role="status">✓ {note}</p>}
-    {open.length > 0 && !edit && <section className="card"><h2>Open trades</h2>
+    {note && !edit && <p className="good jnote" role="status">✓ {note}</p>}
+    {open.length > 0 && !edit && <section className="card jopen"><h2>Open trades</h2>
       {open.map(t => <form key={t.id} className="row quickclose" onSubmit={e => { e.preventDefault(); close(t); }}>
         <span><b>{t.coin}</b> {t.side} @ {t.entry} · stop {t.stop}{t.target && <> · target {t.target}</>}</span>
         <input inputMode="decimal" enterKeyHint="done" placeholder="Exit price" aria-label={`Exit price for ${t.coin}`} value={exits[t.id] ?? ""} onChange={e => setExits(x => ({ ...x, [t.id]: e.target.value }))} />
         <button disabled={!(num(exits[t.id]) > 0)}>Close</button></form>)}
       <p className="muted">Fees, notes and plan details can be added later with Edit.</p></section>}
-    {warn.length > 0 && <section className="card honesty"><h2>Honesty checks</h2>
-      {warn.map(w => <div key={w.id}><p style={{ marginBottom: ".3rem" }}>⚠ {w.msg}</p><p className="row" style={{ marginTop: 0 }}>{(FIXES[w.id] || []).map(([how, label]) => <button key={how} className="ghost" onClick={() => fix(w, how)}>{label(w.ids.length)}</button>)}</p></div>)}
-      <p className="muted">The paper and real gates on the home page stay closed until these are fixed.</p></section>}
-    <section className="card"><h2>Stats</h2><Stats list={list} /></section>
     <Weekly list={list} />
-    {sorted.length > 0 && <div className="card" style={{ overflowX: "auto" }}><h2 style={{ marginTop: 0 }}>Trades ({picked.length})</h2>
-      {Object.values(counts).filter(Boolean).length > 1 && <p className="row">{[["all", "All", sorted.length], ...Object.keys(MODES).filter(m => counts[m]).map(m => [m, m[0].toUpperCase() + m.slice(1), counts[m]])].map(([m, label, n]) =>
+    </aside></div>
+    {sorted.length > 0 && <div className="card jlist" style={{ overflowX: "auto" }}><h2 style={{ marginTop: 0 }}>Trades ({picked.length})</h2>
+      {Object.values(counts).filter(Boolean).length > 1 && <p className="row chips">{[["all", "All", sorted.length], ...Object.keys(MODES).filter(m => counts[m]).map(m => [m, m[0].toUpperCase() + m.slice(1), counts[m]])].map(([m, label, n]) =>
         <button key={m} className={show === m ? "" : "ghost"} aria-pressed={show === m} onClick={() => { setShow(m); setAll(false); }}>{label} ({n})</button>)}</p>}
       <table className="jtable jtrades">
       <thead><tr><th>Date</th><th>Coin</th><th>Side</th><th>Setup</th><th>Entry</th><th>Stop</th><th>Exit</th><th>R</th><th>Plan</th><th /></tr></thead>

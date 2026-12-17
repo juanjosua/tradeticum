@@ -547,3 +547,20 @@ All five pass: each has 8/12 or more and there are no 2B or 3A vetoes.
 - Home: from 1100px the day's work (Today, weak spots, stats) sits on the left, and the road to real money is a sticky column on the right. Narrower screens keep one column, with Today and then the road first for returning users.
 - Learn: each unit is one card, and lesson rows are plain text links (the whole row is clickable).
 - No numbers, grading or warning colours changed. The predict card C still ends above the phone tab bar at 360×740 (24px clear).
+
+**Shipped 2026-12-17 (journal and chart trainer restyle):**
+- Both pages use a compact header (`PageHero compact`: no art). On phones it shrinks further, so the trainer's Long and Short buttons start on the first 360×740 screen.
+- Chart trainer:
+  - From 1100px the chart is 560px tall, with the order ticket (controls) in a sticky 330px column on its right, which stays in view while you click the chart.
+  - Narrower screens keep the stacked order.
+- Journal:
+  - From 1100px the left column holds the log form and Stats, and the right column holds "+ Log a trade" and Export, open trades and the weekly review.
+  - The trade list runs full width below.
+  - Narrower screens show one column, with the log button and open trades first.
+  - There is an empty state ("No trades yet").
+  - Honesty checks move to the top.
+- Shared:
+  - Stat tiles (`.stats`) are small cards, which also applies in Gym, the Simulator and lesson tiles.
+  - Table headers use small caps.
+  - The trade list right-aligns its number columns, and its mode filter is a row of pills.
+  - Charts have 14px radii.
