@@ -138,7 +138,8 @@ export function answer(key, ok) { const r = recordAnswer(read("mastery", {}), re
 
 export const PASS = 0.8;
 let candlesP; // historical candles, fetched once per visit
-export const loadCandles = () => (candlesP ??= fetch("/data/candles.json").then(r => { if (!r.ok) throw new Error("data"); return r.json(); }));
+export const loadCandles = () => (candlesP ??= fetch("/data/candles.json").then(r => { if (!r.ok) throw new Error("data"); return r.json(); })
+  .catch(e => { candlesP = null; throw e; })); // forget a failed load so "New chart" can retry
 export const fmt = (x, d = 2) => Number(x).toLocaleString("en-US", { maximumFractionDigits: d });
 export const pick = a => a[Math.floor(Math.random() * a.length)];
 export const rnd = (lo, hi, step = 1) => lo + step * Math.floor(Math.random() * ((hi - lo) / step + 1));

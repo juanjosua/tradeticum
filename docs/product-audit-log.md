@@ -651,3 +651,11 @@ All five pass: each has 8/12 or more and there are no 2B or 3A vetoes.
 - Checked:
   - The phone More sheet takes focus when opened; Escape closes it and returns focus to the button.
   - Home with full progress seeded (55/55 lessons, 130 trainer trades, 30 paper trades, 120-day heatmap), at 1280 and 360.
+
+**Shipped 2026-12-17 (empty and failure states):**
+- Empty states read fine in a fresh browser: journal, review, trainer stats, gym.
+- Bug fix: `loadCandles()` cached a failed fetch for good, so after one network blip "New chart" in exercises could never recover without a full reload. A failed load is now forgotten, so the next try fetches again.
+- The trainer's data error is calm muted text ("check your connection") with a "Try again" button, instead of a bare red line.
+- Checked, no change needed:
+  - Reduced motion already turns off transitions and smooth scrolling.
+  - Page weight: main bundle about 150KB compressed (mostly lesson text), fonts 70KB.

@@ -111,7 +111,7 @@ export default function Chart() {
     let alive = true;
     (async () => {
       try { CANDLES ??= await loadCandles(); if (alive) KEPT && !["reveal", "done"].includes(KEPT.st.phase) ? start(KEPT.game, KEPT.st) : start(); }
-      catch { setErr("Could not load chart data."); }
+      catch { setErr("Could not load chart data — check your connection."); }
     })();
     return () => { alive = false; clearInterval(g.current.tick); chart.remove(); KEPT = g.current.game ? { game: g.current.game, st: g.current.st } : null; };
   }, []);
@@ -205,7 +205,7 @@ export default function Chart() {
       {showHtf && <span className="muted">Same moment on the {game.htf.name} chart, blue line = EMA50. Its last candle is still forming.</span>}</p>}
     {game?.htf && showHtf && <div className="htfwrap"><HigherTF htf={game.htf} /></div>}
     <div className="card tcontrols">
-      {err ? <p className="bad">{err}</p> : !game ? "Loading data…" : <>
+      {err ? <><p className="muted">{err}</p><button onClick={() => location.reload()}>Try again</button></> : !game ? "Loading data…" : <>
         <details className="tinfo" open={!TOUCH}><summary>Last close {fmt(game.entry, 3)} · ATR {fmt(game.atr, 3)} · risk ${fmt(money.usd)}</summary><p>Last close <b>{fmt(game.entry, 3)}</b> · ATR(14) <b>{fmt(game.atr, 3)}</b> · <span className="muted">gold = EMA20, blue = EMA50, bars = volume</span><br />
           <span className="muted">Account ${fmt(money.acc)}, risk {money.pct}% = <b>${fmt(money.usd)}</b> per trade (from your <Link to="/calc">calculator</Link>)</span></p></details>
         {st.phase === "side" && <div className="row"><button onClick={() => update({ phase: "order", side: "long" })}>Long</button><button className="red" onClick={() => update({ phase: "order", side: "short" })}>Short</button><button className="ghost" onClick={skip}>Skip (no trade)</button></div>}
