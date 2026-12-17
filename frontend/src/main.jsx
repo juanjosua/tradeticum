@@ -159,10 +159,11 @@ function App() {
     <Auth.Provider value={{ user, login, logout }}>
       <BrowserRouter>
         <ScrollMemory />
+        <a className="skip" href="#main">Skip to content</a>
         <Side user={user} />
         <div className="col">
         <SyncNote user={user} />
-        <main key={ver}>
+        <main key={ver} id="main" tabIndex={-1}>
           <Guard><Suspense fallback={<p className="muted">Loading…</p>}><Routes>
             <Route path="/" element={<Home />} />
             <Route path="/learn" element={<Learn />} />

@@ -643,3 +643,11 @@ All five pass: each has 8/12 or more and there are no 2B or 3A vetoes.
 - "Change password" and "Delete account" now sit side by side from 900px up, instead of two narrow cards with an empty right half.
 - Bug fix: Home's intro card no longer says "Create a free account" when you are already logged in.
 - Service worker: the in-app test browser also fails to register squoosh.app's service worker with the same error, so the live failure seen earlier is that browser's limit, not a Tradeticum bug. Locally the worker registers fine.
+
+**Shipped 2026-12-17 (accessibility pass):**
+- Swept 17 pages for unnamed buttons and links, images without alt, unlabelled fields, heading order and h1 count. Only problem found: every lesson jumped from the page h1 straight to h3.
+- Fix: lesson sections render as h2 at display time. The lesson data is unchanged and the exercise slots still count `<h3` in the source; the look is unchanged.
+- New "Skip to content" link, the first Tab stop on every page, so keyboard users skip the 14 sidebar links. `main` has `id="main"`.
+- Checked:
+  - The phone More sheet takes focus when opened; Escape closes it and returns focus to the button.
+  - Home with full progress seeded (55/55 lessons, 130 trainer trades, 30 paper trades, 120-day heatmap), at 1280 and 360.

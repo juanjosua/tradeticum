@@ -345,7 +345,7 @@ const withSlot = (body, slot) => {
 
 function LessonBody({ body, slot, lessonId }) {
   const ref = useRef(), [target, setTarget] = useState(null);
-  const html = useMemo(() => withSlot(body, slot), [body, slot]);
+  const html = useMemo(() => withSlot(body, slot).replace(/<(\/?)h3/g, "<$1h2"), [body, slot]); // sections are h2 under the page h1
   useEffect(() => { addTooltips(ref.current); setTarget(ref.current.querySelector("[data-slot]")); }, [html]);
   return <>
     <article ref={ref} className="lesson" dangerouslySetInnerHTML={{ __html: html }} />

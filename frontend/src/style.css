@@ -78,7 +78,7 @@ body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:n
 .lesson-hero img { width:100%; height:auto; }
 .lesson { background:var(--panel); border:1px solid var(--line); border-radius:16px; padding:.4rem 1.6rem 1rem; line-height:1.7; }
 .lesson > :is(p, ul, ol, h2, h3, .key) { max-width:68ch; } /* prose only: slots ([data-slot]) keep the full width */
-.lesson h2 { font-size:1.3rem; letter-spacing:-.01em; margin:1.8rem 0 .5rem; } .lesson h3 { font-size:1.05rem; margin:1.4rem 0 .4rem; }
+.lesson h2, .lesson h3 { font-size:1.05rem; margin:1.4rem 0 .4rem; }
 @media (max-width:720px) { .lesson-hero { grid-template-columns:1fr; } .lesson-hero img { max-width:320px; } }
 .unit-head { display:flex; align-items:baseline; gap:.6rem; font-size:1.2rem; margin:2rem 0 .3rem; }
 .unit-head span { font-size:.75rem; text-transform:uppercase; letter-spacing:.08em; color:var(--accent-hi); font-family:"Inter", sans-serif; font-weight:600; }
@@ -398,3 +398,5 @@ button, .btn, .opt { transition:filter 80ms ease-out, transform 80ms ease-out, b
 }
 .secgrid { display:grid; gap:1rem; } .secgrid .card { margin:0; }
 @media (min-width:900px) { .secgrid { grid-template-columns:1fr 1fr; align-items:start; } }
+.skip { position:fixed; left:-999px; top:.6rem; z-index:30; background:var(--primary); color:#fff; padding:.6rem 1rem; border-radius:10px; font-weight:600; text-decoration:none; }
+.skip:focus { left:.6rem; } main:focus { outline:none; }
