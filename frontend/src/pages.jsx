@@ -447,6 +447,7 @@ function Sandbox({ preset }) {
       <div className="seg" data-n={c.steps.length} role="group" aria-label={c.label}>{c.steps.map((s, i) =>
         <button key={s} aria-pressed={v[c.key] === s} onClick={() => setV(cur => ({ ...cur, [c.key]: s }))}>{c.labels ? c.labels[i] : s + (c.unit || "")}</button>)}</div></div>)}
     {o.extra && <p className="muted">{o.extra}</p>}
+    <div className="sbviz">
     <div className="stats">{o.tiles.map(([val, label]) => <div key={label}><b>{val}</b><span>{label}</span></div>)}</div>
     <svg viewBox={`0 0 250 ${H + 10}`} className="simchart ruler" role="img" aria-label={`Price ruler: entry ${fmt(r.entry)}, stop ${fmt(r.stop)}${hasLiq ? ", liquidation " + r.liqText : ""}`}>
       <g transform="translate(0,5)">
@@ -459,6 +460,7 @@ function Sandbox({ preset }) {
           : <text x="156" y={H - 4} fill="#ef4444" fontSize="13">↓ liq. {r.liqText}</text>)}
       </g>
     </svg>
+    </div>
     {o.note && <p className="muted">{o.note}</p>}
     <p>{o.caption}</p>
     <details className="sbmath"><summary>Show the math</summary>{o.math.map((m, i) => <p key={i}><code>{m}</code></p>)}</details>

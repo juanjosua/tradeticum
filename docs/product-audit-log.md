@@ -613,3 +613,9 @@ All five pass: each has 8/12 or more and there are no 2B or 3A vetoes.
 - Glossary tooltips sit on white.
 - Phone achievements are two per row.
 - Print hides the sidebar gap, tab bar and save bars, and turns the blue page banner white.
+
+**Shipped 2026-12-17 (light theme, lesson sweep):**
+- Automated check of all 55 lessons at 360: no text under 3:1 contrast, no leftover dark SVG colours, no sideways scroll.
+- Sandbox exercises (sizing, leverage, volatility sizing): from 900px up, the price ruler sits beside the result tiles, so the card no longer has an empty right half.
+- Stat tiles use `auto-fit`, so they fill their row instead of leaving empty tracks.
+- Checked at 820: journal, trainer, learn. Unknown routes fall back to Home and Learn, as intended.
