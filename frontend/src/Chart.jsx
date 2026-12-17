@@ -36,7 +36,7 @@ function HigherTF({ htf }) {
     const chart = createChart(box.current, { ...CHART, handleScroll: false, handleScale: false,
       timeScale: { tickMarkFormatter: () => "" } });
     chart.addCandlestickSeries(CANDLE).setData(htf.rows);
-    chart.addLineSeries({ color: "#a5b4fc", lineWidth: 1, priceLineVisible: false, lastValueVisible: false }).setData(ema(htf.rows, 50));
+    chart.addLineSeries({ color: "#0e93fb", lineWidth: 1, priceLineVisible: false, lastValueVisible: false }).setData(ema(htf.rows, 50));
     chart.timeScale().fitContent();
     return () => chart.remove();
   }, [htf]);
@@ -69,7 +69,7 @@ export default function Chart() {
   const lines = (s, stop = s.stop) => {
     const c = g.current;
     c.lines.forEach(l => c.series.removePriceLine(l)); c.lines = [];
-    if (s.type === "limit" && s.entry) c.lines.push(c.series.createPriceLine({ price: s.entry, color: "#a5b4fc", title: "limit" }));
+    if (s.type === "limit" && s.entry) c.lines.push(c.series.createPriceLine({ price: s.entry, color: "#0e93fb", title: "limit" }));
     if (stop) c.lines.push(c.series.createPriceLine({ price: stop, color: "#ef4444", title: stop !== s.stop ? "moved stop" : "stop" }));
     if (s.target) c.lines.push(c.series.createPriceLine({ price: s.target, color: "#10b981", title: "target" }));
   };
@@ -88,7 +88,7 @@ export default function Chart() {
   useEffect(() => { // dashed preview line for a tapped, unconfirmed price
     const c = g.current; if (!c.series) return;
     if (c.prev) { c.series.removePriceLine(c.prev); c.prev = null; }
-    if (pend != null) c.prev = c.series.createPriceLine({ price: pend, color: "#e2e8f0", lineStyle: 2, title: "confirm?" });
+    if (pend != null) c.prev = c.series.createPriceLine({ price: pend, color: "#0f1b35", lineStyle: 2, title: "confirm?" });
   }, [pend]);
 
   useEffect(() => {
@@ -100,7 +100,7 @@ export default function Chart() {
     const v = chart.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, priceLineVisible: false, lastValueVisible: false });
     chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
     const line = color => chart.addLineSeries({ color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false });
-    Object.assign(g.current, { chart, series, vol: v, e20: line("#f5b942"), e50: line("#a5b4fc"), lines: [] });
+    Object.assign(g.current, { chart, series, vol: v, e20: line("#e0a100"), e50: line("#0e93fb"), lines: [] });
     chart.subscribeClick(p => {
       const { st: s, game: gm } = g.current;
       if (!p.point || !gm || !["entry", "stop", "target"].includes(s.phase)) return;

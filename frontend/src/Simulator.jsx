@@ -39,12 +39,12 @@ export default function Simulator() {
     const path = c => c.map((e, t) => `${t ? "L" : "M"}${x(t).toFixed(1)},${y(e).toFixed(1)}`).join("");
     const mid = sim.curves[sim.finals.indexOf(median(sim.finals))];
     chart = <svg viewBox={`0 0 ${W} ${H}`} className="simchart" role="img" aria-label={`${RUNS} simulated equity curves`}>
-      <line x1="0" x2={W} y1={y(1)} y2={y(1)} stroke="#98a3bb" strokeDasharray="4 4" />
+      <line x1="0" x2={W} y1={y(1)} y2={y(1)} stroke="#51607a" strokeDasharray="4 4" />
       <line x1="0" x2={W} y1={y(0.5)} y2={y(0.5)} stroke="#ef4444" strokeDasharray="4 4" opacity=".6" />
-      <text x="4" y={y(1) - 4} fill="#98a3bb" fontSize="11">start</text>
+      <text x="4" y={y(1) - 4} fill="#51607a" fontSize="11">start</text>
       <text x="4" y={y(0.5) - 4} fill="#ef4444" fontSize="11">−50%</text>
-      {sim.curves.map((c, i) => <path key={i} d={path(c)} fill="none" stroke="#6b78a3" strokeWidth="1" opacity=".22" />)}
-      <path d={path(mid)} fill="none" stroke="#8b93ff" strokeWidth="2.5" />
+      {sim.curves.map((c, i) => <path key={i} d={path(c)} fill="none" stroke="#7b90ad" strokeWidth="1" opacity=".22" />)}
+      <path d={path(mid)} fill="none" stroke="#0b6fd4" strokeWidth="2.5" />
     </svg>;
   }
   const losing = sim && sim.finals.filter(f => f < 1).length / RUNS, ruined = sim && sim.curves.filter(c => Math.min(...c) <= 0.5).length / RUNS;

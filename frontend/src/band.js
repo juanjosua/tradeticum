@@ -1,7 +1,7 @@
 // A shaded price band between two prices over a range of bars, plus an optional pill label at its left edge,
 // drawn as a lightweight-charts (v4.1+) series primitive. Bars are logical indexes, so the band can cover bars
 // that haven't been revealed yet (no future data is needed to draw it).
-export function bandPrimitive({ top, bottom, from, to, fill, label, labelColor = "#a5b4fc", pillColor = "#1a2338" }) {
+export function bandPrimitive({ top, bottom, from, to, fill, label, labelColor = "#0b6fd4", pillColor = "#e3f1fe" }) {
   let chart, series;
   const renderer = {
     draw: target => target.useBitmapCoordinateSpace(({ context: c, horizontalPixelRatio: hr, verticalPixelRatio: vr }) => {

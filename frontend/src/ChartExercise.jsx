@@ -176,7 +176,7 @@ const KINDS = {
       const isSweep = i => { const j = lastPivot(rows.slice(0, i), "low"); return j >= 0 && rows[i].low < rows[j].low && rows[i].close > rows[j].low && rows.slice(j + 1, i).every(r => r.low >= rows[j].low); };
       let best = -1; for (let i = rows.length - 1; i > 10 && best < 0; i--) if (isSweep(i)) best = i;
       if (best < 0) return null;
-      return { best, accept: isSweep, lines: [[rows[lastPivot(rows.slice(0, best), "low")].low, "#f5b942", "swept low"]], explain: "Stops sit just under obvious swing lows. A wick through them that closes back above means those stops were filled and buyers absorbed the selling — often a reversal clue, and a reason not to put your stop exactly at the low." }; } },
+      return { best, accept: isSweep, lines: [[rows[lastPivot(rows.slice(0, best), "low")].low, "#e0a100", "swept low"]], explain: "Stops sit just under obvious swing lows. A wick through them that closes back above means those stops were filled and buyers absorbed the selling — often a reversal clue, and a reason not to put your stop exactly at the low." }; } },
   stopatr: { mode: "price", title: "ATR stop", entryLine: true,
     make(rows) { const e = rows.at(-1).close, a = atr(rows), want = e - 2 * a;
       return { prompt: `Long entry at the last close (${fmt(e, 2)}). ATR(14) is ${fmt(a, 2)}. Click where a 2 × ATR stop goes.`,
@@ -189,7 +189,7 @@ const KINDS = {
       const want = hi - 0.618 * (hi - lo);
       return { prompt: `The swing from the marked low (${fmt(lo, 2)}) to the marked high (${fmt(hi, 2)}) is drawn. Click its 61.8% retracement.`,
         swing: [[lo, "swing low"], [hi, "swing high"]],
-        check: p => ({ ok: Math.abs(p - want) <= 0.04 * (hi - lo), msg: `61.8% retracement = ${fmt(hi, 2)} − 0.618 × (${fmt(hi, 2)} − ${fmt(lo, 2)}) = ${fmt(want, 2)}. You clicked ${fmt(p, 2)}.` }), lines: [[want, "#f5b942", "61.8%"]] }; } },
+        check: p => ({ ok: Math.abs(p - want) <= 0.04 * (hi - lo), msg: `61.8% retracement = ${fmt(hi, 2)} − 0.618 × (${fmt(hi, 2)} − ${fmt(lo, 2)}) = ${fmt(want, 2)}. You clicked ${fmt(p, 2)}.` }), lines: [[want, "#e0a100", "61.8%"]] }; } },
   stopsize: { mode: "stopsize", title: "Stop and size", entryLine: true,
     make(rows) {
       const e = rows.at(-1).close, a = atr(rows), i = lastPivot(rows, "low"); if (i < 0) return null;
@@ -280,31 +280,31 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
     const pane = K.rsi ? 0.45 : K.volume ? 0.28 : 0.08;
     series.priceScale().applyOptions({ scaleMargins: { top: 0.08, bottom: pane } });
     if (K.volume) {
-      const v = chart.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, color: "#56638a" });
+      const v = chart.addHistogramSeries({ priceScaleId: "vol", priceFormat: { type: "volume" }, color: "#b9c7d9" });
       chart.priceScale("vol").applyOptions({ scaleMargins: { top: 0.78, bottom: 0 } });
       v.setData(ex.rows.map(r => ({ time: r.time, value: r.v })));
     }
     if (K.rsi) {
       const floor = Math.min(...ex.rows.map(r => r.low)) * 0.97; // the price axis runs into the RSI pane: blank its labels there
       series.applyOptions({ priceFormat: { type: "custom", minMove: 0.01, formatter: v => (v < floor ? "" : v.toFixed(2)) } });
-      const r = chart.addLineSeries({ priceScaleId: "rsi", color: "#f5b942", lineWidth: 1.5, priceLineVisible: false, priceFormat: { type: "custom", minMove: 0.1, formatter: v => v.toFixed(1) } });
+      const r = chart.addLineSeries({ priceScaleId: "rsi", color: "#e0a100", lineWidth: 1.5, priceLineVisible: false, priceFormat: { type: "custom", minMove: 0.1, formatter: v => v.toFixed(1) } });
       chart.priceScale("rsi").applyOptions({ scaleMargins: { top: 0.6, bottom: 0.02 } });
       const vals = rsi(ex.rows);
       r.setData(ex.rows.map((x, i) => ({ time: x.time, value: vals[i] })).filter(x => x.value !== null));
-      if (ex.marks) r.setMarkers(ex.marks.map(m => ({ time: ex.rows[m.i].time, position: m.below ? "belowBar" : "aboveBar", color: "#f5b942", shape: "circle" })));
-      [70, 30].forEach(lv => r.createPriceLine({ price: lv, color: "#98a3bb", lineStyle: 2, lineWidth: 1, axisLabelVisible: false }));
+      if (ex.marks) r.setMarkers(ex.marks.map(m => ({ time: ex.rows[m.i].time, position: m.below ? "belowBar" : "aboveBar", color: "#e0a100", shape: "circle" })));
+      [70, 30].forEach(lv => r.createPriceLine({ price: lv, color: "#51607a", lineStyle: 2, lineWidth: 1, axisLabelVisible: false }));
     }
-    if (K.ema) chart.addLineSeries({ color: "#a5b4fc", lineWidth: 2, priceLineVisible: false, lastValueVisible: false })
+    if (K.ema) chart.addLineSeries({ color: "#0e93fb", lineWidth: 2, priceLineVisible: false, lastValueVisible: false })
       .setData(ema(ex.rows, K.ema).map((value, i) => ({ time: ex.rows[i].time, value })));
-    if (K.entryLine) series.createPriceLine({ price: ex.rows.at(-1).close, color: "#8b93ff", title: "entry" });
-    (ex.swing || []).forEach(([p, t]) => series.createPriceLine({ price: p, color: "#98a3bb", lineStyle: 2, title: t }));
+    if (K.entryLine) series.createPriceLine({ price: ex.rows.at(-1).close, color: "#0b6fd4", title: "entry" });
+    (ex.swing || []).forEach(([p, t]) => series.createPriceLine({ price: p, color: "#51607a", lineStyle: 2, title: t }));
     const last = ex.rows.at(-1).close;
-    if (K.future) series.attachPrimitive(bandPrimitive({ top: last + ex.atr, bottom: last - ex.atr, from: ex.rows.length - 1, to: ex.rows.length - 1 + K.future, fill: "rgba(139,147,255,.08)", label: "NOW" }));
-    if (K.future) [last + ex.atr, last - ex.atr].forEach(price => series.createPriceLine({ price, color: "#6b78a3", lineStyle: 2, lineWidth: 2, axisLabelVisible: false }));
+    if (K.future) series.attachPrimitive(bandPrimitive({ top: last + ex.atr, bottom: last - ex.atr, from: ex.rows.length - 1, to: ex.rows.length - 1 + K.future, fill: "rgba(14,147,251,.10)", label: "NOW" }));
+    if (K.future) [last + ex.atr, last - ex.atr].forEach(price => series.createPriceLine({ price, color: "#7b90ad", lineStyle: 2, lineWidth: 2, axisLabelVisible: false }));
     // keep every marked line on screen: price lines don't count toward autoscale by themselves; predict: room for 2 ATR either way
     const marked = [...(ex.swing || []).map(x => x[0]), ...(K.future ? [last + 2 * ex.atr, last - 2 * ex.atr] : [])];
     if (marked.length) series.applyOptions({ autoscaleInfoProvider: orig => { const r = orig(); if (r?.priceRange) { r.priceRange.minValue = Math.min(r.priceRange.minValue, ...marked); r.priceRange.maxValue = Math.max(r.priceRange.maxValue, ...marked); } return r; } });
-    const base = (ex.marks || []).map(m => ({ time: ex.rows[m.i].time, position: m.below ? "belowBar" : "aboveBar", color: "#f5b942", shape: m.below ? "arrowUp" : "arrowDown" }));
+    const base = (ex.marks || []).map(m => ({ time: ex.rows[m.i].time, position: m.below ? "belowBar" : "aboveBar", color: "#e0a100", shape: m.below ? "arrowUp" : "arrowDown" }));
     if (base.length) series.setMarkers(base);
     chart.timeScale().fitContent();
     const zoom = ex.zoom || K.zoom;
@@ -322,7 +322,7 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
         (ex.lines || []).forEach(([p, c, t]) => series.createPriceLine({ price: p, color: c, title: t, lineStyle: 2 }));
         const at = ex.best ?? ex.pivot;
         const below = kind === "swinglow" || kind === "sweep" || ex.pivot !== undefined;
-        if (at !== undefined) series.setMarkers([{ time: ex.rows[at].time, position: below ? "belowBar" : "aboveBar", color: "#f5b942", shape: below ? "arrowUp" : "arrowDown", text: ex.pivot !== undefined ? "swing low" : "here" }]);
+        if (at !== undefined) series.setMarkers([{ time: ex.rows[at].time, position: below ? "belowBar" : "aboveBar", color: "#e0a100", shape: below ? "arrowUp" : "arrowDown", text: ex.pivot !== undefined ? "swing low" : "here" }]);
       },
     });
     chart.subscribeClick(p => live.current.onClick?.(p));
@@ -347,8 +347,8 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
     const L = live.current;
     if (!L.series) return;
     clearPend();
-    if (pend?.price != null) L.pendLine = L.series.createPriceLine({ price: pend.price, color: "#f5b942", lineStyle: 2, title: "?" });
-    if (pend?.j != null) { L.series.setMarkers([...L.base, { time: ex.rows[pend.j].time, position: "aboveBar", color: "#f5b942", shape: "arrowDown", text: "?" }].sort((a, b) => a.time - b.time)); L.pendMarked = true; }
+    if (pend?.price != null) L.pendLine = L.series.createPriceLine({ price: pend.price, color: "#e0a100", lineStyle: 2, title: "?" });
+    if (pend?.j != null) { L.series.setMarkers([...L.base, { time: ex.rows[pend.j].time, position: "aboveBar", color: "#e0a100", shape: "arrowDown", text: "?" }].sort((a, b) => a.time - b.time)); L.pendMarked = true; }
   }, [pend, ex]);
   const nudge = d => setPend(q => q.j != null ? { j: Math.min(ex.rows.length - 1, Math.max(0, q.j + d)) } : { price: q.price + d * 0.1 * atr(ex.rows, ex.rows.length - 1) });
   const confirm = () => { const q = pend; clearPend(); setPend(null); act(q); };
@@ -356,7 +356,7 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
     if (K.mode === "candle") {
       record({ ok: ex.accept(j), msg: ex.explain });
     } else if (K.mode === "price") {
-      live.current.mark(price, "#98a3bb", "you");
+      live.current.mark(price, "#51607a", "you");
       record(ex.check(price));
     } else if (K.mode === "stopsize" && step.stop === undefined) {
       const c = ex.checkStop(price);

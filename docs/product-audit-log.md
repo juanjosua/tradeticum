@@ -573,3 +573,19 @@ All five pass: each has 8/12 or more and there are no 2B or 3A vetoes.
   - The trainer's "Where your R comes from" group rows. `breakdown()` rows now carry `rs` for this, and the note under the table says so.
 - The weekly review total is no longer coloured, because one week is too few trades.
 - Single-trade outcomes, quiz scores and the Simulator's expectancy keep their colours: they are facts or model inputs, not edge claims.
+
+**Shipped 2026-12-17 (light theme: white and logo blue):**
+- Tokens:
+  - bg `#f3f8fe`, panel white, line `#dbe6f2`, line-strong `#7b90ad`, text `#0f1b35` (logo navy), muted `#51607a`, accent `#0a6fd1`, primary `#0b6fd4`, brand `#0e93fb`.
+  - Darker green, red and gold for white backgrounds.
+  - Measured contrast: text 16.0, muted 5.95 on bg / 6.36 on white, accent 4.99, white on primary 4.95, green 4.36 (as measured, before the darker shade; it is now `#08805a`), red 4.81, line-strong 3.26.
+- Background: logo-blue glows, a faint dot grid and the candlestick skyline (bg-candles.svg) return.
+- Page headers (PageHero) are a logo-blue banner (dark end behind the text, white on it 5.9), with the art on a white tile.
+- The sidebar is white with a blue-tint active item. The phone header and tab bar are white and frosted.
+- Logo: logo-ink.png is logo.png with the white "ticum" recoloured to navy, for light backgrounds. logo.png and the app icons are unchanged.
+- gen_art.py is remapped to the light palette (logo blue, navy text, light card) and all brand SVGs are regenerated.
+- Charts: white background, navy/grey labels and grid. The EMA50 and predict band use logo blue, EMA20 a darker gold. The NOW pill is blue on a light-blue background. Luck vs Skill's "You" curve is navy.
+- Fixes found while walking every page:
+  - The lesson sandbox's price ruler was stretched to full width (40px labels); it is capped at 380px.
+  - The selected `.seg` step is a blue tint.
+- Kept: the predict fold at 360×740 (C ends 24px above the tab bar). theme-color is white and the manifest background `#f3f8fe`.

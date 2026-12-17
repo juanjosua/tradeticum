@@ -116,7 +116,7 @@ function ScrollMemory() {
 function Side({ user }) {
   const { pathname } = useLocation();
   return <header className="top">
-    <NavLink to="/" className="brand" aria-label="Tradeticum home"><img src="/brand/logo.png" alt="Tradeticum" /><img className="mark" src="/brand/icon-192.png" alt="" /></NavLink>
+    <NavLink to="/" className="brand" aria-label="Tradeticum home"><img src="/brand/logo-ink.png" alt="Tradeticum" /><img className="mark" src="/brand/icon-192.png" alt="" /></NavLink>
     <nav aria-label="Main sections">
       {SIDE.map(([group, links]) => <div key={group || "home"} className="navgroup">{group && <p>{group}</p>}
         {links.map(([to, icon, label]) => <NavLink key={to} to={to} end={to === "/"} title={label} className={({ isActive }) => isActive || (to === "/learn" && pathname.startsWith("/lesson/")) ? "active" : ""}><Icon name={icon} /><span>{label}</span></NavLink>)}</div>)}

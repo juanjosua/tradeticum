@@ -223,9 +223,9 @@ export const journalRows = j => j.map(t => ({ id: t.id, mode: modeOf(t), r: trad
 export const deletedRows = d => d.map(t => ({ id: t.id, mode: modeOf(t), r: tradeR(t), dup: !!t.dup }));
 export const liveClosed = j => j.filter(t => modeOf(t) !== "practice" && tradeR(t) !== null).length;
 // One look for every lightweight-charts chart; candle colours are meaning-only (up/down), never reward.
-const GRID = "rgba(152,163,187,.12)", EDGE = "#263149";
-export const CHART = { autoSize: true, layout: { background: { color: "#0b1020" }, textColor: "#98a3bb" },
+const GRID = "rgba(15,27,53,.07)", EDGE = "#dbe6f2";
+export const CHART = { autoSize: true, layout: { background: { color: "#ffffff" }, textColor: "#51607a" },
   grid: { vertLines: { color: GRID }, horzLines: { color: GRID } }, rightPriceScale: { borderColor: EDGE },
-  crosshair: { vertLine: { color: "#56638a", labelBackgroundColor: EDGE }, horzLine: { color: "#56638a", labelBackgroundColor: EDGE } },
+  crosshair: { vertLine: { color: "#b9c7d9", labelBackgroundColor: "#51607a" }, horzLine: { color: "#b9c7d9", labelBackgroundColor: "#51607a" } },
   localization: { timeFormatter: () => "" } };
 export const CANDLE = { upColor: "#10b981", downColor: "#ef4444", wickUpColor: "#10b981", wickDownColor: "#ef4444", borderVisible: false };
