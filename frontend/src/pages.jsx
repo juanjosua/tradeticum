@@ -3,7 +3,7 @@ import { createPortal } from "react-dom";
 import { SCENARIOS } from "./scenarios.js";
 import { Link, useParams } from "react-router-dom";
 import { LESSONS, UNITS } from "./lessons.js";
-import { useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, verdict, PROOF, shuffle, liveClosed, modeOf, tradeR, journalRows, deletedRows, riskPct, answer, install, TOUCH, SMOOTH } from "./util.js";
+import { useAuth, useStore, read, save, PASS, fmt, pick, lessonDone, askAI, GENS, today, streak, DAILY_GOAL, num, edgeStats, verdict, PROOF, shuffle, liveClosed, modeOf, tradeR, journalRows, deletedRows, riskPct, answer, install, TOUCH, SMOOTH } from "./util.js";
 import { gates, honesty, weakSpots } from "./gates.js";
 import { NAMES as SKILLS, SKILL_LESSON } from "./skills.js";
 import { PRACTICE, CHARTS } from "./practice.js";
@@ -51,6 +51,7 @@ function InstallCard() {
 
 function StartHere({ fresh }) {
   const [hide, setHide] = useState(() => localStorage.getItem("tt_hideintro") === "1");
+  const { user } = useAuth();
   if (!fresh || hide) return null;
   return <section className="card starthere">
     <h2 style={{ marginTop: 0 }}>New here? How to use Tradeticum</h2>
@@ -61,7 +62,7 @@ function StartHere({ fresh }) {
       <li><b>Keep a record</b> — log trades and weekly reviews in the <Link to="/journal">journal</Link>. Real money only after the numbers prove an edge.</li>
     </ol>
     <p className="row"><Link className="btn ghostbtn" to={`/lesson/${LESSONS[0].id}`}>Start lesson 1</Link><button className="ghost" onClick={() => { localStorage.setItem("tt_hideintro", "1"); setHide(true); }}>Got it, hide this</button>
-      <span className="muted">Want progress on all your devices? <Link to="/account">Create a free account</Link>.</span></p>
+      {!user && <span className="muted">Want progress on all your devices? <Link to="/account">Create a free account</Link>.</span>}</p>
   </section>;
 }
 

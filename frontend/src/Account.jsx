@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { PageHero } from "./pages.jsx";
 import { useAuth, api, applyProgress, clearLocal, localProgress, mergeProgress, pushNow, sync, today, lastSynced, isDirty } from "./util.js";
 
 // Download all progress as a file, or merge one back in (nothing is lost: the merge keeps the best of both).
@@ -18,8 +19,8 @@ function Security({ onDeleted }) {
     try { await api("delete-account", { password: del }); onDeleted(); }
     catch (e2) { setMsg(["", e2.message]); }
   };
-  return <>
-    <form className="card" onSubmit={change} style={{ maxWidth: 420 }}>
+  return <div className="secgrid">
+    <form className="card" onSubmit={change}>
       <h2 style={{ marginTop: 0 }}>Change password</h2>
       <label htmlFor="op">Current password</label>
       <input id="op" type="password" autoComplete="current-password" value={pw.password} onChange={e => setPw({ ...pw, password: e.target.value })} required />
@@ -28,7 +29,7 @@ function Security({ onDeleted }) {
       <p className="row" style={{ marginTop: ".8rem" }}><button>Change password</button></p>
       {msg[0] && <p>{msg[0]}</p>}
     </form>
-    <form className="card danger" onSubmit={remove} style={{ maxWidth: 420 }}>
+    <form className="card danger" onSubmit={remove}>
       <h2 style={{ marginTop: 0 }}>Delete account</h2>
       <p className="muted">Removes your account and the synced copy of your progress from the server. Progress already in this browser stays here.</p>
       <label htmlFor="dp">Password</label>
@@ -36,7 +37,7 @@ function Security({ onDeleted }) {
       <p className="row" style={{ marginTop: ".8rem" }}><button className="red">Delete my account</button></p>
       {msg[1] && <p className="bad">{msg[1]}</p>}
     </form>
-  </>;
+  </div>;
 }
 
 function Backup() {
@@ -101,7 +102,7 @@ export default function Account() {
   };
 
   if (user) return <>
-    <h1>Account</h1>
+    <PageHero kicker="Your account" title="Account" compact />
     <div className="card">
       <p>Logged in as <b>{user}</b>. Your progress (lessons, drills, practice trades) syncs to every device you log in on.</p>
       <p className="muted">Last synced {lastSynced()}{isDirty() && " · this device has changes not yet on the server"}.</p>
@@ -113,8 +114,8 @@ export default function Account() {
   </>;
 
   return <>
-    <h1>{mode === "login" ? "Log in" : "Create an account"}</h1>
-    <p className="muted">Optional. Without an account, progress stays in this browser only. With one, it syncs across your devices, and any progress already in this browser is kept.</p>
+    <PageHero kicker="Your account" title={mode === "login" ? "Log in" : "Create an account"} compact>
+      <p>Optional. Without an account, progress stays in this browser only. With one, it syncs across your devices, and any progress already in this browser is kept.</p></PageHero>
     <form className="card" onSubmit={submit} style={{ maxWidth: 420 }}>
       <label htmlFor="u">Username</label>
       <input id="u" autoComplete="username" autoCapitalize="none" autoCorrect="off" spellCheck={false} value={f.username} onChange={e => setF({ ...f, username: e.target.value })} required minLength={3} maxLength={30} pattern="[A-Za-z0-9_.\-]+" />

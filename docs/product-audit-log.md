@@ -636,3 +636,10 @@ All five pass: each has 8/12 or more and there are no 2B or 3A vetoes.
 - Cloudflare's edge kept serving the old dark `hero.svg` (`cf-cache-status: HIT`, 4h max-age), although the origin had the new file.
 - PageHero art, the Home hero and the background candles now load with `?v=light`, so the edge fetches them fresh.
 - Not fixed: in the in-app test browser the live site's service worker failed to register with "unknown error when fetching the script". curl gets sw.js as 200 `text/javascript` and `node --check` passes, so this is probably that browser or Cloudflare, not the code.
+
+**Shipped 2026-12-17 (account pages):**
+- Checked logged in and logged out with a throwaway local test account (removed from the local dev DB afterwards).
+- The Account page now uses the blue page banner like every other page, in both the "Log in" and "Account" states.
+- "Change password" and "Delete account" now sit side by side from 900px up, instead of two narrow cards with an empty right half.
+- Bug fix: Home's intro card no longer says "Create a free account" when you are already logged in.
+- Service worker: the in-app test browser also fails to register squoosh.app's service worker with the same error, so the live failure seen earlier is that browser's limit, not a Tradeticum bug. Locally the worker registers fine.
