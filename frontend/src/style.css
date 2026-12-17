@@ -49,7 +49,7 @@ label { display:block; color:var(--muted); font-size:.85rem; margin:.5rem 0 .2re
 .opt.chosen, .opt[aria-pressed="true"] { border-color:var(--accent); background:rgba(14,147,251,.10); } .opt.chosen::before, .opt[aria-pressed="true"]::before { border-color:var(--accent); color:var(--accent); }
 .opt:disabled { opacity:1; } .opt small { display:block; font-size:.82rem; }
 .opt.right { border-color:var(--green); background:#e8f7f0; } .opt.wrong { border-color:var(--red); background:#fdeeee; }
-.good { color:var(--green); } .bad { color:var(--red); }
+.good { color:var(--green); } .bad { color:var(--red); } .caution { color:#8a5d00; }
 #chart, .htfchart { height:420px; border:1px solid var(--line); border-radius:10px; overflow:hidden; }
 .pill { display:inline-block; padding:.1rem .6rem; border-radius:99px; background:var(--line); font-size:.85rem; }
 .top nav a.active { color:var(--text); box-shadow:inset 0 -2px 0 var(--accent); }
@@ -113,7 +113,7 @@ kbd { display:inline-block; min-width:1.3em; padding:0 .3em; border:1px solid va
 .cheatgrid { display:grid; grid-template-columns:repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap:1rem; } .cheat h2 { margin-top:0; font-size:1.1rem; color:var(--accent); } .cheat li { margin:.25rem 0; }
 @media print { body { background:#fff !important; color:#000; } body::before, .top, footer, .noprint { display:none !important; } .card { background:#fff !important; border:1px solid #999 !important; box-shadow:none !important; break-inside:avoid; color:#000; } .cheat h2 { color:#000; } .cheatgrid { grid-template-columns:1fr 1fr; gap:.5rem; } }
 abbr.gl { text-decoration:underline dotted var(--accent); text-underline-offset:3px; cursor:help; position:relative; }
-abbr.gl:hover::after, abbr.gl:focus::after { content:attr(data-tip); position:absolute; left:0; top:calc(100% + 6px); z-index:4; width:min(300px, 80vw); padding:.5rem .7rem; background:var(--inset); border:1px solid var(--accent); border-radius:8px; color:var(--text); font-size:.85rem; line-height:1.4; font-weight:400; white-space:normal; box-shadow:0 6px 20px rgba(15,27,53,.16); }
+abbr.gl:hover::after, abbr.gl:focus::after { content:attr(data-tip); position:absolute; left:0; top:calc(100% + 6px); z-index:4; width:min(300px, 80vw); padding:.5rem .7rem; background:var(--panel); border:1px solid var(--accent); border-radius:8px; color:var(--text); font-size:.85rem; line-height:1.4; font-weight:400; white-space:normal; box-shadow:0 6px 20px rgba(15,27,53,.16); }
 .flash { text-align:center; padding:2rem 1.2rem; } .flash h2 { font-size:1.6rem; margin:.6rem 0 1rem; } .flash .row { justify-content:center; }
 .search { list-style:none; padding:0; margin:0; } .search li { padding:.55rem 0; border-bottom:1px solid var(--line); } .snip { font-size:.85rem; margin-top:.2rem; }
 .card.danger { border-color:rgba(239,68,68,.5); }
@@ -370,3 +370,15 @@ button:active:not(:disabled), .btn:active { filter:brightness(.9); transform:tra
 @media (min-width:1100px) { .homecols .grid { grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); } }
 .simchart.ruler { max-width:380px; display:block; } /* the price ruler is a small diagram: full width blew its labels up to 40px */
 .seg button[aria-pressed="true"] { background:rgba(14,147,251,.12); color:var(--accent); box-shadow:inset 0 -2px 0 var(--accent); }
+@media print { .col { margin-left:0 !important; } .tabbar, .flashbar, .jsave { display:none !important; }
+  .lesson-hero { background:#fff !important; box-shadow:none !important; border:1px solid #999; }
+  .lesson-hero, .lesson-hero :is(h1, p, a, .kicker, .pill) { color:#000 !important; } }
+/* Pointer hover: calm feedback on every control (desktop pointers only). */
+@media (hover:hover) {
+  button:hover:not(:disabled), .btn:hover { filter:brightness(1.08); }
+  button.ghost:hover:not(:disabled), .btn.ghostbtn:hover { filter:none; background:var(--inset); border-color:var(--accent); }
+  .opt:hover:not(:disabled):not(.right):not(.wrong) { filter:none; border-color:var(--accent); background:rgba(14,147,251,.06); }
+  a:hover { text-decoration-thickness:2px; }
+}
+button, .btn, .opt { transition:filter 80ms ease-out, transform 80ms ease-out, background-color 120ms, border-color 120ms; }
+@media (max-width:720px) { .badges { grid-template-columns:1fr 1fr; gap:.5rem; } .badge { padding:.7rem; gap:.5rem; align-items:flex-start; margin:0; } .badge > span[aria-hidden] { font-size:1.2rem; } .badge b { font-size:.92rem; } }

@@ -599,3 +599,17 @@ All five pass: each has 8/12 or more and there are no 2B or 3A vetoes.
 - Fixed:
   - The chart time axes still drew the library's default dark border; they now use the light edge colour.
   - Home stat tiles go back to two per row, because three made the labels wrap.
+
+**Shipped 2026-12-17 (light theme, interactive-state pass):**
+- Walked: quiz answers, drills feedback, flashcard flip, exam hand-in and review, a full trainer trade (entry, stop, target, result, stats), gym answer, AI tutor box, journal form with 24 seeded trades, glossary tooltip, keyboard focus. Checked at 1280 and 360.
+- Honesty guardrail, warnings now calm dark gold (`.caution`, `#8a5d00`) instead of red:
+  - the trainer's "needs leverage" note;
+  - the calculator's margin and "liquidation before your stop" notes;
+  - the trainer's "without your best 3 trades" and "all profit from one regime" notes.
+- The simulator's expectancy and "fell 50%+" are no longer green; they are assumed inputs, not a proven edge.
+- Flashcard "Didn't know" is an outline button, not solid red.
+- Copy now says the EMA50 line is "blue", not "indigo" (trainer and gym).
+- Hover feedback added on buttons, outline buttons, answer cards and links (pointer devices only). Answered right/wrong cards keep their colours.
+- Glossary tooltips sit on white.
+- Phone achievements are two per row.
+- Print hides the sidebar gap, tab bar and save bars, and turns the blue page banner white.

@@ -202,11 +202,11 @@ export default function Chart() {
             <button className="ghost" aria-label="Nudge down" onClick={() => setPend(p => p - game.atr / 10)}>▼</button>
             <button onClick={() => choosePrice(pend)}>Confirm</button>{msg && <span className="bad">{msg}</span>}</p>}
     {game?.htf && <p className="row htfrow" style={{ margin: ".5rem 0" }}><button className="ghost" onClick={toggleHtf}>{showHtf ? "Hide" : "Show"} higher timeframe ({game.htf.name})</button>
-      {showHtf && <span className="muted">Same moment on the {game.htf.name} chart, indigo line = EMA50. Its last candle is still forming.</span>}</p>}
+      {showHtf && <span className="muted">Same moment on the {game.htf.name} chart, blue line = EMA50. Its last candle is still forming.</span>}</p>}
     {game?.htf && showHtf && <div className="htfwrap"><HigherTF htf={game.htf} /></div>}
     <div className="card tcontrols">
       {err ? <p className="bad">{err}</p> : !game ? "Loading data…" : <>
-        <details className="tinfo" open={!TOUCH}><summary>Last close {fmt(game.entry, 3)} · ATR {fmt(game.atr, 3)} · risk ${fmt(money.usd)}</summary><p>Last close <b>{fmt(game.entry, 3)}</b> · ATR(14) <b>{fmt(game.atr, 3)}</b> · <span className="muted">gold = EMA20, indigo = EMA50, bars = volume</span><br />
+        <details className="tinfo" open={!TOUCH}><summary>Last close {fmt(game.entry, 3)} · ATR {fmt(game.atr, 3)} · risk ${fmt(money.usd)}</summary><p>Last close <b>{fmt(game.entry, 3)}</b> · ATR(14) <b>{fmt(game.atr, 3)}</b> · <span className="muted">gold = EMA20, blue = EMA50, bars = volume</span><br />
           <span className="muted">Account ${fmt(money.acc)}, risk {money.pct}% = <b>${fmt(money.usd)}</b> per trade (from your <Link to="/calc">calculator</Link>)</span></p></details>
         {st.phase === "side" && <div className="row"><button onClick={() => update({ phase: "order", side: "long" })}>Long</button><button className="red" onClick={() => update({ phase: "order", side: "short" })}>Short</button><button className="ghost" onClick={skip}>Skip (no trade)</button></div>}
         {st.phase === "order" && <><p><span className="pill">{st.side.toUpperCase()}</span> How do you enter?</p>
@@ -218,7 +218,7 @@ export default function Chart() {
             {st.phase === "entry" ? <>{tapWords("Click")} the chart where your <b>limit {st.side === "long" ? "buy" : "sell"}</b> goes. It must fill within {FILLWAIT} candles or there is no trade.</>
               : st.phase === "stop" ? <>{st.type === "limit" && <>Limit {fmt(st.entry, 3)} · </>}{tapWords("Click")} the chart where your <b>stop</b> goes.</>
               : <>{st.type === "limit" && <>Limit {fmt(st.entry, 3)} · </>}Stop {fmt(st.stop, 3)} ({fmt(risk / game.atr, 1)} ATR) · {st.phase === "target" ? <>Now {tapWords("click")} your <b>target</b>.</>
-                : <>{st.target == null ? "No target" : <>Target {fmt(st.target, 3)} · <b className={rr >= 2 ? "good" : "bad"}>{fmt(rr)}R{rr < 2 && " (under 2R)"}</b></>} · fees ≈ {fmt(st.entry * FEE * 2 / risk)}R<br />Size for ${fmt(money.usd)} risk: <b>{fmt(coins, 4)}</b> units = <b>${fmt(coins * st.entry)}</b> position{coins * st.entry > money.acc && <span className="bad"> — bigger than your account: this needs leverage. A wider stop or a smaller risk keeps it spot.</span>}</>}</>}
+                : <>{st.target == null ? "No target" : <>Target {fmt(st.target, 3)} · <b className={rr >= 2 ? "good" : "bad"}>{fmt(rr)}R{rr < 2 && " (under 2R)"}</b></>} · fees ≈ {fmt(st.entry * FEE * 2 / risk)}R<br />Size for ${fmt(money.usd)} risk: <b>{fmt(coins, 4)}</b> units = <b>${fmt(coins * st.entry)}</b> position{coins * st.entry > money.acc && <span className="caution"> — bigger than your account: this needs leverage. A wider stop or a smaller risk keeps it spot.</span>}</>}</>}
             {msg && <span className="bad"> {msg}</span>}</p>
           {st.phase === "target" && <p><button className="ghost" onClick={() => update({ ...st, phase: "ready", target: null, manage: "trail" })}>No target — exit only by trailing stop</button></p>}
           {st.phase === "ready" && <p><label htmlFor="mg" style={{ display: "inline", margin: 0 }}>Stop management </label>
@@ -274,8 +274,8 @@ function Stats({ all, skips, reset }) {
         : vs.low > 0 ? <span className="good">your direction calls beat a coin flip on this sample.</span>
         : vs.mean + 2 * vs.se < 0 ? <span className="bad">worse than a coin flip: your direction calls cost you.</span>
         : <span className="muted">not proven yet: the band still includes 0, so your results may come from risk management or luck.</span>}</p>}
-    {best3 && e.mean > 0 && without <= 0 && <p className="bad">Without your best 3 trades: {fmt(without)}R per trade. Your result depends on a few big winners — more trades will show whether they repeat.</p>}
-    {only && e.mean > 0 && <p className="bad">All your profit comes from <b>{only.hi.label.toLowerCase()}</b> charts ({fmt(only.hi.exp)}R per trade, {only.hi.n} trades); in {only.lo.map(r => `${r.label.toLowerCase()} (${fmt(r.exp)}R, ${r.n})`).join(", ")} you lose. That may be the market, not your skill: check the condition before you trade, or practise until the others stop losing.</p>}
+    {best3 && e.mean > 0 && without <= 0 && <p className="caution">Without your best 3 trades: {fmt(without)}R per trade. Your result depends on a few big winners — more trades will show whether they repeat.</p>}
+    {only && e.mean > 0 && <p className="caution">All your profit comes from <b>{only.hi.label.toLowerCase()}</b> charts ({fmt(only.hi.exp)}R per trade, {only.hi.n} trades); in {only.lo.map(r => `${r.label.toLowerCase()} (${fmt(r.exp)}R, ${r.n})`).join(", ")} you lose. That may be the market, not your skill: check the condition before you trade, or practise until the others stop losing.</p>}
     <details className="breakdown"><summary>Where your R comes from <span className="muted">(hints, not proof)</span></summary>
       {groups.length ? <>
         {gap && <p>Biggest difference — {gap.dim.toLowerCase()}: <b>{gap.hi.label}</b> {fmt(gap.hi.exp)}R ({gap.hi.n}) vs <b>{gap.lo.label}</b> {fmt(gap.lo.exp)}R ({gap.lo.n}).</p>}

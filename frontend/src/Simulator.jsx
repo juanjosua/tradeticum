@@ -55,14 +55,14 @@ export default function Simulator() {
       <div key={k}><label htmlFor={"s_" + k}>{t}</label><input id={"s_" + k} inputMode="decimal" enterKeyHint="next" value={v[k]} onChange={e => setV({ ...v, [k]: e.target.value })} /></div>)}</div>
     {mine.length >= 10 && wins > 0 && wins < mine.length && <p><button className="ghost" onClick={useMine}>Use my trainer stats</button> <span className="muted">Fills win rate and average win from your {mine.length} current chart-trainer trades (fees already included), so you can see how much luck that edge leaves.</span></p>}
     {!valid ? <p>Win rate 1–99%, risk up to 100%, at least 10 trades.</p> : <>
-      <p>Expectancy: <b className={exp > 0 ? "good" : "bad"}>{fmt(exp, 3)}R</b> per trade after fees {exp <= 0 && "— no edge: more trades only make it worse."}</p>
+      <p>Expectancy: <b className={exp > 0 ? "" : "bad"}>{fmt(exp, 3)}R</b> per trade after fees {exp <= 0 && "— no edge: more trades only make it worse."}</p>
       {chart}
       <div className="stats">
         <div><b>{fmt((median(sim.finals) - 1) * 100, 0)}%</b><span>median result</span></div>
         <div><b className={losing > 0.1 ? "bad" : ""}>{fmt(losing * 100, 0)}%</b><span>of traders lost money</span></div>
         <div><b>{fmt(median(sim.dds) * 100, 0)}%</b><span>typical max drawdown</span></div>
         <div><b className="bad">{fmt(Math.max(...sim.dds) * 100, 0)}%</b><span>worst drawdown</span></div>
-        <div><b className={ruined > 0 ? "bad" : "good"}>{fmt(ruined * 100, 0)}%</b><span>fell 50%+ at some point</span></div>
+        <div><b className={ruined > 0 ? "bad" : ""}>{fmt(ruined * 100, 0)}%</b><span>fell 50%+ at some point</span></div>
       </div>
       <p className="row"><button className="ghost" onClick={() => setSeed(s => s + 1)}>Run again</button>
         <span className="muted">Try the same edge at 1% and at 5% risk.</span></p>

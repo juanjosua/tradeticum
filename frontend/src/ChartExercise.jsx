@@ -107,7 +107,7 @@ const KINDS = {
       return { answer: cls, explain: `RSI is ${fmt(r, 1)}. ${["Overbought is not a sell signal on its own — strong trends stay overbought.", "Oversold is not a buy signal on its own — downtrends stay oversold.", "Neutral momentum: no stretch either way."][cls]}` };
     } },
   emafilter: { mode: "choice", title: "Trend filter", ema: 50, options: ["Above a rising 50 EMA — favour longs", "Below a falling 50 EMA — favour shorts", "Mixed — no clear filter"],
-    prompt: "The indigo line is the 50 EMA. What does the trend filter say on the last candle?",
+    prompt: "The blue line is the 50 EMA. What does the trend filter say on the last candle?",
     make(rows, t) {
       const e = ema(rows, 50), up = e.at(-1) > e.at(-11), above = rows.at(-1).close > e.at(-1);
       const cls = above && up ? 0 : !above && !up ? 1 : 2;

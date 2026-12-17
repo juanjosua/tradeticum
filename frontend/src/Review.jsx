@@ -105,7 +105,7 @@ function Flashcards() {
       <h2>{card[0]}</h2>
       {shown ? <>
         <p>{card[1]} <Link to={`/lesson/${card[2]}`}>Lesson →</Link></p>
-        <p className="row flashbar"><button className="red" onClick={() => grade(false)}>Didn't know</button><button onClick={() => grade(true)}>Knew it</button></p>
+        <p className="row flashbar"><button className="ghost" onClick={() => grade(false)}>Didn't know</button><button onClick={() => grade(true)}>Knew it</button></p>
       </> : <p className="row flashbar"><button onClick={() => setShown(true)}>Show the meaning</button></p>}
     </div> : <div className="card"><b className="good">Done for today.</b> {fresh.length ? `Come back tomorrow for more new cards.` : "Every card is in rotation — keep reviewing the due ones daily."}</div>}
   </>;

@@ -578,8 +578,8 @@ export function Calc() {
     out = <>
       <p><span className="pill">{long ? "LONG" : "SHORT"}</span></p>
       <p>Risk: <b>${fmt(riskUsd)}</b> · Size: <b>{fmt(size, 6)}</b> coins · Position value: <b>${fmt(value)}</b></p>
-      <p>Margin at {lev}×: <b>${fmt(margin)}</b> {margin > acc && <span className="bad">— more than your account; raise leverage or skip</span>}</p>
-      <p>Liquidation ≈ <b>{liq === null ? "at or beyond entry (instant liquidation)" : "$" + fmt(liq, 4)}</b> {first ? <span className="bad">— hit BEFORE your stop. Lower the leverage.</span> : <span className="good">— beyond your stop ✓</span>}</p>
+      <p>Margin at {lev}×: <b>${fmt(margin)}</b> {margin > acc && <span className="caution">— more than your account; raise leverage or skip</span>}</p>
+      <p>Liquidation ≈ <b>{liq === null ? "at or beyond entry (instant liquidation)" : "$" + fmt(liq, 4)}</b> {first ? <span className="caution">— hit BEFORE your stop. Lower the leverage.</span> : <span className="good">— beyond your stop ✓</span>}</p>
       <p>Round-trip taker fees (0.05% per side, futures; spot is often 0.1% per side) ≈ ${fmt(fees)} ({fmt(fees / riskUsd * 100, 1)}% of your risk)</p>
       {rr !== null && <p>Reward : risk = <b className={rr >= 2 ? "good" : "bad"}>{fmt(rr)} : 1</b> {rr < 2 && "— below 2R, check your setup"}</p>}
     </>;
