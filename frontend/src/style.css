@@ -367,6 +367,6 @@ button:active:not(:disabled), .btn:active { filter:brightness(.9); transform:tra
 .lesson-hero .pill { background:rgba(255,255,255,.2); color:#fff; }
 .lesson-hero img { background:#fff; border-radius:14px; padding:.6rem; box-shadow:0 6px 18px -8px rgba(15,27,53,.35); }
 .lesson-hero :focus-visible { outline-color:#fff; }
-@media (min-width:1100px) { .homecols .grid { grid-template-columns:repeat(auto-fill, minmax(170px, 1fr)); } }
+@media (min-width:1100px) { .homecols .grid { grid-template-columns:repeat(auto-fill, minmax(200px, 1fr)); } }
 .simchart.ruler { max-width:380px; display:block; } /* the price ruler is a small diagram: full width blew its labels up to 40px */
 .seg button[aria-pressed="true"] { background:rgba(14,147,251,.12); color:var(--accent); box-shadow:inset 0 -2px 0 var(--accent); }

@@ -34,7 +34,7 @@ function HigherTF({ htf }) {
   useEffect(() => {
     if (!htf) return;
     const chart = createChart(box.current, { ...CHART, handleScroll: false, handleScale: false,
-      timeScale: { tickMarkFormatter: () => "" } });
+      timeScale: { borderColor: "#dbe6f2", tickMarkFormatter: () => "" } });
     chart.addCandlestickSeries(CANDLE).setData(htf.rows);
     chart.addLineSeries({ color: "#0e93fb", lineWidth: 1, priceLineVisible: false, lastValueVisible: false }).setData(ema(htf.rows, 50));
     chart.timeScale().fitContent();
@@ -93,7 +93,7 @@ export default function Chart() {
 
   useEffect(() => {
     const chart = createChart(box.current, { ...CHART,
-      timeScale: { tickMarkFormatter: () => "", rightOffset: 20 },
+      timeScale: { borderColor: "#dbe6f2", tickMarkFormatter: () => "", rightOffset: 20 },
       handleScroll: !TOUCH, handleScale: !TOUCH }); // on touch a swipe scrolls the page and can't shift the price scale under the next tap
     const series = chart.addCandlestickSeries(CANDLE);
     series.priceScale().applyOptions({ scaleMargins: { top: 0.06, bottom: 0.22 } });

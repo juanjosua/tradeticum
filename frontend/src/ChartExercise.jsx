@@ -274,7 +274,7 @@ export default function ChartExercise({ kind, onDone, keys, seed, hideNext }) {
   useEffect(() => {
     if (!ex) return;
     const chart = createChart(box.current, { ...CHART,
-      timeScale: { tickMarkFormatter: () => "", rightOffset: K.future ? 12 : 4, shiftVisibleRangeOnNewBar: !K.future, lockVisibleTimeRangeOnResize: true }, handleScroll: false, handleScale: false });
+      timeScale: { borderColor: "#dbe6f2", tickMarkFormatter: () => "", rightOffset: K.future ? 12 : 4, shiftVisibleRangeOnNewBar: !K.future, lockVisibleTimeRangeOnResize: true }, handleScroll: false, handleScale: false });
     const series = chart.addCandlestickSeries(CANDLE);
     series.setData(ex.rows);
     const pane = K.rsi ? 0.45 : K.volume ? 0.28 : 0.08;

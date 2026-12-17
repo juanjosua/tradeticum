@@ -589,3 +589,13 @@ All five pass: each has 8/12 or more and there are no 2B or 3A vetoes.
   - The lesson sandbox's price ruler was stretched to full width (40px labels); it is capped at 380px.
   - The selected `.seg` step is a blue tint.
 - Kept: the predict fold at 360×740 (C ends 24px above the tab bar). theme-color is white and the manifest background `#f3f8fe`.
+
+**Shipped 2026-12-17 (light theme page sweep):**
+- Pages checked:
+  - Every route: Home, Learn, three lessons (sizing, stats, leverage), Drills, Daily, Gym, Trainer, Calculator, Review (mixed, flashcards, exam), Glossary, Cheat sheet, Journal, Achievements and Account.
+  - The phone More sheet.
+  - Seeded progress at 1280, 820 and 360.
+- Automated check at 360 on all 18 page states: no sideways scroll, no leftover dark panels, no white-on-white text. No console errors.
+- Fixed:
+  - The chart time axes still drew the library's default dark border; they now use the light edge colour.
+  - Home stat tiles go back to two per row, because three made the labels wrap.
