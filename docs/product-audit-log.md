@@ -659,3 +659,8 @@ All five pass: each has 8/12 or more and there are no 2B or 3A vetoes.
 - Checked, no change needed:
   - Reduced motion already turns off transitions and smooth scrolling.
   - Page weight: main bundle about 150KB compressed (mostly lesson text), fonts 70KB.
+
+**Shipped 2026-12-17 (print, 320px, large text):**
+- Print emulation of cheat sheet and a lesson: clean (no nav, white hero, cards intact).
+- 320px sweep of 17 pages: no sideways scroll.
+- Large-text sweep (root font 150% at 360px) found sideways scroll on Home stat tiles, the stats-lesson toggle, and Achievements. Fix: phone stat and badge grids use `auto-fit, minmax(min(100%, 8.5rem), 1fr)`, so they fall to one column when text is big and stay two columns at normal size (even 320). Grid cells may shrink (`min-width:0`), toggle labels may wrap, and headings break with hyphens instead of overflowing.

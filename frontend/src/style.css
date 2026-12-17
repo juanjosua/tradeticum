@@ -219,7 +219,7 @@ abbr.gl:hover::after, abbr.gl:focus::after { content:attr(data-tip); position:ab
 .jchecks label, .jform .row label { min-height:2.4rem; align-items:center; }
 .jform input[type=range] { padding:0; background:none; border:none; accent-color:var(--accent); height:2.2rem; }
 @media (max-width:720px) {
-  .grid { grid-template-columns:1fr 1fr; gap:.6rem; } .stat b { font-size:1.3rem; } /* stat tiles two per row */
+  .grid { grid-template-columns:repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap:.6rem; } .stat b { font-size:1.3rem; } /* stat tiles two per row */
   .form { grid-template-columns:repeat(auto-fill, minmax(120px, 1fr)); gap:0 .6rem; } /* calculator inputs two per row */
 }
 /* Chart trainer: folded intro and chart info; on desktop they start open. */
@@ -381,7 +381,7 @@ button:active:not(:disabled), .btn:active { filter:brightness(.9); transform:tra
   a:hover { text-decoration-thickness:2px; }
 }
 button, .btn, .opt { transition:filter 80ms ease-out, transform 80ms ease-out, background-color 120ms, border-color 120ms; }
-@media (max-width:720px) { .badges { grid-template-columns:1fr 1fr; gap:.5rem; } .badge { padding:.7rem; gap:.5rem; align-items:flex-start; margin:0; } .badge > span[aria-hidden] { font-size:1.2rem; } .badge b { font-size:.92rem; } }
+@media (max-width:720px) { .badges { grid-template-columns:repeat(auto-fit, minmax(min(100%, 8.5rem), 1fr)); gap:.5rem; } .badge { padding:.7rem; gap:.5rem; align-items:flex-start; margin:0; } .badge > span[aria-hidden] { font-size:1.2rem; } .badge b { font-size:.92rem; } }
 /* Sandbox: price ruler beside its numbers on wider screens, so the card has no empty half. */
 @media (min-width:900px) { .sbviz { display:grid; grid-template-columns:minmax(240px, 340px) 1fr; gap:1rem; align-items:start; margin:.6rem 0; }
   .sbviz .ruler { order:-1; margin:0; max-width:none; } .sbviz .stats { margin:0; grid-template-columns:1fr 1fr; } }
@@ -400,3 +400,7 @@ button, .btn, .opt { transition:filter 80ms ease-out, transform 80ms ease-out, b
 @media (min-width:900px) { .secgrid { grid-template-columns:1fr 1fr; align-items:start; } }
 .skip { position:fixed; left:-999px; top:.6rem; z-index:30; background:var(--primary); color:#fff; padding:.6rem 1rem; border-radius:10px; font-weight:600; text-decoration:none; }
 .skip:focus { left:.6rem; } main:focus { outline:none; }
+/* large-text settings: let grid cells shrink and long words wrap instead of pushing past the screen */
+.grid > *, .seg > *, .lesson-hero > *, .badges > * { min-width:0; }
+h1, h2, .stat > .muted, .stat b { overflow-wrap:break-word; hyphens:auto; }
+.seg button { white-space:normal; line-height:1.2; }
