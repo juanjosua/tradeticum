@@ -619,3 +619,8 @@ All five pass: each has 8/12 or more and there are no 2B or 3A vetoes.
 - Sandbox exercises (sizing, leverage, volatility sizing): from 900px up, the price ruler sits beside the result tiles, so the card no longer has an empty right half.
 - Stat tiles use `auto-fit`, so they fill their row instead of leaving empty tracks.
 - Checked at 820: journal, trainer, learn. Unknown routes fall back to Home and Learn, as intended.
+
+**Shipped 2026-12-17 (light theme, phone lesson tables):**
+- On phones the lesson tables in styles, derivdata, expectancy, metrics, regimes and survival clipped their last column.
+- Fix: smaller type (0.84rem), even column widths, tighter padding, and an edge shadow when columns hide to the right. All six now fit 360px with no hidden column.
+- Also checked every chart-exercise kind on desktop (body, emafilter, fib, liq, meanrev, next, noise, ordertype, plan, rr, rsi, sweep, swinghigh, swinglow, trend, volume, wick).
