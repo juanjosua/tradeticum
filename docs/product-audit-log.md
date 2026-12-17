@@ -539,3 +539,11 @@ All five pass: each has 8/12 or more and there are no 2B or 3A vetoes.
 - P3: new band.js (a series primitive) shades ±1 ATR over the 10 reveal bars and draws a "NOW" pill; the gold arrow is gone. The caption reads "Shaded band = within 1 ATR (answer C), not a forecast."
   - Luck vs Skill: new colours (no green trader), end dots, nothing dimmed.
   - Simulator: neutral paths and an indigo median; the −50% line and the losing-% readout are kept.
+
+**Shipped 2026-12-17 (full UI restyle):**
+- App shell: from 721px the 9-link top bar is replaced by a sidebar. It has three groups: Learn (Lessons, Review & exam, Glossary, Cheat sheet), Practise (Risk drills, Daily, Chart gym, Chart trainer, Calculator) and Track (Journal, Achievements), with Account at the bottom. From 721px to 1099px it shrinks to a 72px icon rail; labels stay for screen readers and as tooltips. Phones keep the logo bar and the bottom tab bar.
+- Type: Inter (text) and Space Grotesk (headings and big figures) are self-hosted variable fonts in their latin subset (48 KB and 22 KB), so they are precached for offline use.
+- Surfaces: the grid and candle-skyline backdrop is replaced by one soft glow. Cards use 14px radii, buttons 10px and answer cards 12px. Page headers are a clean panel with an uppercase kicker. Lesson prose sits on a panel. Stat labels are small caps. Gates are filled rows.
+- Home: from 1100px the day's work (Today, weak spots, stats) sits on the left, and the road to real money is a sticky column on the right. Narrower screens keep one column, with Today and then the road first for returning users.
+- Learn: each unit is one card, and lesson rows are plain text links (the whole row is clickable).
+- No numbers, grading or warning colours changed. The predict card C still ends above the phone tab bar at 360×740 (24px clear).

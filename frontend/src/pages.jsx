@@ -16,7 +16,7 @@ import { PRESETS } from "./sandbox.js";
 
 export function PageHero({ kicker, title, img, children }) {
   return <header className="lesson-hero">
-    <div><p className="muted">{kicker}</p><h1>{title}</h1>{children}</div>
+    <div><p className="kicker">{kicker}</p><h1>{title}</h1>{children}</div>
     <img src={img} alt="" width="360" height="180" />
   </header>;
 }
@@ -95,6 +95,7 @@ export function Home() {
     </section>
     <StartHere fresh={done === 0} />
     <InstallCard />
+    <div className="homecols"><div>
     <section className="card today">
       <div>
         <h2 style={{ margin: 0 }}>Today</h2>
@@ -116,6 +117,7 @@ export function Home() {
       <Stat label="Final exam best" value={exam ? fmt(exam.best * 100, 0) + "%" : "—"} cls={exam ? (exam.best >= PASS ? "good" : "bad") : ""} />
       <Stat label="Paper + real trades" value={jn} />
     </div>
+    </div><aside>
     <section className="road"><h2 className="row">Your road to real money <span style={{ flex: 1 }} /><Link to="/lesson/path" style={{ fontSize: ".95rem", fontWeight: 400 }}>How the gates work →</Link></h2>
     <ol className="gates">{road.list.map((g, i) =>
       <li key={g.id} className={g.done ? "done" : i === road.at ? "now" : "later"}>
@@ -123,7 +125,7 @@ export function Home() {
         {i === road.at && <>{g.checks.length > 0 && <ul>{g.checks.map(([ok, text, to]) => <li key={text} className={ok ? "good" : ""}>{ok ? "✓" : "○"} <Link to={to}>{text}</Link></li>)}</ul>}
           {g.final && <p className="muted">Step risk up 0.25% → 0.5% → 0.75% → 1%, each step only after another 100 real trades that hold up. Down 10% from your equity peak: drop back one step.</p>}</>}
       </li>)}</ol></section>
-    <p><Link to="/achievements">All achievements →</Link></p>
+    <p><Link to="/achievements">All achievements →</Link></p></aside></div>
   </div>;
 }
 
@@ -171,7 +173,7 @@ export function Learn() {
       const list = <ul className="lesson-list">{ls.map(l =>
           <li key={l.id} className={lessonDone(quiz, l.id) ? "done" : l === next ? "here" : ""}><Link to={`/lesson/${l.id}`}>{l.title}</Link>{l === next && <span className="pill">You are here</span>}{quiz[l.id] != null && <small className="muted"> · quiz {Math.round(quiz[l.id] * 100)}%{first[l.id] != null && first[l.id] !== quiz[l.id] && ` (first try ${Math.round(first[l.id] * 100)}%)`}</small>}</li>)}</ul>;
       // a fully passed unit folds to its heading, so the list opens near where you are
-      return passed === ls.length ? <details key={u.name} className="unitdone"><summary>{head}</summary>{list}</details> : <section key={u.name}>{head}{list}</section>;
+      return passed === ls.length ? <details key={u.name} className="unit unitdone"><summary>{head}</summary>{list}</details> : <section key={u.name} className="unit">{head}{list}</section>;
     })}
   </>;
 }

@@ -25,6 +25,11 @@ import { api, applyProgress, pushNow, sync, syncState, syncFail, lastSynced, Aut
 const TABS = [["/", "home", "Home"], ["/learn", "learn", "Learn"], ["/gym", "gym", "Gym"], ["/chart", "trainer", "Trainer"], ["/journal", "journal", "Journal"]];
 const MORE = [["/drills", "Risk drills"], ["/daily", "Daily challenge"], ["/review", "Review & exam"], ["/calc", "Calculator"],
   ["/glossary", "Glossary"], ["/cheatsheet", "Cheat sheet"], ["/achievements", "Achievements"], ["/account", "Account"]];
+// Tablet and desktop: a sidebar with every section in three groups (an icon rail on tablets).
+const SIDE = [["", [["/", "home", "Home"]]],
+  ["Learn", [["/learn", "learn", "Lessons"], ["/review", "review", "Review & exam"], ["/glossary", "glossary", "Glossary"], ["/cheatsheet", "cheatsheet", "Cheat sheet"]]],
+  ["Practise", [["/drills", "drills", "Risk drills"], ["/daily", "daily", "Daily challenge"], ["/gym", "gym", "Chart gym"], ["/chart", "trainer", "Chart trainer"], ["/calc", "calc", "Calculator"]]],
+  ["Track", [["/journal", "journal", "Journal"], ["/achievements", "achievements", "Achievements"]]]];
 function TabBar({ user }) {
   const [open, setOpen] = useState(false), { pathname } = useLocation(), btn = useRef(), sheet = useRef();
   useEffect(() => setOpen(false), [pathname]);
@@ -108,6 +113,18 @@ function ScrollMemory() {
   return null;
 }
 
+function Side({ user }) {
+  const { pathname } = useLocation();
+  return <header className="top">
+    <NavLink to="/" className="brand" aria-label="Tradeticum home"><img src="/brand/logo.png" alt="Tradeticum" /><img className="mark" src="/brand/icon-192.png" alt="" /></NavLink>
+    <nav aria-label="Main sections">
+      {SIDE.map(([group, links]) => <div key={group || "home"} className="navgroup">{group && <p>{group}</p>}
+        {links.map(([to, icon, label]) => <NavLink key={to} to={to} end={to === "/"} title={label} className={({ isActive }) => isActive || (to === "/learn" && pathname.startsWith("/lesson/")) ? "active" : ""}><Icon name={icon} /><span>{label}</span></NavLink>)}</div>)}
+      <NavLink to="/account" className="acct" title={user ? user : "Log in"}><Icon name="account" /><span>{user ? user : "Log in"}</span></NavLink>
+    </nav>
+  </header>;
+}
+
 function App() {
   // the last logged-in user is remembered, so an app opened offline still counts as logged in and syncs later
   const [user, setUser] = useState(() => (sync.user = localStorage.getItem("tt_user")));
@@ -142,20 +159,8 @@ function App() {
     <Auth.Provider value={{ user, login, logout }}>
       <BrowserRouter>
         <ScrollMemory />
-        <header className="top">
-          <NavLink to="/" className="brand" aria-label="Tradeticum home"><img src="/brand/logo.png" alt="Tradeticum" /></NavLink>
-          <nav>
-            <NavLink to="/learn">Learn</NavLink>
-            <NavLink to="/drills">Risk drills</NavLink>
-            <NavLink to="/gym">Chart gym</NavLink>
-            <NavLink to="/chart">Chart trainer</NavLink>
-            <NavLink to="/review">Review</NavLink>
-            <NavLink to="/calc">Calculator</NavLink>
-            <NavLink to="/journal">Journal</NavLink>
-            <NavLink to="/glossary">Glossary</NavLink>
-            <NavLink to="/account" className="acct">{user ? "👤 " + user : "Log in"}</NavLink>
-          </nav>
-        </header>
+        <Side user={user} />
+        <div className="col">
         <SyncNote user={user} />
         <main key={ver}>
           <Guard><Suspense fallback={<p className="muted">Loading…</p>}><Routes>
@@ -178,6 +183,7 @@ function App() {
         </main>
         <TabBar user={user} />
         <footer><NavLink to="/cheatsheet">Cheat sheet</NavLink> · Practice tool for learning. Not financial advice. Charts: historical Binance market data, anonymised.</footer>
+        </div>
       </BrowserRouter>
     </Auth.Provider>
   );
