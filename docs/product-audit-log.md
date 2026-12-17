@@ -624,3 +624,10 @@ All five pass: each has 8/12 or more and there are no 2B or 3A vetoes.
 - On phones the lesson tables in styles, derivdata, expectancy, metrics, regimes and survival clipped their last column.
 - Fix: smaller type (0.84rem), even column widths, tighter padding, and an edge shadow when columns hide to the right. All six now fit 360px with no hidden column.
 - Also checked every chart-exercise kind on desktop (body, emafilter, fib, liq, meanrev, next, noise, ordertype, plan, rr, rsi, sweep, swinghigh, swinglow, trend, volume, wick).
+
+**Shipped 2026-12-17 (phone touch targets):**
+- Tap-size audit at 360 across 15 pages.
+- Inputs and selects were 36–38px tall; on phones they are now at least 44px.
+- Home's "How the gates work" link has a taller tap area.
+- The trainer chart on phones is 52vh (was 55vh). Long and Short now stay above the tab bar even when the "Last close · ATR · risk" line wraps (worst case 671px vs the tab bar at 681).
+- Tried and dropped: taller disclosure toggles on phones, because they pushed the trainer buttons under the tab bar.

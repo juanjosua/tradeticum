@@ -2,8 +2,8 @@
 // The API is never cached (progress and AI answers must be live).
 // The build (vite.config.js) fills in CACHE's version and PRECACHE: every built file plus the candle data, so the whole
 // app works offline after the first visit, and each deploy gets a fresh cache.
-const CACHE = "tt-41665c9c04";
-const PRECACHE = ["/assets/Achievements-JeNYA2Bn.js","/assets/Chart-DqhWdhOz.js","/assets/ChartExercise-Cmic7XgA.js","/assets/Cheatsheet-Cp8SnRRv.js","/assets/Daily-BG8Y79Fa.js","/assets/Glossary-BhectSjE.js","/assets/Gym-DQC-i6Y_.js","/assets/index-BxE0tXtm.js","/assets/index-j00BkSPg.css","/assets/inter-latin-wght-normal-B-_oQOMI.woff2","/assets/Journal-D76OYskf.js","/assets/lightweight-charts.production-Cqkqvo5w.js","/assets/Review-iqp8-lVM.js","/assets/space-grotesk-latin-wght-normal-BhU9QXUp.woff2","/data/candles.json"];
+const CACHE = "tt-916d3c7245";
+const PRECACHE = ["/assets/Achievements-DSCmQAw-.js","/assets/Chart-CleyIG_W.js","/assets/ChartExercise-D5j_rTRV.js","/assets/Cheatsheet-Dbllya1Z.js","/assets/Daily-BwpCe-bt.js","/assets/Glossary-DGkhdoNL.js","/assets/Gym-DbXdxrB4.js","/assets/index-BAuRpkew.js","/assets/index-Bp5cug4I.css","/assets/inter-latin-wght-normal-B-_oQOMI.woff2","/assets/Journal-BV8pmy8Z.js","/assets/lightweight-charts.production-Cqkqvo5w.js","/assets/Review-CUIVMgBF.js","/assets/space-grotesk-latin-wght-normal-BhU9QXUp.woff2","/data/candles.json"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(["/", "/manifest.webmanifest", "/brand/logo-ink.png", ...PRECACHE]))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== CACHE).map(k => caches.delete(k))))); self.clients.claim(); });
 self.addEventListener("fetch", e => {
