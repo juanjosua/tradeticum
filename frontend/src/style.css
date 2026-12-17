@@ -64,7 +64,7 @@ body::before { content:""; position:fixed; inset:0; z-index:-1; pointer-events:n
   background:
     radial-gradient(900px 520px at 92% -10%, rgba(14,147,251,.20), transparent 62%),
     radial-gradient(760px 560px at -8% 38%, rgba(29,123,255,.10), transparent 60%),
-    url(/brand/bg-candles.svg) bottom center / max(100%, 1200px) auto no-repeat,
+    url(/brand/bg-candles.svg?v=light) bottom center / max(100%, 1200px) auto no-repeat,
     radial-gradient(rgba(11,111,212,.13) 1px, transparent 1.3px) 0 0 / 22px 22px; }
 .hero { display:grid; grid-template-columns:1.05fr 1fr; gap:2rem; align-items:center; margin:1rem 0 1.5rem; }
 .hero h1 { font-size:2.8rem; line-height:1.08; letter-spacing:-.035em; margin:0 0 1rem; }

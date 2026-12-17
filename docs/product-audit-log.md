@@ -631,3 +631,8 @@ All five pass: each has 8/12 or more and there are no 2B or 3A vetoes.
 - Home's "How the gates work" link has a taller tap area.
 - The trainer chart on phones is 52vh (was 55vh). Long and Short now stay above the tab bar even when the "Last close · ATR · risk" line wraps (worst case 671px vs the tab bar at 681).
 - Tried and dropped: taller disclosure toggles on phones, because they pushed the trainer buttons under the tab bar.
+
+**Shipped 2026-12-17 (cache-bust the light brand art):**
+- Cloudflare's edge kept serving the old dark `hero.svg` (`cf-cache-status: HIT`, 4h max-age), although the origin had the new file.
+- PageHero art, the Home hero and the background candles now load with `?v=light`, so the edge fetches them fresh.
+- Not fixed: in the in-app test browser the live site's service worker failed to register with "unknown error when fetching the script". curl gets sw.js as 200 `text/javascript` and `node --check` passes, so this is probably that browser or Cloudflare, not the code.

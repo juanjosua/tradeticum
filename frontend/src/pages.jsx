@@ -17,7 +17,7 @@ import { PRESETS } from "./sandbox.js";
 export function PageHero({ kicker, title, img, children, compact }) { // compact: no art, for working pages where the tool should start high
   return <header className={"lesson-hero" + (compact ? " compact" : "")}>
     <div><p className="kicker">{kicker}</p><h1>{title}</h1>{children}</div>
-    {!compact && <img src={img} alt="" width="360" height="180" />}
+    {!compact && <img src={img + "?v=light"} alt="" width="360" height="180" />}
   </header>;
 }
 
@@ -91,7 +91,7 @@ export function Home() {
         {last && last.id !== next?.id && <p style={{ fontSize: ".9rem", margin: ".2rem 0" }}>Last opened: <Link to={`/lesson/${last.id}`}>{last.title}</Link></p>}
         <p className="muted" style={{ fontSize: ".9rem" }}>{next ? <>Next up: <b>{next.title}</b></> : `All lessons passed — now prove it in the chart trainer: ${PROOF}.`}</p>
       </div>
-      <img src="/brand/hero.svg" alt="A long trade with entry, a stop one R below and a target two R above" width="560" height="360" />
+      <img src="/brand/hero.svg?v=light" alt="A long trade with entry, a stop one R below and a target two R above" width="560" height="360" />
     </section>
     <StartHere fresh={done === 0} />
     <InstallCard />
