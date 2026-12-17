@@ -131,7 +131,7 @@ export function breakdown(trades, min = 10) {
     const g = {};
     for (const t of trades) { const k = key(t); if (k != null) (g[k] ||= []).push(t.r); }
     const rows = Object.entries(g).filter(([, rs]) => rs.length >= min)
-      .map(([label, rs]) => ({ label, n: rs.length, win: rs.filter(r => r > 0).length / rs.length, exp: rs.reduce((a, b) => a + b, 0) / rs.length, total: rs.reduce((a, b) => a + b, 0) }));
+      .map(([label, rs]) => ({ label, n: rs.length, win: rs.filter(r => r > 0).length / rs.length, exp: rs.reduce((a, b) => a + b, 0) / rs.length, total: rs.reduce((a, b) => a + b, 0), rs }));
     return { dim, rows };
   }).filter(d => d.rows.length);
 }

@@ -48,7 +48,7 @@ function Stats({ list }) {
     {!all ? <p className="muted">No closed paper or real trades yet. Practice copies from the chart trainer are judged by their own line below.</p> : <div className="stats">
       <div><b>{all.n}</b><span>closed paper + real trades</span></div>
       <div><b>{fmt(all.win * 100, 0)}%</b><span>win rate</span></div>
-      <div><b className={all.exp > 0 ? "good" : "bad"}>{fmt(all.exp, 2)}R</b><span>expectancy</span></div>
+      <div><b className={verdict(edgeStats(all.rs))}>{fmt(all.exp, 2)}R</b><span>expectancy</span></div>
       <div><b>{fmt(all.total, 1)}R</b><span>total</span></div>
       <div><b>{all.pf === Infinity ? "∞" : fmt(all.pf, 2)}</b><span>profit factor</span></div>
     </div>}
@@ -69,7 +69,7 @@ function Weekly({ list }) {
   const s = stats(week), broke = week.filter(t => !t.followed), rs = week.map(t => [t, tradeR(t)]).filter(x => x[1] !== null).sort((a, b) => a[1] - b[1]);
   return <section className="card">
     <h2 style={{ marginTop: 0 }}>Weekly review <small className="muted">week of {wk}</small></h2>
-    <p>{week.length} paper/real trades this week{s && <> · total <b className={s.total >= 0 ? "good" : "bad"}>{fmt(s.total, 1)}R</b> · win rate {fmt(s.win * 100, 0)}%</>}
+    <p>{week.length} paper/real trades this week{s && <> · total <b>{fmt(s.total, 1)}R</b> · win rate {fmt(s.win * 100, 0)}%</>}
       {broke.length > 0 && <> · <span className="bad">{broke.length} rule {broke.length === 1 ? "break" : "breaks"}</span></>}
       {rs.length > 1 && <> · best {rs.at(-1)[0].coin} {fmt(rs.at(-1)[1], 1)}R, worst {rs[0][0].coin} {fmt(rs[0][1], 1)}R</>}</p>
     <ol className="muted" style={{ fontSize: ".92rem" }}>

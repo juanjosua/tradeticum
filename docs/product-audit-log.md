@@ -564,3 +564,12 @@ All five pass: each has 8/12 or more and there are no 2B or 3A vetoes.
   - Table headers use small caps.
   - The trade list right-aligns its number columns, and its mode filter is a row of pills.
   - Charts have 14px radii.
+
+**Shipped 2026-12-17 (expectancy colours follow `verdict()`):**
+- These sample results are now coloured only by `verdict()`: green once proven (100+ trades and the ±2 SE band above 0), red once the whole band is below 0, neutral otherwise.
+  - The Journal's expectancy tile.
+  - The trainer's Expectancy and "Total in $" tiles.
+  - The trainer's "vs a coin flip" figure.
+  - The trainer's "Where your R comes from" group rows. `breakdown()` rows now carry `rs` for this, and the note under the table says so.
+- The weekly review total is no longer coloured, because one week is too few trades.
+- Single-trade outcomes, quiz scores and the Simulator's expectancy keep their colours: they are facts or model inputs, not edge claims.

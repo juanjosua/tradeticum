@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { createChart } from "lightweight-charts";
 import { Link } from "react-router-dom";
-import { useStore, fmt, pick, rnd, askAI, loadCandles, read, save, today, edgeStats, num, TOUCH, tapWords, SMOOTH, goTo, modeOf, CHART, CANDLE } from "./util.js";
+import { useStore, fmt, pick, rnd, askAI, loadCandles, read, save, today, edgeStats, verdict, num, TOUCH, tapWords, SMOOTH, goTo, modeOf, CHART, CANDLE } from "./util.js";
 import { PageHero, EdgeGate } from "./pages.jsx";
 import { simulate, randomSide, goodSkip, skipSkill, archiveTrades, archiveSkips, quadrant, higherTF, htfTrend, coach, breakdown, biggestGap, regime, oneRegime, FEE, MAKER, FILLWAIT, SLIP } from "./trainer-sim.js";
 
@@ -265,11 +265,11 @@ function Stats({ all, skips, reset }) {
     {!t.length && <p className="muted">New sample started — play a trade to begin.</p>}
     {t.length > 0 && <><div className="grid">
       <S l="Trades" v={t.length} /><S l="Win rate" v={fmt(t.filter(x => x.r > 0).length / t.length * 100, 1) + "%"} />
-      <S l="Expectancy" v={fmt(e.mean) + "R"} c={e.mean >= 0 ? "good" : "bad"} /><S l="Total" v={fmt(e.mean * e.n) + "R"} />{usd.length > 0 && <S l="Total in $" v={(usdSum < 0 ? "−$" : "$") + fmt(Math.abs(usdSum))} c={usdSum >= 0 ? "good" : "bad"} />}
+      <S l="Expectancy" v={fmt(e.mean) + "R"} c={verdict(e)} /><S l="Total" v={fmt(e.mean * e.n) + "R"} />{usd.length > 0 && <S l="Total in $" v={(usdSum < 0 ? "−$" : "$") + fmt(Math.abs(usdSum))} c={verdict(e)} />}
       <S l="Max drawdown" v={fmt(e.maxDD) + "R"} /><S l="Avg planned R:R" v={planned.length ? fmt(planned.reduce((s, x) => s + x.plannedRR, 0) / planned.length) : "—"} />
     </div>
     <EdgeGate e={e} />
-    {vs && <p>Vs a coin flip <span className="muted">(random direction, your stops and targets, same charts)</span>: <b className={vs.mean > 0 ? "good" : "bad"}>{vs.mean > 0 ? "+" : ""}{fmt(vs.mean)}R</b> per trade{vs.n > 1 && <> ± {fmt(2 * vs.se)}R</>} over {vs.n} trades —{" "}
+    {vs && <p>Vs a coin flip <span className="muted">(random direction, your stops and targets, same charts)</span>: <b className={verdict(vs)}>{vs.mean > 0 ? "+" : ""}{fmt(vs.mean)}R</b> per trade{vs.n > 1 && <> ± {fmt(2 * vs.se)}R</>} over {vs.n} trades —{" "}
       {vs.n < 2 ? <span className="muted">too few trades to judge.</span>
         : vs.low > 0 ? <span className="good">your direction calls beat a coin flip on this sample.</span>
         : vs.mean + 2 * vs.se < 0 ? <span className="bad">worse than a coin flip: your direction calls cost you.</span>
@@ -281,8 +281,8 @@ function Stats({ all, skips, reset }) {
         {gap && <p>Biggest difference — {gap.dim.toLowerCase()}: <b>{gap.hi.label}</b> {fmt(gap.hi.exp)}R ({gap.hi.n}) vs <b>{gap.lo.label}</b> {fmt(gap.lo.exp)}R ({gap.lo.n}).</p>}
         <table className="jtable"><thead><tr><th>Group</th><th>Trades</th><th>Win</th><th>Expectancy</th><th>Total</th></tr></thead>
           <tbody>{groups.flatMap(g => [<tr key={g.dim}><th colSpan="5" style={{ textAlign: "left" }}>{g.dim}</th></tr>,
-            ...g.rows.map(r => <tr key={g.dim + r.label} className={r.n < 30 ? "muted" : ""}><td>{r.label}</td><td>{r.n}</td><td>{fmt(r.win * 100, 0)}%</td><td className={r.n < 30 ? "" : r.exp > 0 ? "good" : "bad"}>{fmt(r.exp)}R</td><td>{fmt(r.total, 1)}R</td></tr>)])}</tbody></table>
-        <p className="muted">Groups under 10 trades are hidden; greyed groups (under 30) are mostly noise. Stop size and trend are recorded from this version on; regime (trend or range, volatility vs the visible chart) from December 2026.</p>
+            ...g.rows.map(r => <tr key={g.dim + r.label} className={r.n < 30 ? "muted" : ""}><td>{r.label}</td><td>{r.n}</td><td>{fmt(r.win * 100, 0)}%</td><td className={verdict(edgeStats(r.rs))}>{fmt(r.exp)}R</td><td>{fmt(r.total, 1)}R</td></tr>)])}</tbody></table>
+        <p className="muted">Groups under 10 trades are hidden; greyed groups (under 30) are mostly noise. A group turns green or red only once its whole ±2 standard-error range is above or below zero (green also needs 100+ trades). Stop size and trend are recorded from this version on; regime (trend or range, volatility vs the visible chart) from December 2026.</p>
       </> : <p className="muted">Play 10+ trades of one kind (for example 10 longs) to see a breakdown.</p>}
     </details></>}
     {sk ? <p>Charts you skipped were no-trade charts <b>{fmt(sk.skip * 100, 0)}%</b> of the time; charts you traded, <b>{fmt(sk.traded * 100, 0)}%</b>.{" "}
